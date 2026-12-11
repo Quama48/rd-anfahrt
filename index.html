@@ -83,6 +83,12 @@
     <label class="check"><input id="sRestrict" type="checkbox"> Suche auf regionale Medien &amp; Behörden beschränken (spart Geld)</label>
     <label>Zusätzliche Seiten (eine pro Zeile, z. B. gemeinde-xy.de)
       <textarea id="sDomains" rows="2"></textarea></label>
+    <h3>Fahrzeug</h3>
+    <div class="row">
+      <label class="grow">Höhe (m)<input id="sVh" inputmode="decimal"></label>
+      <label class="grow">Breite inkl. Spiegel (m)<input id="sVw" inputmode="decimal"></label>
+    </div>
+    <p class="hint">Engstellen (Brücken, Unterführungen, Durchfahrten) unter diesen Maßen werden beim Check angezeigt. Google Maps kennt keine Fahrzeughöhe.</p>
     <div id="usage" class="usage"></div>
     <button id="sTest" class="btn">Key testen (kostet &lt; 0,1 ct)</button>
     <span id="sTestOut" class="hint"></span>
@@ -122,7 +128,18 @@
   </div>
 </div>
 
-<div id="toast" class="toast hidden"></div>
+<!-- Klinik-Plan groß -->
+<div id="planFull" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Klinik-Plan">
+  <div class="sheet-inner full">
+    <button class="close" data-close="planFull" aria-label="Schließen">✕</button>
+    <h2>Klinik-Plan</h2>
+    <div id="planFullBody" class="plan-full"></div>
+    <p id="planHint" class="hint"></p>
+    <div class="row"><button id="planMark" class="btn primary">Notaufnahme markieren</button><button id="planUnmark" class="btn danger hidden">Markierung löschen</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>
 </html>

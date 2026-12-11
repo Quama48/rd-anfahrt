@@ -31,3 +31,13 @@ optionaler Baustellen-Check mit Claude.
 Die Rohdaten kommen per Overpass-API aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL).
 
 Ohne Gewähr – ersetzt weder Leitstelle noch Fahrzeug-Navi.
+
+## Neu in 1.1
+- **Fahrzeugmaße** (Standard RTW 3,05 m hoch, 2,70 m breit inkl. Spiegel, änderbar): Engstellen aus OSM
+  (Brücken, Unterführungen, Breitenbeschränkungen) als Kategorie „Engstelle“ und im Baustellen-Check;
+  Claude meldet zusätzlich Fahrbahnverengungen in Baustellen.
+- **Klinik-Pläne** (Dresden + Landkreis Sächsische Schweiz-Osterzgebirge, 14 Kliniken): Luftbild
+  (© GeoSN, dl-de/by-2-0), Notaufnahme-Zufahrt aus OSM mit berechnetem Weg ab öffentlicher Straße,
+  Zufahrten zum Gelände, Straßen ringsum nach Himmelsrichtung. Einmalig berechnet, offline gespeichert.
+  Eigene Markierung der Notaufnahme per Tipp aufs Luftbild (verschlüsselt, exportierbar).
+- Entwicklung mit den Skills Ponytail (MIT) und Impeccable (Apache 2.0) in `.claude/skills`.
