@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b71c1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RD Anfahrt">
+<meta name="referrer" content="no-referrer">
+<title>RD Anfahrt Sachsen</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="top">
+  <div class="bar">
+    <h1>RD Anfahrt</h1>
+    <span id="gps" class="gps">GPS …</span>
+    <button id="btnAdd" class="icon" aria-label="Standort hinzufügen">＋</button>
+    <button id="btnSettings" class="icon" aria-label="Einstellungen">⚙︎</button>
+  </div>
+  <input id="search" type="search" placeholder="Suchen: Name, Ort, Rettungspunkt-Nr. …" autocomplete="off">
+  <div id="chips" class="chips"></div>
+  <div id="refBanner" class="banner hidden"></div>
+  <div id="lockBanner" class="banner lock hidden"></div>
+  <div id="checkBanner" class="banner hidden"></div>
+</header>
+<main id="list"></main>
+
+<!-- Detail -->
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-inner">
+    <button class="close" data-close="sheet">✕</button>
+    <div id="detail"></div>
+  </div>
+</div>
+
+<!-- Add / Edit -->
+<div id="editSheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-inner">
+    <button class="close" data-close="editSheet">✕</button>
+    <h2 id="editTitle">Eigener Standort</h2>
+    <label>Name<input id="eName" maxlength="80" placeholder="z. B. Pflegeheim Sonnenhof – Hintereingang"></label>
+    <label>Kategorie<select id="eCat"></select></label>
+    <div class="row">
+      <label class="grow">Koordinaten oder Google-Maps-Link
+        <input id="eCoord" placeholder="51.0504, 13.7373  oder Link einfügen"></label>
+    </div>
+    <div class="row">
+      <button id="eHere" class="btn">📍 Aktueller Standort</button>
+    </div>
+    <p class="hint">Tipp Google Maps: Punkt lange drücken → Koordinaten oben antippen (kopiert) → hier einfügen. Kurzlinks (maps.app.goo.gl) können offline nicht gelesen werden.</p>
+    <label>Adresse (optional)<input id="eAddr" maxlength="120"></label>
+    <label>Notiz (z. B. Zufahrt, Tor-Code, Etage)<textarea id="eNote" rows="3" maxlength="600"></textarea></label>
+    <p class="hint">Eigene Punkte und Notizen werden nie an Claude gesendet – beim Baustellen-Check nur ein auf ca. 1 km gerundeter Bereich.</p>
+    <div class="row">
+      <button id="eSave" class="btn primary">Speichern</button>
+      <button id="eDelete" class="btn danger hidden">Löschen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div id="setSheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-inner">
+    <button class="close" data-close="setSheet">✕</button>
+    <h2>Einstellungen</h2>
+
+    <h3>Baustellen-Check (Claude)</h3>
+    <label>Anthropic API-Key
+      <input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+    <p class="hint">Wird nur auf diesem iPhone gespeichert (mit PIN verschlüsselt, falls PIN gesetzt) und nie exportiert.</p>
+    <label>Modell
+      <select id="sModel">
+        <option value="claude-sonnet-5-5">Sonnet 5.5 – empfohlen (ca. 6–9 ct/Check)</option>
+        <option value="claude-haiku-5-5">Haiku 5.5 – Sparmodus (ca. 3–4 ct/Check)</option>
+      </select></label>
+    <label class="check"><input id="sAuto" type="checkbox"> Automatisch prüfen, wenn ich „Navigation“ antippe</label>
+    <label class="check"><input id="sRestrict" type="checkbox"> Suche auf regionale Medien &amp; Behörden beschränken (spart Geld)</label>
+    <label>Zusätzliche Seiten (eine pro Zeile, z. B. gemeinde-xy.de)
+      <textarea id="sDomains" rows="2"></textarea></label>
+    <div id="usage" class="usage"></div>
+    <button id="sTest" class="btn">Key testen (kostet &lt; 0,1 ct)</button>
+    <span id="sTestOut" class="hint"></span>
+
+    <h3>Datenschutz / PIN</h3>
+    <p id="pinState" class="hint"></p>
+    <div class="row">
+      <button id="sPin" class="btn">PIN festlegen</button>
+      <button id="sPinOff" class="btn danger hidden">PIN entfernen</button>
+      <button id="sLock" class="btn hidden">Jetzt sperren</button>
+    </div>
+
+    <h3>Sichern &amp; Teilen</h3>
+    <p class="hint">Export enthält eigene Punkte, Favoriten und Notizen – <b>nie</b> den API-Key.</p>
+    <div class="row">
+      <button id="sExport" class="btn">Exportieren</button>
+      <label class="btn filebtn">Importieren<input id="sImport" type="file" accept=".json,application/json"></label>
+    </div>
+
+    <h3>Info</h3>
+    <p class="hint" id="dataInfo"></p>
+    <p class="hint">Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Ohne Gewähr – ersetzt weder Leitstelle noch Fahrzeug-Navi. Bedienung während der Fahrt nur durch Beifahrer.</p>
+    <button id="sUpdate" class="btn">App &amp; Daten neu laden</button>
+  </div>
+</div>
+
+<!-- PIN dialog -->
+<div id="pinSheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-inner small">
+    <button class="close" data-close="pinSheet">✕</button>
+    <h2 id="pinTitle">PIN</h2>
+    <p id="pinText" class="hint"></p>
+    <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="mind. 6 Ziffern">
+    <input id="pinIn2" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN wiederholen" class="hidden">
+    <p id="pinErr" class="err"></p>
+    <div class="row"><button id="pinOk" class="btn primary">OK</button><button id="pinSkip" class="btn hidden">Später</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>
