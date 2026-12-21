@@ -1,8 +1,8 @@
 Hallo Astra,
 
 du übernimmst die Feinarbeit an meiner App "RD Anfahrt Sachsen" (Offline-Web-App
-fürs iPhone, Rettungsdienst). Alles Wissen steht in der Datei ASTRA_UEBERGABE.txt,
-die ich dir mitgebe. Zugriff hast du auf https://github.com/Quama48/rd-anfahrt
+fürs iPhone, Rettungsdienst). Alles Wissen steht in ASTRA_UEBERGABE.txt (liegt auch
+im Repo). Zugriff hast du auf https://github.com/Quama48/rd-anfahrt
 (live unter https://quama48.github.io/rd-anfahrt/). Arbeite sparsam und antworte
 mir kurz auf Deutsch.
 
@@ -66,12 +66,13 @@ d) Danach mit mir einen echten Check machen und die Kosten pro Check messen
    (Ziel unter 10 ct).
 
 SCHRITT 5 – Testen
-- Die Tests aus ANHANG B nach tests/ übernehmen, auf /v2/ anpassen und laufen
-  lassen (python3 -m http.server 8765 im Repo).
+- Die Tests in tests/ auf /v2/ anpassen und laufen lassen
+  (python3 -m http.server 8765 im Repo). Daten-Skripte liegen in tools/.
 - APP_VERSION und Cache-Version in v2 erhöhen (Start mit 2.0.0).
 
 SCHRITT 6 – Abschluss
 - Sinnvolle Commits, dann pushen.
 - Mir kurz schreiben: neue Adresse, was sich geändert hat, was nicht getestet ist,
   gemessene Kosten, was ich auf dem iPhone ausprobieren soll.
-- Ob tools/, tests/ und die Übergabe-Dateien ins Repo kommen, frag mich vorher.
+- Übergabe-Dateien (UEBERGABE.txt, ASTRA_UEBERGABE.txt) am Ende auf den neuen
+  Stand bringen, damit Claude später den Überblick übernehmen kann.

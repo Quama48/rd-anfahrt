@@ -11,15 +11,13 @@ DEIN AUFTRAG (vom Nutzer)
 
 DEIN ZUGRIFF
   Nur das GitHub-Repository https://github.com/Quama48/rd-anfahrt
-  (Branch main, Commit 161476e = App 1.1.0). Die Webseite läuft über
+  (Branch main; App 1.1.0 = Commit 161476e). Die Webseite läuft über
   GitHub Pages: https://quama48.github.io/rd-anfahrt/
 
-WICHTIG – WAS IM REPO FEHLT
-  Die Daten-Skripte (tools/), die Tests (tests/) und diese Übergabe liegen
-  NICHT auf GitHub (der Nutzer wollte sie nicht hochladen). Ihr
-  vollständiger Quelltext steht unten in ANHANG A und B dieser Datei.
-  Wenn du sie brauchst: Dateien 1:1 daraus anlegen. Ob du sie committest,
-  vorher mit dem Nutzer klären.
+IM REPO
+  Seit 21.12. liegen auch die Daten-Skripte (tools/), die Tests (tests/),
+  UEBERGABE.txt, diese Datei und ASTRA_PROMPT.txt im Repo. ANHANG A und B
+  sind eine Kopie davon (zur Sicherheit).
 
 REGELN FÜR DICH (Kurzfassung, Details in Teil 1)
   1. Datenschutz hat Vorrang: nie den genauen Standort aus der App senden
@@ -143,9 +141,9 @@ ONLINE:
   - Repository: https://github.com/Quama48/rd-anfahrt (öffentlich)
   - Webseite (GitHub Pages, Branch main, Root): https://quama48.github.io/rd-anfahrt/
     Am 21.12.2026 erreichbar (HTTP 200), data/kliniken.json ebenfalls.
-  - Stand auf GitHub: Commit 161476e (App 1.1.0). tools/, tests/ und diese
-    Übergabe sind NICHT auf GitHub (Nutzer wollte keinen Upload) – ihr
-    Inhalt steht in ANHANG A und B dieser Datei.
+  - Stand auf GitHub: App 1.1.0 = Commit 161476e. Danach (21.12.) kamen
+    tools/, tests/, UEBERGABE.txt, ASTRA_UEBERGABE.txt und ASTRA_PROMPT.txt
+    dazu (an der App selbst nichts geändert).
 
 NICHT BESTÄTIGT (vom Nutzer noch keine Rückmeldung):
   - Installation auf dem iPhone (Safari → Teilen → Zum Home-Bildschirm).

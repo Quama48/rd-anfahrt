@@ -82,10 +82,8 @@ ONLINE:
   - Repository: https://github.com/Quama48/rd-anfahrt (öffentlich)
   - Webseite (GitHub Pages, Branch main, Root): https://quama48.github.io/rd-anfahrt/
     Am 21.12.2026 erreichbar (HTTP 200), data/kliniken.json ebenfalls.
-  - Stand auf GitHub: Commit 161476e (App 1.1.0). Die Ordner tools/, tests/
-    und diese Datei wurden am 21.12. in einem eigenen Commit hinzugefügt –
-    ob er auf GitHub liegt, mit "git log origin/main" prüfen. Falls nicht:
-    die Skripte gibt es sonst nirgends (nur in der alten Cloud-Sitzung).
+  - Stand auf GitHub: App 1.1.0 = Commit 161476e. Am 21.12. kamen tools/,
+    tests/, diese Datei, ASTRA_UEBERGABE.txt und ASTRA_PROMPT.txt dazu.
 
 NICHT BESTÄTIGT (vom Nutzer noch keine Rückmeldung):
   - Installation auf dem iPhone (Safari → Teilen → Zum Home-Bildschirm).
