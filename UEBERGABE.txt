@@ -1,0 +1,782 @@
+==========================================================================
+ÜBERGABE: "RD Anfahrt Sachsen" – Offline-Web-App (PWA) für den Rettungsdienst
+Stand: 21.12.2026 · App-Version 1.1.0 · Daten-Stand 11.12.2026
+==========================================================================
+
+INHALT
+  1.  Worum es geht (Auftrag in den Worten des Nutzers)
+  2.  Aktueller Stand auf einen Blick
+  3.  Wo alles liegt (Repo, Webseite, Dateien)
+  4.  Wünsche und Vorgaben des Nutzers (unbedingt einhalten)
+  5.  Getroffene Entscheidungen und warum
+  6.  Funktionsumfang der App im Detail
+  7.  Datenschutz und Verschlüsselung – genaue Umsetzung
+  8.  Baustellen-Check (Claude + Autobahn) – genaue Umsetzung und Kosten
+  9.  Klinik-Pläne (Luftbild + Notaufnahme-Zufahrt)
+  10. Fahrzeugmaße und Engstellen
+  11. Datenquellen, Lizenzen, Pflichtangaben
+  12. Datenformate (alle JSON-Dateien und Speicher-Schlüssel)
+  13. Code-Aufbau (Dateien, Funktionen)
+  14. Daten neu erzeugen (Pipeline in tools/)
+  15. Tests (tests/)
+  16. Entwicklungs-Werkzeuge: Ponytail und Impeccable
+  17. Was NICHT getestet ist
+  18. Bekannte Probleme, Lücken und Unsicherheiten
+  19. Offene Aufgaben / nächste Schritte (priorisiert)
+  20. Stolperfallen in der Cloud-Arbeitsumgebung
+  21. Chronik des bisherigen Gesprächs
+
+
+--------------------------------------------------------------------------
+1. WORUM ES GEHT
+--------------------------------------------------------------------------
+Der Nutzer ist neu im Rettungsdienst in Sachsen, kennt die Anfahrten noch
+nicht gut und nutzt ein iPhone. Er wollte:
+
+  - Alle für den Rettungsdienst relevanten Anfahrtspunkte in ganz Sachsen
+    (ausdrücklich ganz Sachsen, weil ein MANV, z. B. mit 1.500 Verletzten,
+    überall sein kann und es dann auf Sekunden ankommt: Krankenhaus ↔
+    Unfallort, je nach Verletzung/Auslastung auch andere Ziele).
+  - Beim Öffnen: ganz oben die Favoriten, danach die Punkte, die dem
+    aktuellen Standort am nächsten sind.
+  - Verbindung zu Google Maps für die Navigation.
+  - Bei jeder Anfrage automatisch eine Prüfung durch Claude Sonnet 5.5 mit
+    mittlerem Aufwand, ob auf der Route (Standort → Anfahrtspunkt) Baustellen
+    sind, die Google Maps nicht kennt (lokale Berichte usw.). Später auf
+    "niedrigen Aufwand" geändert, siehe Abschnitt 5.
+  - Unbedingt: eigene Standorte hinzufügen können.
+  - Als App bzw. Offline-Webseite.
+Spätere Ergänzungen:
+  - Fahrzeugmaße RTW: 3,05 m hoch, 2,70 m breit mit Spiegeln. Sollen
+    berücksichtigt werden.
+  - Für die Krankenhäuser im Landkreis Sächsische Schweiz-Osterzgebirge,
+    in Dresden und in Pirna: Ansicht von oben (Luftbild) und ein
+    Anfahrtspunkt für die Notaufnahme, mit Himmelsrichtungen und
+    angrenzenden Straßennamen. Nur einmal berechnen und in der App
+    speichern, nicht bei jeder Nutzung neu abfragen.
+  - Beim Programmieren "Ponytail" (Token sparen) und für Design-Prüfungen
+    "Impeccable" verwenden.
+
+
+--------------------------------------------------------------------------
+2. AKTUELLER STAND AUF EINEN BLICK
+--------------------------------------------------------------------------
+FERTIG und automatisch getestet (simuliertes iPhone 13, Playwright):
+  - Liste mit 5.952 Punkten für ganz Sachsen (+ Kliniken im Grenzraum),
+    Favoriten oben, danach nach Entfernung (Luftlinie) sortiert.
+  - Navigation per Google Maps (App-Link mit Web-Rückfall) und Apple Karten.
+  - Eigene Punkte (GPS, Koordinaten, Google-Maps-Link), Notizen, Favoriten.
+  - PIN mit AES-256-GCM-Verschlüsselung, automatische Sperre.
+  - Export/Import (ohne API-Key).
+  - "Von hier sortieren" (MANV-Funktion: Liste ab beliebigem Punkt sortieren).
+  - Baustellen-Check: Autobahn GmbH (kostenlos) + Claude Sonnet 5.5 mit
+    Websuche (nur mit SIMULIERTER Antwort getestet).
+  - Fahrzeugmaße + 1.106 Engstellen (Höhe/Breite).
+  - 14 Klinik-Pläne mit Luftbild (Dresden + LK Sächsische
+    Schweiz-Osterzgebirge), 7 davon mit berechneter Notaufnahme-Zufahrt.
+  - Impeccable-Prüfung ohne Befund (nach Kontrast-Korrektur).
+  - Offline-Fähigkeit über Service Worker.
+  - Letzter Testlauf: 21.12.2026, alle Tests ohne Fehler.
+
+ONLINE:
+  - Repository: https://github.com/Quama48/rd-anfahrt (öffentlich)
+  - Webseite (GitHub Pages, Branch main, Root): https://quama48.github.io/rd-anfahrt/
+    Am 21.12.2026 erreichbar (HTTP 200), data/kliniken.json ebenfalls.
+  - Stand auf GitHub: Commit 161476e (App 1.1.0). Die Ordner tools/, tests/
+    und diese Datei wurden am 21.12. in einem eigenen Commit hinzugefügt –
+    ob er auf GitHub liegt, mit "git log origin/main" prüfen. Falls nicht:
+    die Skripte gibt es sonst nirgends (nur in der alten Cloud-Sitzung).
+
+NICHT BESTÄTIGT (vom Nutzer noch keine Rückmeldung):
+  - Installation auf dem iPhone (Safari → Teilen → Zum Home-Bildschirm).
+  - PIN gesetzt, API-Key eingetragen, "Key testen" ausgeführt.
+  - Monatslimit in der Anthropic Console gesetzt (empfohlen: 10 $).
+  - Erster ECHTER Baustellen-Check mit echtem API-Key.
+
+
+--------------------------------------------------------------------------
+3. WO ALLES LIEGT
+--------------------------------------------------------------------------
+Repository Quama48/rd-anfahrt (GitHub-Konto des Nutzers: Quama48)
+  index.html              Oberfläche (alle Dialoge als <div class="sheet">)
+  app.css                 Gestaltung (hell/dunkel über prefers-color-scheme)
+  app.js                  gesamte Logik, Vanilla JS, kein Build-Schritt, ~717 Zeilen
+  sw.js                   Service Worker (Offline-Cache)
+  manifest.webmanifest    PWA-Manifest
+  icons/                  icon-192.png, icon-512.png, apple-touch-icon.png (180),
+                          mit Pillow erzeugt: rotes Quadrat, weißes Kreuz,
+                          weiße Pfeil-Ecke
+  data/points.json        5.952 Anfahrtspunkte (644 KB)
+  data/places.json        4.488 Orte/Ortsteile (160 KB)
+  data/limits.json        1.106 Engstellen (60 KB)
+  data/kliniken.json      14 Klinik-Pläne (32 KB)
+  data/kh/*.jpg           14 Luftbilder (zusammen ca. 3 MB)
+  data/meta.json          {"date":"11.12.2026"}
+  README.md               Kurzbeschreibung + "Neu in 1.1"
+  .claude/skills/ponytail/    Ponytail-Skill (MIT-Lizenz, LICENSE beiliegend)
+  .claude/skills/impeccable/  Impeccable-Skill (Apache 2.0, LICENSE beiliegend)
+  tools/                  Daten-Pipeline (Python), siehe Abschnitt 14
+  tests/                  Playwright-Tests, siehe Abschnitt 15
+  UEBERGABE.txt           diese Datei
+
+Hinweis GitHub Pages: Jekyll ignoriert Ordner mit Punkt (.claude) – sie
+werden nicht ausgeliefert. tools/, tests/ und UEBERGABE.txt sind öffentlich
+abrufbar. Das ist unkritisch (keine Geheimnisse, keine personenbezogenen Daten).
+
+Rohdaten (NICHT im Repo, nur in der alten Cloud-Sitzung, lassen sich jederzeit
+neu herunterladen): raw/border.json, raw/places.json, raw/p_*.json,
+raw/kh_area.json, raw/limits.json, raw/kh/<osm-id>.json.
+
+
+--------------------------------------------------------------------------
+4. WÜNSCHE UND VORGABEN DES NUTZERS (UNBEDINGT EINHALTEN)
+--------------------------------------------------------------------------
+  - Sprache: Deutsch, einfache Sprache. Der Nutzer schreibt locker und mit
+    Tippfehlern; Antworten kurz und klar halten.
+  - DATENSCHUTZ ist ihm sehr wichtig: "keine personenbezogenen Daten jeglicher
+    Art, alle die verwendet werden müssen, müssen verschlüsselt/verändert
+    werden."
+      · Die App darf den genauen Standort NICHT nach außen senden. Für die
+        Routen-/Baustellenprüfung reicht ein auf ca. 1 km gerundeter Standort
+        (ausdrücklich vom Nutzer bestätigt).
+      · Google Maps DARF den genauen Standort und das Ziel haben (der Nutzer:
+        "das ist ja nur auf mich bezogen und hat keinen RD-Kontext mehr").
+      · Eigene Punkte, Notizen, API-Key: verschlüsselt auf dem Gerät.
+      · Einsatzorte (z. B. Wohnadressen) gelten als personenbezogen → nur
+        vergröbert senden.
+      · Keine Analyse, kein Tracking, kein eigener Server.
+  - KOSTEN: Er fand "ein paar Cent" ok, aber "echt kacke, wenn es mehr als 10
+    wäre". Gemeint war wahrscheinlich 10 Cent pro Abfrage; nie endgültig
+    geklärt (10 ct pro Check oder 10 € pro Monat). Ziel: unter 10 ct pro Check.
+  - Suche einschränken, damit es billiger wird, "aber bitte auch nicht zu
+    ungründlich".
+  - Modell: Sonnet 5.5 (vom Nutzer gewünscht; Empfehlung "niedriger Aufwand"
+    hat er nach Erklärung akzeptiert). Haiku 5.5 als Sparmodus wählbar.
+  - Gerät: iPhone. Kein App Store nötig (geklärt: PWA über Safari).
+  - Kliniken-Pläne NUR für: Landkreis Sächsische Schweiz-Osterzgebirge,
+    Dresden, Pirna (Pirna gehört zum Landkreis).
+  - Fahrzeug: RTW 3,05 m hoch, 2,70 m breit inkl. Spiegel.
+  - Beim Programmieren Ponytail verwenden, für Design-Prüfungen Impeccable.
+  - Der Nutzer meint teils, Claude habe Zugriff auf seinen PC – hat es NICHT
+    (Cloud-Sitzung). Den API-Key, der laut Nutzer "offen in Chrome" war,
+    haben wir bewusst NICHT geholt; er trägt ihn selbst in der App ein.
+  - Ehrlichkeit vor Vollständigkeit: Nichts erfinden (z. B. keine
+    Notaufnahme-Zufahrten oder Trauma-Stufen raten). Unsicheres kennzeichnen.
+
+
+--------------------------------------------------------------------------
+5. GETROFFENE ENTSCHEIDUNGEN UND WARUM
+--------------------------------------------------------------------------
+  - PWA statt App-Store-App: kein Apple-Entwicklerkonto (99 $/Jahr) nötig,
+    läuft nach dem ersten Laden offline. HTTPS ist Pflicht (iOS gibt GPS und
+    Service Worker nur bei sicheren Adressen frei) → GitHub Pages.
+  - Vanilla JS ohne Build-Schritt, ohne Abhängigkeiten (Ponytail-Prinzip).
+  - Sortierung nach Luftlinie (offline möglich). Echte Fahrzeit zeigt erst
+    Google Maps.
+  - "Neuer Sonnet-Chat pro Anfrage" geht technisch nicht (die App kann
+    keinen Chat in der Claude-App öffnen) → stattdessen direkter API-Aufruf
+    mit eigenem API-Key des Nutzers (Anthropic Console, Prepaid-Guthaben,
+    getrennt vom Claude-Abo).
+  - Aufwand "low" statt "medium" bei Sonnet: "medium" denkt länger ohne
+    merklich bessere Ergebnisse und kostet mehr.
+  - Höchstens 3 Websuchen pro Check (max_uses: 3) als harte Kostenbremse.
+  - Suche standardmäßig auf 44 regionale Seiten beschränkt (Liste in
+    Abschnitt 8); weitere Seiten in den Einstellungen ergänzbar; Schalter
+    zum Abschalten.
+  - Amtliche Autobahn-Daten (kostenlos) VOR Claude abfragen und Claude
+    mitteilen, damit es nicht danach sucht.
+  - Ergebnisse 3 Stunden zwischenspeichern (gleiche Strecke = kostenlos).
+  - Automatischer Check beim Tippen auf "Navigation" (abschaltbar), plus
+    eigener Knopf "Baustellen prüfen".
+  - Navigation öffnet SOFORT, der Check läuft im Hintergrund (es gehen keine
+    Sekunden verloren). iOS kann ihn anhalten → automatischer Neustart beim
+    Zurückkehren in die App.
+  - PIN mindestens 6 Ziffern (4 wären zu leicht zu knacken).
+  - Für die Engstellen eine Kategorie (standardmäßig aus) plus Warnungen im
+    Check. Korridor 300 m neben der Luftlinie (1 km brachte zu viele
+    Fehlmeldungen).
+  - Notaufnahme-Zufahrten nur aus belegten Daten (OSM). Wo nichts belegt
+    ist: "nicht verzeichnet" + Markieren per Tipp aufs Luftbild.
+  - Luftbilder vom Landesamt GeoSN (frei, dl-de/by-2-0) statt Google
+    (Lizenz verbietet das Einbetten).
+  - Impeccable-Telemetrie abgeschaltet (Datenschutz-Wunsch des Nutzers).
+  - Hash-Algorithmus beim Anlegen des Repos: SHA-1 (SHA-256 ist "Preview").
+
+
+--------------------------------------------------------------------------
+6. FUNKTIONSUMFANG DER APP IM DETAIL
+--------------------------------------------------------------------------
+Hauptliste
+  - Kopfzeile: "RD Anfahrt", GPS-Anzeige (±Genauigkeit), Knöpfe ＋ (eigener
+    Punkt) und ⚙︎ (Einstellungen), Suchfeld, Filter-Chips, Banner.
+  - Kategorien (Chips, Zustand in rd.cats gespeichert):
+      kh  Krankenhaus          an   🏥
+      zna Notaufnahme-Zufahrt  an   🚑
+      rw  Rettungswache        an   🚨
+      hub Hubschrauber         an   🚁
+      rp  Rettungspunkt (Forst) an  🌲
+      pfl Pflegeheim           an   🛏️
+      az  Autobahn-AS          an   🛣️
+      fw  Feuerwehr            aus  🚒
+      pol Polizei              aus  🚓
+      sch Schule               aus  🏫
+      bhf Bahnhof              aus  🚉
+      eng Engstelle            aus  ⚠️
+      own Eigene               an   ⭐
+  - Abschnitt "Favoriten" (immer sichtbar, unabhängig vom Filter), dann
+    "In der Nähe" / "Nächste ab Bezugspunkt" / "Treffer". Je 60 Einträge,
+    Knopf "Weitere 60 anzeigen".
+  - Jeder Eintrag: Symbol, Name, Kategorie · Ort (· 🗺 Plan bei Kliniken
+    mit Plan), Entfernung + Himmelsrichtung (N/NO/O/SO/S/SW/W/NW), Stern.
+  - Suche: alle Wörter müssen vorkommen; ohne Akzente, ß→ss; durchsucht
+    Name, Ort, Adresse, Kategorie.
+  - Ohne GPS: alphabetisch.
+  - Banner: Bezugspunkt aktiv (mit "Zurück zu GPS"), gesperrt (mit
+    "Entsperren"), letzter Baustellen-Check (Status + "Zeigen" + ✕).
+
+Detailansicht
+  - Name, Art, Ort, Adresse, Info, Koordinaten, Luftlinie, Notiz.
+  - "Navigation (Google Maps)" bzw. bei Kliniken mit Plan "Navigation zur
+    Notaufnahme" (Ziel = Notaufnahme-Eingang bzw. eigene Markierung), mit
+    Link "stattdessen zum Klinikgelände".
+  - Google Maps: zuerst comgooglemaps://?daddr=LAT,LON&directionsmode=driving,
+    nach 1,2 s (falls die Seite noch sichtbar ist) Web-Link
+    https://www.google.com/maps/dir/?api=1&destination=LAT,LON&travelmode=driving
+  - Apple Karten: https://maps.apple.com/?daddr=LAT,LON&dirflg=d
+  - "🚧 Baustellen prüfen", "☆ Favorit", "📌 Von hier sortieren",
+    "Notiz" (per prompt()) bzw. "Bearbeiten" bei eigenen Punkten,
+    "Koordinaten kopieren".
+  - Ergebnis des Baustellen-Checks, Knopf "Neu prüfen".
+  - Bei Kliniken: Abschnitt "Klinik-Plan" (Abschnitt 9).
+
+Eigene Punkte (＋)
+  - Name, Kategorie (alle außer own + "📍 Sonstiges"), Koordinaten oder
+    Google-Maps-Link, "📍 Aktueller Standort", Adresse, Notiz.
+  - Link-Erkennung (parseCoords): !3dLAT!4dLON, @LAT,LON, ?q=/ll=/query=/
+    destination=/daddr=/center=LAT,LON, sowie "51.0504, 13.7373" (auch mit
+    Komma als Dezimalzeichen); vertauschte Reihenfolge wird erkannt;
+    Gültigkeitsbereich Lat 47–56, Lon 5–16.
+  - Kurzlinks (maps.app.goo.gl) gehen NICHT (offline/CORS) → Hinweis im Dialog.
+  - Ort wird automatisch aus dem nächsten Ort berechnet.
+
+Einstellungen (⚙︎)
+  - API-Key (Passwortfeld), Modell (Sonnet 5.5 empfohlen / Haiku 5.5
+    Sparmodus), "Automatisch prüfen bei Navigation", "Suche beschränken",
+    zusätzliche Seiten, Fahrzeug Höhe/Breite, Monatsverbrauch (Schätzung),
+    "Key testen" (Haiku, 16 Tokens, < 0,1 ct).
+  - PIN festlegen/ändern/entfernen, "Jetzt sperren".
+  - Export/Import.
+  - Info: Version, Punktzahl, Datenstand, eigene Punkte, OSM-Hinweis,
+    Haftungsausschluss ("ersetzt weder Leitstelle noch Fahrzeug-Navi;
+    Bedienung während der Fahrt nur durch Beifahrer").
+  - "App & Daten neu laden" (löscht Caches, lädt neu).
+
+Erster Start: Dialog "PIN festlegen" mit "Später".
+
+
+--------------------------------------------------------------------------
+7. DATENSCHUTZ UND VERSCHLÜSSELUNG – GENAUE UMSETZUNG
+--------------------------------------------------------------------------
+  - Speicher: localStorage, alle Schlüssel mit Präfix "rd.".
+  - Sensible Daten (S.secure) = {apiKey, own:[...], notes:{...}, zna:{...}}
+      · mit PIN: rd.enc = {v:1, salt, iv, ct} (Base64);
+        PBKDF2-SHA-256, 310.000 Iterationen, Salt 16 Byte → AES-GCM 256,
+        IV 12 Byte, bei jedem Speichern neu.
+      · ohne PIN: rd.plain (Klartext).
+  - Gesperrt: S.secure = null; die offiziellen Punkte bleiben sichtbar,
+    eigene Punkte, Notizen, Notaufnahme-Markierungen und Baustellen-Check
+    sind gesperrt.
+  - Automatische Sperre nach 30 Minuten im Hintergrund (visibilitychange).
+  - NICHT sensibel und unverschlüsselt: Favoriten-IDs, Einstellungen,
+    Kategorien, Verbrauchszähler, Check-Zwischenspeicher (enthält nur
+    vergröberte Angaben), Autobahn-Cache.
+  - Export enthält favs, own, notes, zna – NIE den API-Key. Warnung beim
+    Export ("nur an vertrauenswürdige Kollegen").
+  - Import: Felder werden geprüft und gekürzt (Name 80, Adresse 120,
+    Notiz 600 Zeichen; zna nur Zahlen 0..1).
+  - Was an Claude geht (Beispiel):
+      Datum: Freitag, 11.12.2026
+      Start: Bereich Dresden-Innere Altstadt (ca. 51.05, 13.74, ±1 km)
+      Ziel: Städtisches Klinikum Dresden-Friedrichstadt, Dresden
+      Luftlinie: 2 km
+      Gemeinden im Korridor: Dresden, Dresden-Innere Altstadt, ...
+      Fahrzeug: Rettungswagen, Höhe 3.05 m, Breite 2.70 m inkl. Spiegel
+      Bereits bekannt (Autobahn GmbH): keine
+    Bei EIGENEN Punkten als Ziel: "Ziel: Bereich <Ort> (ca. 51.06, 13.74,
+    ±1 km)" – kein Name, keine Notiz.
+  - Standort-Rundung: 2 Nachkommastellen (≈ 1 km).
+  - Anthropic speichert API-Anfragen laut eigenen Angaben zeitlich begrenzt
+    und nutzt sie nicht zum Training (dem Nutzer so mitgeteilt).
+  - Empfehlung an den Nutzer: beim Datenschutzbeauftragten des Trägers
+    nachfragen, ob private Apps im Dienst erlaubt sind.
+  - Bekannte Grenze: Eine 6-stellige PIN schützt vor neugierigen Blicken,
+    nicht vor einem gezielten Angriff mit viel Rechenleistung. Der
+    Hauptschutz ist die iPhone-Sperre.
+
+
+--------------------------------------------------------------------------
+8. BAUSTELLEN-CHECK – GENAUE UMSETZUNG UND KOSTEN
+--------------------------------------------------------------------------
+Ablauf (runCheck in app.js)
+  1. Start = GPS (oder Bezugspunkt), auf 2 Nachkommastellen gerundet.
+  2. Ziel: offizieller Punkt mit Name + Ort; eigener Punkt nur gerundet.
+  3. Korridor (corridor): alle 1 km entlang der Luftlinie Orte (city/town/
+     village) im Umkreis von 2,5 km; bei weniger als 4 Treffern Stadtteile
+     (suburb/quarter, 1,2 km) als "Stadt-Stadtteil"; höchstens 15 Einträge.
+  4. Autobahn GmbH: https://verkehr.autobahn.de/o/autobahn/{A4|A13|A14|A17|
+     A38|A72}/services/{roadworks|closure} (CORS erlaubt, kostenlos),
+     30 Minuten Cache (rd.abCache), nur Sachsen-Box, nur nicht-zukünftige,
+     Abstand ≤ 3 km zur Luftlinie.
+  5. Engstellen ≤ 300 m neben der Luftlinie (Abschnitt 10).
+  6. Ohne API-Key: Ergebnis nur mit Autobahn + Engstellen.
+  7. Claude-Aufruf (callClaude):
+       POST https://api.anthropic.com/v1/messages
+       Header: content-type: application/json; x-api-key: <Key>;
+               anthropic-version: 2026-10-21;
+               anthropic-dangerous-direct-browser-access: true;
+               bei Sonnet zusätzlich anthropic-beta: server-side-fallback-2026-07-01
+       Body:   model: claude-sonnet-5-5 (oder claude-haiku-5-5)
+               max_tokens: 4000
+               output_config: {effort: "low"} (Haiku: "medium")
+               system: SYSTEM_PROMPT (siehe app.js)
+               tools: [{type:"web_search_20260318", name:"web_search",
+                        max_uses:3, user_location:{type:"approximate",
+                        country:"DE", region:"Sachsen", timezone:"Europe/Berlin"},
+                        allowed_domains:[...] (falls Beschränkung an)}]
+               bei Sonnet: fallbacks: "default"
+       pause_turn: bis zu 4 Runden; Antwortinhalt als assistant anhängen,
+       container-ID mitsenden.
+       Fehlertexte: 401 Key ungültig; 400 mit credit/balance → Guthaben leer;
+       429 Limit; 529/5xx überlastet; refusal → "Anfrage wurde abgelehnt".
+  8. Antwort: Text-Blöcke zusammenfügen, JSON zwischen erstem "{" und letztem
+     "}" parsen. Format:
+       {"ergebnis":"frei"|"hinweise"|"sperrung",
+        "meldungen":[{"ort","strasse","art","zeitraum","auf_strecke","quelle"}]}
+     Nicht parsebar → Rohtext (max. 1.500 Zeichen) wird angezeigt.
+  9. Zwischenspeicher rd.checks, Schlüssel round(lat*100)_round(lon*100)_<Ziel-ID>,
+     gültig 3 h. Zustände: running, interrupted, error, done.
+     Unterbrochen/hängend → Neustart beim Zurückkehren in die App.
+
+Systemprompt (Kernregeln): nur heute gültige oder in 24 h beginnende
+Meldungen; Beendetes und Unklares älter als 6 Monate ignorieren; gezielt
+"Gemeinde + Sperrung/Baustelle/Umleitung" suchen; Autobahn-Bekanntes nicht
+erneut melden; Fahrzeugmaße beachten (zu enge/niedrige Stellen = "sperrung");
+"auf_strecke": false für Umgebung; nichts erfinden, jede Meldung mit
+Quellen-Link; nur JSON ausgeben.
+
+Erlaubte Seiten (44): mdr.de, saechsische.de, freiepresse.de, lvz.de, dnn.de,
+tag24.de, radiodresden.de, radioleipzig.de, radiochemnitz.de, radiolausitz.de,
+lausitzwelle.de, wochenkurier.info, blick.de, sachsen-fernsehen.de,
+dresden-fernsehen.de, leipzig-fernsehen.de, erzgebirge.tv, lausitznews.de,
+vogtland-anzeiger.de, presseportal.de, sachsen.de, autobahn.de,
+landkreis-bautzen.de, erzgebirgskreis.de, kreis-goerlitz.de,
+landkreisleipzig.de, landkreis-meissen.de, landkreis-mittelsachsen.de,
+landkreis-nordsachsen.de, landratsamt-pirna.de, vogtlandkreis.de,
+landkreis-zwickau.de, dresden.de, leipzig.de, chemnitz.de, zwickau.de,
+plauen.de, goerlitz.de, bautzen.de, freiberg.de, pirna.de, riesa.de,
+hoyerswerda.de, wittich.de (Amtsblätter). Höchstens 64 erlaubt (inkl.
+eigener Zusätze). Nicht aus der Cloud erreichbar und daher ungeprüft, aber
+mit großer Sicherheit existierend: sachsen.de, wochenkurier.info,
+landkreisleipzig.de. Bewusst weggelassen: stadt-meissen.de (unsicher).
+Nachteil der Beschränkung: kleine Gemeinde-Websites/Amtsblätter fehlen.
+Plan: nach einigen Wochen echter Nutzung anhand der Ergebnisse entscheiden.
+
+Kosten (Preise laut Claude-API-Referenz, Stand Nov. 2026):
+  Sonnet 5.5: 2 $ / 1 Mio. Eingabe-Tokens, 10 $ / 1 Mio. Ausgabe,
+              Cache-Lesen 0,10 $, Cache-Schreiben 2,50 $
+  Haiku 5.5:  0,10 $ / 0,50 $ (bis 100k Prompt)
+  Websuche:   10 $ pro 1.000 Suchen = 1 ct pro Suche
+  Schätzungen, die dem Nutzer genannt wurden:
+    Sonnet 5.5, mittel, ohne Begrenzung   ca. 9–17 ct pro Check
+    Sonnet 5.5, niedrig, max. 3 Suchen     ca. 6–9 ct  (gewählt)
+    Haiku 5.5, max. 3 Suchen               ca. 3–4 ct
+    Monat (150 Checks): Sonnet ca. 8–12 €, Haiku ca. 3–5 €
+  Die App rechnet die Kosten aus usage (input/output/cache-Tokens,
+  server_tool_use.web_search_requests) und zeigt sie pro Check und pro
+  Monat (rd.usage). Diese Zahlen sind NOCH NIE mit echten Antworten
+  überprüft worden.
+
+API-Key (dem Nutzer erklärt): in der Anthropic Console anlegen (separat
+vom Claude-Abo), Prepaid-Guthaben, Monatslimit setzen, Key nur auf dem
+iPhone, jederzeit widerrufbar. Der Key steht im Browser (direkter Aufruf
+aus der Seite) – vertretbar nur, weil die App rein persönlich ist; bei
+Weitergabe an Kollegen braucht jeder seinen eigenen Key.
+
+
+--------------------------------------------------------------------------
+9. KLINIK-PLÄNE (LUFTBILD + NOTAUFNAHME-ZUFAHRT)
+--------------------------------------------------------------------------
+Umfang: Kliniken mit amenity=hospital in den Kreisen "Dresden" und
+"Landkreis Sächsische Schweiz-Osterzgebirge" (admin_level 6). 15 Treffer,
+davon übersprungen: w331065566 (Doppeleintrag St. Joseph-Stift) und
+n2993631443 (Haupteingang Freital, kein eigenes Klinikum) → 14 Pläne.
+
+  OSM-ID       Klinik                                   Zufahrt (Quelle)
+  r6205279     Universitätsklinikum Carl Gustav Carus   7 Eingänge (OSM), u. a.
+               Chirurgische Notaufnahme Liegendeingang – Fetscherstraße, West, 163 m;
+               Herzzentrum Notaufnahme – Pfotenhauerstraße, NW, 49 m;
+               Kindernotaufnahme – Pfotenhauerstraße, NW, 82 m;
+               Notaufnahme Innere/Neurologie (DINZ) – Fiedlerstraße, Süd, 223 m;
+               (auch "Klinik und Poliklinik für Urologie" ist in OSM als
+               emergency_ward_entrance getaggt und erscheint deshalb)
+  w23411134    Städt. Klinikum Dresden-Friedrichstadt   Notaufnahme – Hohenthalplatz,
+               West, 122 m (OSM) – ZWEIFELHAFT, Weg führt durch Grünbereich
+  w364588888   Städt. Klinikum Dresden-Neustadt         Notfallzentrum – Kopernikusstraße,
+               Nord, 12 m; Kindernotaufnahme – Kopernikusstraße, 169 m (OSM).
+               Abgeglichen mit Klinik-Flyer: "Notfallzentrum, Kopernikusstraße 39a" ✔
+  r5378217     Diakonissenkrankenhaus                   Notaufnahme – Holzhofgasse,
+               Südost, 24 m (OSM)
+  w232633239   Krankenhaus St. Joseph-Stift             Notaufnahme/Kreißsaal –
+               Georg-Nerlich-Straße, West, 56 m (OSM)
+  w1353805061  Klinikum Pirna                           Liegendanfahrt – Struppener
+               Straße, Süd, 213 m (OSM)
+  w298578620   Helios Weißeritztal-Kliniken Freital     Notfallaufnahme – Krönertstraße,
+               Nord, 85 m (OSM)
+  w1147445163  Asklepios Klinik Sebnitz                 NICHT verzeichnet
+  w209237561   Klinikum Weißer Hirsch                   NICHT verzeichnet
+  w19090800    St.-Marien-Krankenhaus Dresden           NICHT verzeichnet (Psychiatrie)
+  n1956477879  Klinik am Waldschlößchen                 NICHT verzeichnet (nur Punkt,
+               Gelände als 120×120 m angenommen)
+  w572894309   Asklepios Fachklinik Hohwald             NICHT verzeichnet
+  w112703756   Kirnitzschtal-Klinik (Reha, keine NA)    NICHT verzeichnet
+  w1310732990  Falkenstein-Klinik (Reha)                NICHT verzeichnet
+  FEHLT:       Helios Weißeritztal-Kliniken Dippoldiswalde (Rabenauer Str. 9,
+               01744 Dippoldiswalde) – in OSM nicht als Krankenhaus; ein
+               Verzeichnis (kliniken.de) führt sie als "ambulantes
+               Gesundheitszentrum". Nicht abschließend geklärt; Overpass-Abfrage
+               dazu scheiterte zweimal (504/Timeout).
+
+Web-Recherche zu Friedrichstadt, Diakonissenkrankenhaus, Sebnitz ergab
+keine verwertbare Beschreibung der Rettungsdienst-Zufahrt (nur Adressen,
+Parkhaus-Zufahrt Holzhofgasse beim Diako, Flyer Friedrichstadt ohne Lageplan).
+
+Berechnung (tools/kliniken.py), einmalig, offline gespeichert:
+  - Gelände = OSM-Umriss (Relation: äußere Wege zu Ringen zusammengesetzt).
+  - Luftbild: WMS GetMap https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest
+    Layer sn_dop_020, CRS:84, Gelände + 70 m Rand, mindestens 320 m,
+    Seitenverhältnis 0,7–1,43, längere Seite 1.100 px, JPEG Qualität 70.
+  - Wegenetz: alle highway-Wege außer footway/path/steps/cycleway/pedestrian/
+    corridor/bridleway/platform/elevator/construction/proposed und außer
+    access=no/motor_vehicle=no. Knoten = gleiche Koordinate (7 Nachkommastellen),
+    weil "out geom tags" keine Knoten-IDs liefert.
+  - Notaufnahme = Knoten emergency=emergency_ward_entrance im Gelände oder
+    ≤ 60 m davon. (entrance=emergency bedeutet NOTAUSGANG – bewusst nicht
+    verwendet.)
+  - Dijkstra von der Notaufnahme zur nächsten benannten öffentlichen Straße
+    (motorway…residential, living_street, *_link). Einbahnstraßen und
+    Schranken NICHT berücksichtigt.
+  - Sortierung: "Liegend" zuerst, dann "Notauf"/"Notfall", dann nach Länge.
+  - Straßen ringsum: benannte öffentliche Straßen ≤ 90 m vom Umriss, nach
+    4 Richtungen (Nord/Ost/Süd/West, vom Geländemittelpunkt).
+  - Zufahrten Gelände: Fahrwege (nicht öffentlich), die den Umriss kreuzen,
+    zusammengefasst bei < 30 m, mit nächster Straße (≤ 80 m).
+  - Beschriftungen: längstes sichtbares Teilstück jeder Straße (≥ 25 m),
+    Text gedreht, nie auf dem Kopf.
+  - Außerdem: Hubschrauberlandeplätze, Engstellen (Höhe < 3,4 m oder
+    Breite < 3,0 m) im Bildausschnitt.
+  - Textzeilen z. B. "Notfallzentrum: Einfahrt über Kopernikusstraße
+    (Nordseite des Geländes), danach ca. 12 m über das Gelände."
+
+Darstellung in der App (planSvg/renderPlan/openPlanFull):
+  - SVG über dem Luftbild: Umriss weiß gestrichelt, Hauptweg rot (#ff1744),
+    weitere orange (#ff9100), Einfahrt grün (#00c853), Zufahrten blau
+    (#1a73e8), Notaufnahme rot "+", eigene Markierung violett (#d500f9),
+    Heli lila "H", Engstellen gelb "⚠", Nordpfeil, 50-m-Maßstab, Quellen.
+  - Legende, Textzeilen, "Straßen ringsum", Hinweis auf Quelle/Unsicherheit.
+  - Tippen → Vollbild (pinch-zoom), "Notaufnahme markieren" → nächster Tipp
+    setzt Markierung (normiert 0..1, gespeichert in S.secure.zna[Klinik-ID],
+    verschlüsselt, exportierbar). "Markierung löschen".
+  - Navigation geht dann zur Markierung (n2ll rechnet aus der bbox zurück).
+
+
+--------------------------------------------------------------------------
+10. FAHRZEUGMASSE UND ENGSTELLEN
+--------------------------------------------------------------------------
+  - Einstellung vh (Höhe, Standard 3,05) und vw (Breite inkl. Spiegel,
+    Standard 2,70), gültig 1,5–5 m.
+  - data/limits.json (tools/limits.py): Wege/Knoten in Sachsen mit maxheight
+    < 3,6 m oder maxwidth < 3,2 m. Ausgefiltert: Fuß-/Radwege, access/
+    motor_vehicle = no/private, service = parking_aisle/driveway/
+    drive-through, amenity=parking, parking=*, building=*, Namen mit
+    garage/parkhaus/parkdeck/parkplatz/tankstelle/waschanlage. Werte
+    "default", "below_default", "none", "unsigned" ignoriert (82× below_default,
+    d. h. "niedriger als üblich" ohne Zahl – nicht erfasst!). Fuß/Zoll werden
+    umgerechnet. Benachbarte gleiche Segmente zusammengefasst.
+  - Ergebnis: 1.106 Stellen, davon 399 mit Höhe < 3,2 m und 458 mit
+    Breite < 2,9 m.
+  - In der App: relevant, wenn Höhe < vh + 0,3 oder Breite < vw + 0,3
+    (Kategorie "eng"); ⛔ = Höhe < vh + 0,05 oder Breite < vw + 0,05,
+    sonst ⚠️ "knapp".
+  - Im Check: ≤ 300 m neben der Luftlinie, Relevanz-Zuschlag 0,2 m,
+    höchstens 5, Duplikate (gleicher Text + Name) entfernt, mit Kartenlink.
+  - Hinweis im Check: "Google Maps kennt keine Fahrzeughöhe."
+  - Unklar: Ob Zeichen 264 (Breite) die Spiegel einschließt – deshalb
+    konservativ mit Breite INKL. Spiegel gerechnet.
+
+
+--------------------------------------------------------------------------
+11. DATENQUELLEN, LIZENZEN, PFLICHTANGABEN
+--------------------------------------------------------------------------
+  - OpenStreetMap (ODbL) – Pflichtangabe "© OpenStreetMap-Mitwirkende" in
+    den Einstellungen und auf den Plänen ("Karte © OSM").
+    Abruf über den Overpass-Spiegel https://maps.mail.ru/osm/tools/overpass/api/interpreter
+    (overpass-api.de, overpass.kumi.systems, overpass.private.coffee,
+    overpass.openstreetmap.fr und Geofabrik waren aus der Cloud nicht nutzbar).
+  - Luftbilder GeoSN (Landesamt für Geobasisinformation Sachsen), Dienst
+    "kostenfrei", Lizenz Datenlizenz Deutschland – Namensnennung 2.0
+    (dl-de/by-2-0), Quellenangabe "GeoSN"/"Geodaten Sachsen". In der App:
+    "Luftbild © GeoSN, dl-de/by-2-0". Nutzungsbedingungen:
+    https://geoportal.sachsen.de/nutzungsbedingungen.html (selbst nicht
+    gelesen, Lizenz über INSPIRE-Metadaten und OSM-Wiki bestätigt).
+  - Autobahn GmbH Verkehrs-API (verkehr.autobahn.de) – frei.
+  - Ponytail (MIT), Impeccable (Apache 2.0) – Lizenzdateien im Skill-Ordner.
+
+
+--------------------------------------------------------------------------
+12. DATENFORMATE
+--------------------------------------------------------------------------
+data/points.json  Array von [id, kat, name, lat, lon, ort, adresse, info]
+    id: OSM-Typ-Buchstabe + ID (n123, w123, r123); Engstellen zur Laufzeit 'l<Index>'.
+    kat: kh, zna, rw, hub, rp, pfl, az, fw, pol, sch, bhf
+    info z. B. "Notaufnahme", "keine Notaufnahme lt. OSM", Fachrichtungen,
+    "Klinik-Landeplatz", "Rettungspunkt 2046", " · außerhalb Sachsens".
+    Anzahl: fw 1749, sch 1693, rp 679, pfl 502, bhf 271, pol 238, hub 235,
+    rw 194, kh 167 (inkl. Grenzraum), az 156, zna 68.
+    Grenzraum: Kliniken/Notaufnahmen/Helipads in Box 49,85–52,0 N / 11,4–15,4 O,
+    nur wenn ≤ 30 km zu einem sächsischen Ort (auch Polen/Tschechien).
+    Eigene Punkte zur Laufzeit: [id, 'own', name, lat, lon, ort, adresse,
+    Kategoriename, Kategorie].
+data/places.json  [name, typ, lat, lon]; typ: c=city, t=town, v=village,
+    s=suburb, q=quarter, h=hamlet.
+data/limits.json  [lat, lon, höhe|0, breite|0, name, ref, art]; art:
+    "Brücke/Unterführung", "Schranke/Tor", "Straße".
+data/kliniken.json  {id: {name, img, iw, ih, bbox[minLon,minLat,maxLon,maxLat],
+    outline[[[x,y]...]], routes[{zna, street, side, m, pts[[x,y]], lat, lon,
+    entry[x,y]}], gates[{p, street, side}], labels[{n, p, a}], heli[[x,y]],
+    limits[{p, h, w, n}], adj{Nord|Ost|Süd|West: [Straßen]}, text[], src
+    ("osm"|"none"), m_per_img}}  – x,y normiert 0..1, Norden oben.
+data/meta.json  {"date": "TT.MM.JJJJ"}
+
+localStorage (Präfix rd.):
+  settings   {model, auto, restrict, domains, vh, vw}
+  cats       {kat: true|false}
+  favs       [IDs]
+  enc        {v, salt, iv, ct}   (mit PIN)
+  plain      {apiKey, own, notes, zna}   (ohne PIN)
+  pinAsked   true
+  checks     {Schlüssel: {t, state, start, dest, destId, destName, autobahn,
+              veh, eng, result, raw, cost{usd,searches}, citations, error}}
+  lastCheck  Schlüssel
+  abCache    {t, items[{road,title,sub,blocked,future,desc,pts}]}
+  usage      {month "JJJJ-MM", n, usd, searches}
+Eigener Punkt: {id "u…", name, cat, lat, lon, addr, note, ort}
+
+
+--------------------------------------------------------------------------
+13. CODE-AUFBAU (app.js)
+--------------------------------------------------------------------------
+Konstanten: APP_VERSION, CATS, PRICES, SEARCH_PRICE, CHECK_TTL (3 h), DOMAINS,
+AUTOBAHNEN, SYSTEM_PROMPT. Zustand im Objekt S.
+Funktionen (in Reihenfolge): toast, esc, km, bearing, fmtKm, norm, uid,
+origin, deriveKey, persistSecure, unlock, setPin, removePin, lockNow,
+ownPoints, allPoints, findPoint, nearestSettle, areaLabel, toggleFav,
+limitRelevant, limitText, limitBad, addLimitPoints, startGps, renderChips,
+itemHtml, render, mapsLinks(lat,lon), openDetail, openExternal, editNote,
+closeSheets, n2ll, znaTarget, planSvg, renderPlan, openPlanFull,
+parseCoords, openEdit, corridor, distToSeg, autobahnWorks, checkKey,
+costOf, addUsage, parseJson, callClaude, runCheck, resultHtml,
+showCheckResult, renderCheckBanner, askPin, fillSettings, init.
+Rendering: innerHTML mit esc() für alle Fremddaten. Sortierung mit
+vorberechneten Entfernungen (Performance). Neu-Rendern bei GPS höchstens
+alle 4 s.
+sw.js: CACHE "rd-anfahrt-v1.1.0", Cache-zuerst mit Hintergrund-
+Aktualisierung, nur gleiche Herkunft und GET. Dateiliste ist FEST
+eingetragen, inkl. aller 14 Luftbilder. → Bei neuen Dateien/Bildern
+Liste ergänzen UND Cache-Version erhöhen (sonst sehen Nutzer alte Daten).
+Bei jeder Änderung: APP_VERSION in app.js und CACHE in sw.js erhöhen.
+
+
+--------------------------------------------------------------------------
+14. DATEN NEU ERZEUGEN (tools/)
+--------------------------------------------------------------------------
+Benötigt: Python 3.12+ (kliniken.py nutzt verschachtelte Anführungszeichen
+in f-Strings), Pillow. Ausführen mit "python3 -I". RAW = Rohdatenordner,
+OUT = data-Ordner des Repos.
+  1. fetch.py RAW      → border.json, places.json (die große poi-Abfrage
+                         darin scheitert mit 504 – deshalb fetch2.py)
+  2. fetch2.py RAW     → p_hosp, p_fire, p_care, p_pol, p_school, p_hw,
+                         p_rail (je Kategorie eine Abfrage, mit Wiederholungen)
+  3. build.py RAW OUT  → points.json, places.json
+  4. fetch3.py RAW     → kh_area.json (Kliniken der Zielkreise), limits.json (roh)
+  5. limits.py RAW OUT → data/limits.json   (VOR kliniken.py ausführen!)
+  6. fetch5.py RAW     → RAW/kh/<id>.json (Gelände + Umfeld je Klinik;
+                         dauert >10 min wegen 504-Wiederholungen)
+  7. kliniken.py RAW OUT → data/kliniken.json + data/kh/<id>.jpg
+                         (vorhandene Bilder werden NICHT neu geladen –
+                         zum Aktualisieren löschen)
+  (fetch4.py war nur die Suche nach Dippoldiswalde.)
+Danach: data/meta.json Datum setzen, sw.js-Bildliste + CACHE-Version,
+APP_VERSION erhöhen, Tests laufen lassen, committen, pushen.
+Overpass-Spiegel ist langsam/unzuverlässig (häufig 504) – die Skripte
+wiederholen automatisch.
+
+
+--------------------------------------------------------------------------
+15. TESTS (tests/)
+--------------------------------------------------------------------------
+Playwright (in der Cloud vorinstalliert, require('playwright') geht überall).
+Vorher im Repo-Ordner: python3 -m http.server 8765  (Tests rufen
+http://localhost:8765/ auf). Screenshots landen im aktuellen Ordner.
+  t.js  Gesamtablauf: PIN anlegen, Liste (Standort Dresden 51.0504/13.7373),
+        API-Key setzen, eigener Punkt per Google-Maps-Link, Suche
+        "Krankenhaus Friedrichstadt", Baustellen-Check mit SIMULIERTER
+        Claude-Antwort (1. Antwort pause_turn, 2. Antwort JSON), prüft
+        container-ID und Header, vergröberte Daten bei eigenem Punkt,
+        kein Klartext in localStorage, Sperren/Entsperren, falsche PIN.
+  t2.js Korridor Pirna → Bautzen und echte Autobahn-Daten (Hilfstest,
+        nutzt interne Funktionen).
+  t3.js Klinik-Pläne Neustadt, Friedrichstadt, Pirna, Sebnitz; Markieren
+        in Sebnitz; Fahrzeugmaße in der Claude-Nachricht; Engstellen-Chip.
+Ergebnis am 21.12.2026: alle ohne Fehler, keine Konsolenfehler.
+Impeccable: .claude/skills/impeccable/scripts/impeccable detect --viewport
+390x844 http://localhost:8765/  → zuletzt ohne Befund.
+
+
+--------------------------------------------------------------------------
+16. ENTWICKLUNGS-WERKZEUGE: PONYTAIL UND IMPECCABLE
+--------------------------------------------------------------------------
+  - Quellen: github.com/DietrichGebert/ponytail (MIT) und
+    github.com/pbakaus/impeccable (Apache 2.0), am 11.12. heruntergeladen,
+    in .claude/skills/ kopiert → stehen in Claude-Code-Sitzungen in diesem
+    Repo als Skills "ponytail" und "impeccable" bereit.
+  - Ponytail (Standardstufe "full"): kleinste vollständige Änderung, keine
+    unnötigen Abstraktionen/Abhängigkeiten, nie sparen an Validierung,
+    Fehlerbehandlung, Sicherheit, Barrierefreiheit. Am Ende 1–2 Zeilen:
+    was übersprungen/nicht geprüft wurde.
+  - Impeccable: "context" einmal pro Sitzung ausführen; vor UI-Änderungen
+    reference/craft-floor.md lesen; Prüfung mit "detect". Die App ist im
+    Modus "Operate" (Werkzeug, Übersicht und Konsistenz vor Effekten).
+    PRODUCT.md/DESIGN.md wurden NICHT angelegt ("/impeccable init" wäre der
+    nächste Schritt). Automatische Design-Hooks sind NICHT eingerichtet
+    ("/impeccable doctor" zeigt, was fehlt).
+  - TELEMETRIE: Impeccable sammelt standardmäßig Nutzungsdaten. Wurde mit
+    "impeccable telemetry off" abgeschaltet – die Einstellung liegt aber in
+    /root/.impeccable/config.json der ALTEN Cloud-Umgebung. In jeder neuen
+    Umgebung erneut abschalten (Wunsch des Nutzers: Datenschutz).
+  - Impeccable lud beim ersten Lauf ein eigenes Programm herunter.
+  - Gefundener und behobener Befund: Filter-Chips mit farbiger Schrift
+    (z. B. #e65100 auf Weiß, 3,8:1) → jetzt dunkle Schrift mit farbigem
+    Rand, aria-pressed gesetzt.
+
+
+--------------------------------------------------------------------------
+17. WAS NICHT GETESTET IST
+--------------------------------------------------------------------------
+  - Ein echter Aufruf der Claude-API (nur simuliert). Ungeprüft: ob die
+    Kombination aus anthropic-version 2026-10-21, Browser-Header,
+    fallbacks + Beta-Header, web_search_20260318 mit allowed_domains,
+    output_config.effort wirklich akzeptiert wird; wie Zitate die
+    Text-Blöcke aufteilen; tatsächliche Kosten und Dauer; Qualität der
+    Ergebnisse.
+  - Ein echtes iPhone: Verhalten von comgooglemaps:// (falls Google Maps
+    nicht installiert: Fehlermeldung von Safari?), Rückfall auf Web-Link,
+    GPS in der installierten Web-App, Offline-Cache (~5 MB) und ob iOS ihn
+    behält, prompt()-Dialog für Notizen, Pinch-Zoom im Plan, Zwischenablage,
+    Verhalten im Hintergrund (Check-Unterbrechung), Dunkelmodus.
+  - Die Live-Webseite selbst wurde nur auf Erreichbarkeit geprüft (HTTP 200),
+    nicht im Browser durchgeklickt.
+
+
+--------------------------------------------------------------------------
+18. BEKANNTE PROBLEME, LÜCKEN UND UNSICHERHEITEN
+--------------------------------------------------------------------------
+  - Forst-Rettungspunkte: nur 679 in OSM, offiziell (KWF) deutlich mehr.
+    Lizenz der KWF-Daten ungeprüft.
+  - Trauma-Stufen (TraumaNetzwerk DGU) fehlen bewusst (nicht sicher belegbar).
+  - Bettenauslastung/Aufnahmebereitschaft (z. B. IVENA) kann die App nicht wissen.
+  - Sortierung nur nach Luftlinie – kann an Elbe/Tälern täuschen.
+  - Friedrichstadt: berechneter Weg (Hohenthalplatz, durch Grünbereich)
+    zweifelhaft.
+  - Uniklinikum: Urologie-Eingang erscheint als Notaufnahme-Weg (OSM-Tagging).
+  - Dippoldiswalde fehlt (siehe Abschnitt 9).
+  - 7 Kliniken ohne Notaufnahme-Zufahrt (Sebnitz ist die wichtigste davon).
+  - Engstellen: weiterhin einzelne namenlose Einträge "Höhe 2,00 m Straße"
+    (vermutlich Garagen-/Hofeinfahrten); "below_default" nicht erfasst;
+    Engstellen-Prüfung nur entlang der Luftlinie, nicht entlang der Route.
+  - Ortsnamen: nächster Ort nach Luftlinie – z. B. "Landeplatz Städt.
+    Klinikum Dresden-Neustadt" zeigt Ort "Radebeul" (der Dorf-Knoten liegt
+    näher als der Dresdner Stadtmittelpunkt).
+  - Kliniken im Grenzraum haben oft keinen Ort (nur addr:city).
+  - Autobahn-Filter: Abschnitt A4 Dresden–Bautzen lieferte im Test keine
+    Treffer (vermutlich keine Baustellen dort; nicht weiter untersucht).
+  - Kostenschätzung = Annahmen; erst nach echten Checks belastbar.
+  - Unklarheit "mehr als 10": 10 ct pro Check oder 10 € pro Monat.
+  - Ein Hintergrund-Check kann von iOS abgebrochen werden; es gibt keine
+    Push-Benachrichtigung (bräuchte einen Server).
+  - App-Ordner .claude/skills/impeccable ist 2,3 MB groß (nur Entwicklung).
+
+
+--------------------------------------------------------------------------
+19. OFFENE AUFGABEN / NÄCHSTE SCHRITTE (PRIORISIERT)
+--------------------------------------------------------------------------
+  1. Mit dem Nutzer: Installation auf dem iPhone, PIN, API-Key, "Key
+     testen", Monatslimit in der Console – bestätigen lassen.
+  2. Ersten ECHTEN Baustellen-Check auswerten: Fehler? Dauer? Kosten pro
+     Check (Ziel < 10 ct)? Qualität? Bei API-Fehlern Body/Header anpassen
+     (siehe Abschnitt 17).
+  3. Auf dem echten iPhone testen: Navigation (Google Maps App), Offline,
+     Klinik-Plan, Markieren, Export/Import.
+  4. Friedrichstadt- und Sebnitz-Zufahrt vor Ort bestätigen bzw. markieren
+     lassen; Ergebnisse ggf. fest in kliniken.json übernehmen.
+  5. Dippoldiswalde klären (Notaufnahme ja/nein).
+  6. Engstellen-Fehlmeldungen weiter reduzieren.
+  7. Nach einigen Wochen: Domain-Beschränkung anhand echter Ergebnisse
+     überprüfen.
+  8. Optional: "/impeccable init" (PRODUCT.md/DESIGN.md), Impeccable-Hooks,
+     Telemetrie in neuer Umgebung wieder abschalten.
+  9. Optional/Ideen: weitere Landkreise für Klinik-Pläne, KWF-Rettungspunkte,
+     Fahrzeugprofile (NEF, KTW), Aktualisierung der OSM-Daten in Abständen.
+
+
+--------------------------------------------------------------------------
+20. STOLPERFALLEN IN DER CLOUD-ARBEITSUMGEBUNG
+--------------------------------------------------------------------------
+  - Claude hat KEINEN Zugriff auf den PC des Nutzers.
+  - Netzwerk geht über einen Proxy (CA-Bundle /root/.ccr/ca-bundle.crt).
+    overpass-api.de: Verbindung bricht ab; Spiegel maps.mail.ru nutzen.
+    download.geofabrik.de und sachsen.de waren nicht erreichbar;
+    geodienste.sachsen.de (WMS) und verkehr.autobahn.de gehen.
+  - gh-CLI-Token war ungültig. Pushen klappt nach "add_repo"
+    (Quama48/rd-anfahrt, Zugriff push) über die Git-Anbindung der Sitzung.
+  - Git-Autor der bisherigen Commits: "RD Anfahrt <noreply@example.com>".
+  - Langlaufende Befehle (fetch5.py) brauchen Hintergrundausführung.
+  - Commit-Nachrichten endeten mit Co-Authored-By-/Claude-Session-Zeilen.
+
+
+--------------------------------------------------------------------------
+21. CHRONIK DES BISHERIGEN GESPRÄCHS
+--------------------------------------------------------------------------
+  1. Machbarkeitsfrage → Ja als PWA; Erklärung Datenquellen, Google-Maps-
+     Links, Claude-Check mit Einschränkungen (API statt Chat, Key, Dauer
+     20–60 s, amtliche Quellen zuerst, Knopf statt automatisch empfohlen).
+  2. Nutzer: ganz Sachsen (MANV-Argument), Kosten > 10 "kacke", Datenschutz
+     sehr wichtig, iPhone, Key-Erklärung + Kostenrechnung gewünscht →
+     Erklärung Key/Prepaid/Limit, Kostentabelle, Spar-Ideen, Datenschutz-
+     konzept, MANV-Grenzen.
+  3. Nutzer: 1 km Rundung ok, Google darf genauen Standort haben; Frage
+     nach Modell/Befehlen → Empfehlung Sonnet 5.5 "low", Haiku als
+     Sparmodus, konkrete Anfrage + Systemprompt, Korridor-Idee.
+  4. Nutzer: "Baue jetzt die App", Domains einschränken aber nicht zu
+     ungründlich → App 1.0 gebaut und getestet; Hosting über GitHub Pages
+     vorgeschlagen.
+  5. Nutzer: Fahrzeugmaße, Klinik-Pläne (nur SSO-Kreis, Dresden, Pirna),
+     Ponytail/Impeccable, Frage App Store vs. lokal → Version 1.1 gebaut,
+     Erklärung PWA.
+  6. Nutzer: "und dass?" → Klärung: Repo fehlte noch; Anleitung.
+  7. Nutzer: Screenshot GitHub-Formular → Einstellungen bestätigt
+     (Public, kein README/.gitignore/Lizenz, SHA-1).
+  8. Nutzer: "hab" → Repo angebunden, gepusht (Commit 161476e),
+     Pages-Anleitung gegeben. Pages ist inzwischen aktiv.
+  9. Nutzer: Übergabe als txt → diese Datei; tools/ und tests/ ins Repo
+     übernommen, Tests erneut erfolgreich.
+==========================================================================
