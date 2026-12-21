@@ -233,3 +233,7 @@ button:not(:disabled):active,.filebtn:active { background-color:var(--press) }
   .sheet-inner { padding-inline:max(var(--gutter),env(safe-area-inset-left,0px)) max(var(--gutter),env(safe-area-inset-right,0px)) }
   .close { right:max(6px,env(safe-area-inset-right,0px)) }
 }
+
+/* Weitere Notaufnahme-Eingänge einer Klinik: eine Spalte, Text links */
+.routes{display:grid;gap:8px;margin-top:8px}
+.routes .btn{justify-content:flex-start;text-align:left;width:100%;hyphens:auto;-webkit-hyphens:auto}

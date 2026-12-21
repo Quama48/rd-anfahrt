@@ -70,7 +70,9 @@ const assert = require('node:assert/strict');
     assert.ok(fetchTool.max_content_tokens>0);
     for (const t of body.tools) assert.deepEqual(t.allowed_callers,['direct']);
     assert.equal(searchTool.allowed_domains.length,44);
-    assert.deepEqual(fetchTool.allowed_domains,searchTool.allowed_domains);
+    // Seiten, die Anthropics Abruf sperren, nur in der Suche, nicht im Abruf (sonst HTTP 400)
+    const noFetch=['mdr.de','saechsische.de','lvz.de','dnn.de','tag24.de'];
+    assert.deepEqual(fetchTool.allowed_domains,searchTool.allowed_domains.filter(d=>!noFetch.includes(d)));
     assert.equal(calls[1].body.container,'cont_1');
     assert.equal(calls[1].body.messages[1].role,'assistant');
     assert.match(body.messages[0].content,/Start:.*51\.05, 13\.74/);

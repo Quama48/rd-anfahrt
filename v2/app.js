@@ -1,6 +1,6 @@
 'use strict';
 /* RD Anfahrt Sachsen – Offline-PWA. Keine Server, keine Analyse. */
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.0.1';
 
 // ---------- Kategorien ----------
 const CATS = {
@@ -35,6 +35,8 @@ const DOMAINS = [
  'landkreis-mittelsachsen.de','landkreis-nordsachsen.de','landratsamt-pirna.de','vogtlandkreis.de','landkreis-zwickau.de',
  'dresden.de','leipzig.de','chemnitz.de','zwickau.de','plauen.de','goerlitz.de','bautzen.de','freiberg.de','pirna.de',
  'riesa.de','hoyerswerda.de','wittich.de'];
+// Diese Seiten sperren Anthropics Abruf; die API lehnt sie in allowed_domains mit HTTP 400 ab.
+const NO_FETCH = ['mdr.de','saechsische.de','lvz.de','dnn.de','tag24.de'];
 const AUTOBAHNEN = ['A4','A13','A14','A17','A38','A72'];
 
 const SYSTEM_PROMPT = `Du prüfst für eine Rettungsdienst-App, ob es auf einer Strecke in Sachsen aktuelle Verkehrsbehinderungen gibt, die in Navigations-Apps oft fehlen: Baustellen, Vollsperrungen, Umleitungen, Brückensperrungen, Veranstaltungen, Unwetter- oder Hochwasserschäden.
@@ -129,7 +131,7 @@ function needPin(){
 // ---------- Daten ----------
 function ownPoints(){ return (S.secure?.own || []).map(o => [o.id,'own',o.name,o.lat,o.lon,o.ort||'',o.addr||'',CATS[o.cat]?.n||'Eigener Punkt', o.cat]); }
 function allPoints(){ return S.points.concat(ownPoints()); }
-function findPoint(id){ return allPoints().find(p => p[0]===id); }
+function findPoint(id){ const a = S.kliniken?._alias?.[id]; return allPoints().find(p => p[0]===id || p[0]===a); }
 function nearestSettle(lat, lon, maxKm=12){
   let best=null, bd=1e9;
   for (const p of S.settle){ if (Math.abs(p[2]-lat)>0.15 || Math.abs(p[3]-lon)>0.25) continue;
@@ -215,7 +217,7 @@ function render(){
   const fset = new Set(favs());
   const match = p => {
     if (!words.length) return true;
-    const h = norm(p[2]+' '+p[5]+' '+p[6]+' '+(CATS[p[1]]?.n||''));
+    const h = norm(p[2]+' '+p[5]+' '+p[6]+' '+(p[7]||'')+' '+(CATS[p[1]]?.n||''));
     return words.every(w => h.includes(w));
   };
   const all = allPoints();
@@ -263,6 +265,7 @@ function openDetail(id){
   const note = S.secure?.notes?.[id] || (own ? (S.secure.own.find(x=>x.id===id)?.note||'') : '');
 
   const K = S.kliniken?.[id]; const zt = K ? znaTarget(id, K) : null;
+  const multi = K && !zt?.mine && K.routes.length>1 ? K.routes : [];
   const lat=zt?.lat??p[3], lon=zt?.lon??p[4];
   const d=o ? km(o.lat,o.lon,lat,lon) : null;
   S.detailId=id;
@@ -277,6 +280,7 @@ function openDetail(id){
       ${zt?'<button class="btn big" id="dNavMain">Zum Klinikgelände</button>':''}
       <button class="btn big" id="dCheck">Baustellen prüfen</button>
     </div>
+    ${multi.length?`<div class="routes">${multi.map((r,i)=>i?`<button class="btn big" data-route="${i}">${icon('nav',true)}${esc(r.zna)}</button>`:'').join('')}</div>`:''}
     <div id="dResult" aria-live="polite"></div>
     ${note?`<div class="note">${esc(note)}</div>`:''}
     <div class="kv"><span>Art</span> ${esc(own ? 'Eigener Punkt · '+(CATS[p[8]]?.n||'Sonstiges') : cat.n)}${p[5]?' · '+esc(p[5]):''}</div>
@@ -297,6 +301,9 @@ function openDetail(id){
   $('#dNav').onclick = () => { if (settings.auto) runCheck(p, {silent:true}); openExternal(L.gapp, L.g); };
   if ($('#dNavMain')) $('#dNavMain').onclick = e => { e.preventDefault(); const M = mapsLinks(p[3], p[4]); if (settings.auto) runCheck(p, {silent:true,main:true}); openExternal(M.gapp, M.g); };
   if (K) renderPlan(id, K);
+  document.querySelectorAll('#detail [data-route]').forEach(b => b.onclick = () => {
+    const r = K.routes[+b.dataset.route], M = mapsLinks(r.lat, r.lon);
+    if (settings.auto) runCheck(p, {silent:true}); openExternal(M.gapp, M.g); });
   $('#dApple').onclick = () => { if (settings.auto) runCheck(p, {silent:true}); location.href = L.a; };
   $('#dCheck').onclick = () => runCheck(p, {force:false});
   $('#dFav').onclick = () => { toggleFav(id); openDetail(id); };
@@ -554,15 +561,20 @@ async function callClaude(userMsg,diag){
   const {rec,log}=diag, key=S.secure.apiKey;
   const model=settings.model;
   const common={allowed_callers:['direct']};
+  let domains=null;
   if (settings.restrict){
     const extra=settings.domains.toLowerCase().split(/[\s,;]+/).map(d=>d.replace(/^https?:\/\//,'').split('/')[0].replace(/^www\./,'')).filter(d=>/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d));
-    common.allowed_domains=[...new Set(DOMAINS.concat(extra))].slice(0,64);
+    domains=[...new Set(DOMAINS.concat(extra))].slice(0,64);
   }
+  const blocked={fetch:new Set(NO_FETCH.concat(LS.get('noFetch',[]))), search:new Set(LS.get('noSearch',[]))};
   const tools=[
     {...common,type:'web_search_20260318',name:'web_search',max_uses:3,
       user_location:{type:'approximate',country:'DE',region:'Sachsen',timezone:'Europe/Berlin'}},
     {...common,type:'web_fetch_20260318',name:'web_fetch',max_uses:2,max_content_tokens:1000}
   ];
+  const setDomains=()=>{ if(domains){ tools[0].allowed_domains=domains.filter(d=>!blocked.search.has(d)); tools[1].allowed_domains=domains.filter(d=>!blocked.fetch.has(d)); } };
+  setDomains();
+  let domainRetries=0;
   const body={model,max_tokens:1250,output_config:{effort:model.includes('sonnet')?'low':'medium'},
     system:SYSTEM_PROMPT,tools,messages:[{role:'user',content:userMsg}]};
   const headers={'content-type':'application/json','anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
@@ -577,6 +589,15 @@ async function callClaude(userMsg,diag){
       let j;
       try{ j=JSON.parse(raw); }catch{}
       log.push(['Antwort '+i+' · HTTP '+res.status,j?safeText(j,key):raw]);
+      // Gesperrte Domains: merken, herausnehmen, sofort erneut senden (HTTP 400 kostet nichts)
+      const bad=res.status===400 && /not accessible to our user agent: \[([^\]]*)\]/.exec(j?.error?.message||'');
+      if (bad && domains && domainRetries<2){
+        const list=bad[1].match(/[a-z0-9.-]+\.[a-z]{2,}/gi)||[];
+        const which=list.every(d=>blocked.fetch.has(d))?'search':'fetch';
+        list.forEach(d=>blocked[which].add(d));
+        LS.set(which==='fetch'?'noFetch':'noSearch',[...blocked[which]].filter(d=>!NO_FETCH.includes(d)||which==='search'));
+        setDomains(); domainRetries++; i--; continue;
+      }
       if (!res.ok || !j || j.error){
         const reason=j?.error ? [j.error.type,j.error.message].filter(Boolean).join(' · ') : raw;
         throw new Error('HTTP '+res.status+' · '+(reason||'Antwort nicht lesbar.'));
@@ -905,6 +926,9 @@ async function init(){
     S.points = pts; S.places = pls; S.settle = pls.filter(p=>p[1]==='c'||p[1]==='t'||p[1]==='v');
     const [lim, kl] = await Promise.all([fetch('data/limits.json').then(r=>r.json()), fetch('data/kliniken.json').then(r=>r.json())]);
     S.limits = lim; S.kliniken = kl; addLimitPoints();
+    // Zusammengelegte Einträge (Doppelte, Notaufnahme-Eingänge auf Klinikgeländen) in Favoriten umziehen
+    const al = kl._alias||{}, f = favs();
+    if (f.some(x=>al[x])) LS.set('favs', [...new Set(f.map(x=>al[x]||x))]);
     S.dataDate = (await fetch('data/meta.json').then(r=>r.json()).catch(()=>({}))).date;
   }catch(e){ toast('Daten konnten nicht geladen werden: '+e.message, 6000); }
   const cache=LS.get('checks',{});
