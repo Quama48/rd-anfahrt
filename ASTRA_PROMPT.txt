@@ -1,0 +1,77 @@
+Hallo Astra,
+
+du übernimmst die Feinarbeit an meiner App "RD Anfahrt Sachsen" (Offline-Web-App
+fürs iPhone, Rettungsdienst). Alles Wissen steht in der Datei ASTRA_UEBERGABE.txt,
+die ich dir mitgebe. Zugriff hast du auf https://github.com/Quama48/rd-anfahrt
+(live unter https://quama48.github.io/rd-anfahrt/). Arbeite sparsam und antworte
+mir kurz auf Deutsch.
+
+SCHRITT 0 – Lesen
+Lies ASTRA_UEBERGABE.txt vollständig, vor allem Teil 1, Abschnitte 4, 7, 8, 17–19.
+Die Regeln dort gelten immer: Datenschutz (genauer Standort verlässt die App nie,
+nur ~1 km gerundet; API-Key, eigene Punkte, Notizen verschlüsselt auf dem Gerät;
+kein Tracking, keine externen Schriften/CDNs), Kosten unter 10 ct pro Check,
+nichts erfinden, kleinste vollständige Änderung (Ponytail), kein Build-Schritt.
+
+SCHRITT 1 – Aktuellen Stand sichern (vor jeder Änderung)
+- Tag "v1.1.0" auf Commit 161476e setzen und pushen.
+- Die alte Version im Hauptordner bleibt UNVERÄNDERT online.
+
+SCHRITT 2 – Neue Version daneben
+- Neue Version im Ordner /v2/ desselben Repos aufbauen (eigene Kopie von App und
+  Daten, eigener Service Worker mit Scope /v2/). Adresse dann:
+  https://quama48.github.io/rd-anfahrt/v2/
+- Achtung: alte und neue Version teilen sich denselben Speicher (gleiche Domain).
+  Deshalb in v2 ein eigenes Speicher-Präfix ("rd2." statt "rd.") verwenden und beim
+  ersten Start anbieten, Favoriten, eigene Punkte, Notizen und Markierungen aus der
+  alten Version zu übernehmen (verschlüsselte Daten nur nach PIN-Eingabe, danach
+  in v2 wieder verschlüsselt speichern). Die alten Daten nie verändern oder löschen.
+- Die Hauptadresse erst auf v2 umstellen, wenn ich es ausdrücklich sage.
+
+SCHRITT 3 – Optische Überarbeitung (mit Impeccable)
+- Skill liegt unter .claude/skills/impeccable. Zuerst Telemetrie abschalten:
+  .claude/skills/impeccable/scripts/impeccable telemetry off
+- Dann "context", "init" (PRODUCT.md), "critique", danach umsetzen und "polish".
+- Einsatz-Situation beachten: Werkzeug im Rettungsdienst (Modus "Operate"),
+  iPhone, oft nachts und unter Zeitdruck, einhändig, evtl. mit Handschuhen.
+  Also: große Tippflächen, sehr guter Kontrast, gut lesbarer Dunkelmodus, das
+  Wichtigste (Navigation zur Notaufnahme, Entfernung) sofort erkennbar.
+- Funktionen bleiben gleich. Nur Systemschriften oder lokal mitgelieferte Schriften.
+- Prüfen bei 390x844 hell und dunkel; "impeccable detect" muss ohne Befund sein.
+
+SCHRITT 4 – Baustellen-Check: fehlender Zugriff auf Websites klären
+Problem von mir: Bei der Prüfung zwischen zwei Punkten fehlt immer irgendwie der
+Zugriff auf die Websites. Bitte so vorgehen:
+a) Frag mich zuerst nach dem genauen Text, den die App beim Check anzeigt
+   (Fehlermeldung oder Ergebnis), und lass ihn dir per Screenshot geben.
+b) Wahrscheinliche Ursachen, der Reihe nach prüfen:
+   1. In der Anthropic Console sind Websuche/Webabruf für die Organisation
+      abgeschaltet oder auf Domains beschränkt:
+      https://platform.claude.com/settings/capabilities – mir zeigen, was ich dort
+      einschalten muss.
+   2. Die App gibt Claude nur "web_search" (nur Suchschnipsel). Claude kann die
+      Seiten selbst nicht öffnen. Lösung: zusätzlich das Tool web_fetch_20260318
+      (max_uses 2, dieselbe Domain-Liste, Inhalt begrenzen z. B. max_content_tokens)
+      einbauen. Kosten vorher in der aktuellen Preisliste prüfen und messen.
+   3. Die Domain-Liste (44 Seiten) ist zu eng, und es kommt nichts zurück.
+      Anzeigen, wie viele Suchen liefen und welche Quellen kamen.
+   4. Die Anfrage selbst wird abgelehnt (Header anthropic-version 2026-10-21,
+      fallbacks + Beta-Header, web_search_20260318). Fehlertext vollständig anzeigen.
+   5. Fehler-Ergebnisse der Suchwerkzeuge kommen als HTTP 200 mit einem
+      error_code im Tool-Ergebnis. Die werden bisher nicht ausgewertet → anzeigen.
+c) In den Einstellungen eine Diagnose-Ansicht "Letzte Prüfung" einbauen
+   (Anfrage und Antwort ohne API-Key, Fehlercodes, Anzahl Suchen/Abrufe,
+   Kosten). Nur lokal, nichts wird gesendet.
+d) Danach mit mir einen echten Check machen und die Kosten pro Check messen
+   (Ziel unter 10 ct).
+
+SCHRITT 5 – Testen
+- Die Tests aus ANHANG B nach tests/ übernehmen, auf /v2/ anpassen und laufen
+  lassen (python3 -m http.server 8765 im Repo).
+- APP_VERSION und Cache-Version in v2 erhöhen (Start mit 2.0.0).
+
+SCHRITT 6 – Abschluss
+- Sinnvolle Commits, dann pushen.
+- Mir kurz schreiben: neue Adresse, was sich geändert hat, was nicht getestet ist,
+  gemessene Kosten, was ich auf dem iPhone ausprobieren soll.
+- Ob tools/, tests/ und die Übergabe-Dateien ins Repo kommen, frag mich vorher.
