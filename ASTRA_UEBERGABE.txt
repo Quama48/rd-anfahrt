@@ -1,0 +1,1427 @@
+##########################################################################
+ÜBERGABE AN ASTRA – Projekt "RD Anfahrt Sachsen"
+Stand: 21.12.2026 · App-Version 1.1.0
+##########################################################################
+
+DEIN AUFTRAG (vom Nutzer)
+  Feinarbeit an der App. Der Nutzer möchte Tokens sparen: effizient
+  arbeiten, kurz antworten, keine großen Umbauten ohne Rückfrage. Den
+  Überblick bzw. die große Linie übernimmt später wieder Claude, wenn der
+  Nutzer es sagt.
+
+DEIN ZUGRIFF
+  Nur das GitHub-Repository https://github.com/Quama48/rd-anfahrt
+  (Branch main, Commit 161476e = App 1.1.0). Die Webseite läuft über
+  GitHub Pages: https://quama48.github.io/rd-anfahrt/
+
+WICHTIG – WAS IM REPO FEHLT
+  Die Daten-Skripte (tools/), die Tests (tests/) und diese Übergabe liegen
+  NICHT auf GitHub (der Nutzer wollte sie nicht hochladen). Ihr
+  vollständiger Quelltext steht unten in ANHANG A und B dieser Datei.
+  Wenn du sie brauchst: Dateien 1:1 daraus anlegen. Ob du sie committest,
+  vorher mit dem Nutzer klären.
+
+REGELN FÜR DICH (Kurzfassung, Details in Teil 1)
+  1. Datenschutz hat Vorrang: nie den genauen Standort aus der App senden
+     (nur ~1 km gerundet); eigene Punkte, Notizen, API-Key bleiben
+     verschlüsselt auf dem Gerät; keine Analyse/Tracking/Server.
+  2. Kosten pro Baustellen-Check unter 10 ct halten.
+  3. Nichts erfinden (keine geratenen Notaufnahme-Zufahrten o. Ä.),
+     Unsicheres kennzeichnen.
+  4. Ponytail-Prinzip: kleinste vollständige Änderung, keine neuen
+     Abhängigkeiten, kein Build-Schritt.
+  5. Design-Prüfung mit Impeccable (Skill liegt im Repo unter
+     .claude/skills/impeccable; Telemetrie vorher mit
+     ".claude/skills/impeccable/scripts/impeccable telemetry off" abschalten).
+  6. Bei jeder Änderung: APP_VERSION in app.js und CACHE in sw.js erhöhen;
+     neue Dateien in die feste Liste in sw.js eintragen.
+  7. Sprache mit dem Nutzer: Deutsch, einfach, kurz.
+
+VORSCHLAG FÜR DIE FEINARBEIT (Reihenfolge, mit Nutzer abstimmen)
+  a) Mit dem Nutzer: iPhone-Installation, PIN, API-Key, "Key testen",
+     Monatslimit in der Anthropic Console bestätigen.
+  b) Ersten ECHTEN Baustellen-Check auswerten (bisher nur simuliert):
+     API-Fehler? Dauer? Kosten? Qualität? Ggf. Anfrage anpassen (Teil 1,
+     Abschnitt 8 und 17).
+  c) Echtes iPhone: Google-Maps-Sprung, Offline, Klinik-Plan, Markieren,
+     Export/Import, Dunkelmodus.
+  d) Engstellen-Fehlmeldungen (namenlose "Höhe 2,00 m Straße") reduzieren.
+  e) Ortsnamen-Fehler (z. B. Landeplatz Neustadt → "Radebeul").
+  f) Friedrichstadt-/Sebnitz-Zufahrt mit Nutzer klären; Dippoldiswalde klären.
+  Alle bekannten Lücken: Teil 1, Abschnitte 17–19.
+
+AUFBAU DIESER DATEI
+  TEIL 1   Vollständige Übergabe (alle Details)
+  ANHANG A Quelltext tools/ (Daten-Pipeline, Python)
+  ANHANG B Quelltext tests/ (Playwright)
+
+##########################################################################
+TEIL 1 – VOLLSTÄNDIGE ÜBERGABE
+##########################################################################
+
+==========================================================================
+ÜBERGABE: "RD Anfahrt Sachsen" – Offline-Web-App (PWA) für den Rettungsdienst
+Stand: 21.12.2026 · App-Version 1.1.0 · Daten-Stand 11.12.2026
+==========================================================================
+
+INHALT
+  1.  Worum es geht (Auftrag in den Worten des Nutzers)
+  2.  Aktueller Stand auf einen Blick
+  3.  Wo alles liegt (Repo, Webseite, Dateien)
+  4.  Wünsche und Vorgaben des Nutzers (unbedingt einhalten)
+  5.  Getroffene Entscheidungen und warum
+  6.  Funktionsumfang der App im Detail
+  7.  Datenschutz und Verschlüsselung – genaue Umsetzung
+  8.  Baustellen-Check (Claude + Autobahn) – genaue Umsetzung und Kosten
+  9.  Klinik-Pläne (Luftbild + Notaufnahme-Zufahrt)
+  10. Fahrzeugmaße und Engstellen
+  11. Datenquellen, Lizenzen, Pflichtangaben
+  12. Datenformate (alle JSON-Dateien und Speicher-Schlüssel)
+  13. Code-Aufbau (Dateien, Funktionen)
+  14. Daten neu erzeugen (Pipeline in tools/)
+  15. Tests (tests/)
+  16. Entwicklungs-Werkzeuge: Ponytail und Impeccable
+  17. Was NICHT getestet ist
+  18. Bekannte Probleme, Lücken und Unsicherheiten
+  19. Offene Aufgaben / nächste Schritte (priorisiert)
+  20. Stolperfallen in der Cloud-Arbeitsumgebung
+  21. Chronik des bisherigen Gesprächs
+
+
+--------------------------------------------------------------------------
+1. WORUM ES GEHT
+--------------------------------------------------------------------------
+Der Nutzer ist neu im Rettungsdienst in Sachsen, kennt die Anfahrten noch
+nicht gut und nutzt ein iPhone. Er wollte:
+
+  - Alle für den Rettungsdienst relevanten Anfahrtspunkte in ganz Sachsen
+    (ausdrücklich ganz Sachsen, weil ein MANV, z. B. mit 1.500 Verletzten,
+    überall sein kann und es dann auf Sekunden ankommt: Krankenhaus ↔
+    Unfallort, je nach Verletzung/Auslastung auch andere Ziele).
+  - Beim Öffnen: ganz oben die Favoriten, danach die Punkte, die dem
+    aktuellen Standort am nächsten sind.
+  - Verbindung zu Google Maps für die Navigation.
+  - Bei jeder Anfrage automatisch eine Prüfung durch Claude Sonnet 5.5 mit
+    mittlerem Aufwand, ob auf der Route (Standort → Anfahrtspunkt) Baustellen
+    sind, die Google Maps nicht kennt (lokale Berichte usw.). Später auf
+    "niedrigen Aufwand" geändert, siehe Abschnitt 5.
+  - Unbedingt: eigene Standorte hinzufügen können.
+  - Als App bzw. Offline-Webseite.
+Spätere Ergänzungen:
+  - Fahrzeugmaße RTW: 3,05 m hoch, 2,70 m breit mit Spiegeln. Sollen
+    berücksichtigt werden.
+  - Für die Krankenhäuser im Landkreis Sächsische Schweiz-Osterzgebirge,
+    in Dresden und in Pirna: Ansicht von oben (Luftbild) und ein
+    Anfahrtspunkt für die Notaufnahme, mit Himmelsrichtungen und
+    angrenzenden Straßennamen. Nur einmal berechnen und in der App
+    speichern, nicht bei jeder Nutzung neu abfragen.
+  - Beim Programmieren "Ponytail" (Token sparen) und für Design-Prüfungen
+    "Impeccable" verwenden.
+
+
+--------------------------------------------------------------------------
+2. AKTUELLER STAND AUF EINEN BLICK
+--------------------------------------------------------------------------
+FERTIG und automatisch getestet (simuliertes iPhone 13, Playwright):
+  - Liste mit 5.952 Punkten für ganz Sachsen (+ Kliniken im Grenzraum),
+    Favoriten oben, danach nach Entfernung (Luftlinie) sortiert.
+  - Navigation per Google Maps (App-Link mit Web-Rückfall) und Apple Karten.
+  - Eigene Punkte (GPS, Koordinaten, Google-Maps-Link), Notizen, Favoriten.
+  - PIN mit AES-256-GCM-Verschlüsselung, automatische Sperre.
+  - Export/Import (ohne API-Key).
+  - "Von hier sortieren" (MANV-Funktion: Liste ab beliebigem Punkt sortieren).
+  - Baustellen-Check: Autobahn GmbH (kostenlos) + Claude Sonnet 5.5 mit
+    Websuche (nur mit SIMULIERTER Antwort getestet).
+  - Fahrzeugmaße + 1.106 Engstellen (Höhe/Breite).
+  - 14 Klinik-Pläne mit Luftbild (Dresden + LK Sächsische
+    Schweiz-Osterzgebirge), 7 davon mit berechneter Notaufnahme-Zufahrt.
+  - Impeccable-Prüfung ohne Befund (nach Kontrast-Korrektur).
+  - Offline-Fähigkeit über Service Worker.
+  - Letzter Testlauf: 21.12.2026, alle Tests ohne Fehler.
+
+ONLINE:
+  - Repository: https://github.com/Quama48/rd-anfahrt (öffentlich)
+  - Webseite (GitHub Pages, Branch main, Root): https://quama48.github.io/rd-anfahrt/
+    Am 21.12.2026 erreichbar (HTTP 200), data/kliniken.json ebenfalls.
+  - Stand auf GitHub: Commit 161476e (App 1.1.0). tools/, tests/ und diese
+    Übergabe sind NICHT auf GitHub (Nutzer wollte keinen Upload) – ihr
+    Inhalt steht in ANHANG A und B dieser Datei.
+
+NICHT BESTÄTIGT (vom Nutzer noch keine Rückmeldung):
+  - Installation auf dem iPhone (Safari → Teilen → Zum Home-Bildschirm).
+  - PIN gesetzt, API-Key eingetragen, "Key testen" ausgeführt.
+  - Monatslimit in der Anthropic Console gesetzt (empfohlen: 10 $).
+  - Erster ECHTER Baustellen-Check mit echtem API-Key.
+
+
+--------------------------------------------------------------------------
+3. WO ALLES LIEGT
+--------------------------------------------------------------------------
+Repository Quama48/rd-anfahrt (GitHub-Konto des Nutzers: Quama48)
+  index.html              Oberfläche (alle Dialoge als <div class="sheet">)
+  app.css                 Gestaltung (hell/dunkel über prefers-color-scheme)
+  app.js                  gesamte Logik, Vanilla JS, kein Build-Schritt, ~717 Zeilen
+  sw.js                   Service Worker (Offline-Cache)
+  manifest.webmanifest    PWA-Manifest
+  icons/                  icon-192.png, icon-512.png, apple-touch-icon.png (180),
+                          mit Pillow erzeugt: rotes Quadrat, weißes Kreuz,
+                          weiße Pfeil-Ecke
+  data/points.json        5.952 Anfahrtspunkte (644 KB)
+  data/places.json        4.488 Orte/Ortsteile (160 KB)
+  data/limits.json        1.106 Engstellen (60 KB)
+  data/kliniken.json      14 Klinik-Pläne (32 KB)
+  data/kh/*.jpg           14 Luftbilder (zusammen ca. 3 MB)
+  data/meta.json          {"date":"11.12.2026"}
+  README.md               Kurzbeschreibung + "Neu in 1.1"
+  .claude/skills/ponytail/    Ponytail-Skill (MIT-Lizenz, LICENSE beiliegend)
+  .claude/skills/impeccable/  Impeccable-Skill (Apache 2.0, LICENSE beiliegend)
+  tools/                  Daten-Pipeline (Python), siehe Abschnitt 14
+  tests/                  Playwright-Tests, siehe Abschnitt 15
+  UEBERGABE.txt           diese Datei
+
+Hinweis GitHub Pages: Jekyll ignoriert Ordner mit Punkt (.claude) – sie
+werden nicht ausgeliefert. tools/, tests/ und UEBERGABE.txt sind öffentlich
+abrufbar. Das ist unkritisch (keine Geheimnisse, keine personenbezogenen Daten).
+
+Rohdaten (NICHT im Repo, nur in der alten Cloud-Sitzung, lassen sich jederzeit
+neu herunterladen): raw/border.json, raw/places.json, raw/p_*.json,
+raw/kh_area.json, raw/limits.json, raw/kh/<osm-id>.json.
+
+
+--------------------------------------------------------------------------
+4. WÜNSCHE UND VORGABEN DES NUTZERS (UNBEDINGT EINHALTEN)
+--------------------------------------------------------------------------
+  - Sprache: Deutsch, einfache Sprache. Der Nutzer schreibt locker und mit
+    Tippfehlern; Antworten kurz und klar halten.
+  - DATENSCHUTZ ist ihm sehr wichtig: "keine personenbezogenen Daten jeglicher
+    Art, alle die verwendet werden müssen, müssen verschlüsselt/verändert
+    werden."
+      · Die App darf den genauen Standort NICHT nach außen senden. Für die
+        Routen-/Baustellenprüfung reicht ein auf ca. 1 km gerundeter Standort
+        (ausdrücklich vom Nutzer bestätigt).
+      · Google Maps DARF den genauen Standort und das Ziel haben (der Nutzer:
+        "das ist ja nur auf mich bezogen und hat keinen RD-Kontext mehr").
+      · Eigene Punkte, Notizen, API-Key: verschlüsselt auf dem Gerät.
+      · Einsatzorte (z. B. Wohnadressen) gelten als personenbezogen → nur
+        vergröbert senden.
+      · Keine Analyse, kein Tracking, kein eigener Server.
+  - KOSTEN: Er fand "ein paar Cent" ok, aber "echt kacke, wenn es mehr als 10
+    wäre". Gemeint war wahrscheinlich 10 Cent pro Abfrage; nie endgültig
+    geklärt (10 ct pro Check oder 10 € pro Monat). Ziel: unter 10 ct pro Check.
+  - Suche einschränken, damit es billiger wird, "aber bitte auch nicht zu
+    ungründlich".
+  - Modell: Sonnet 5.5 (vom Nutzer gewünscht; Empfehlung "niedriger Aufwand"
+    hat er nach Erklärung akzeptiert). Haiku 5.5 als Sparmodus wählbar.
+  - Gerät: iPhone. Kein App Store nötig (geklärt: PWA über Safari).
+  - Kliniken-Pläne NUR für: Landkreis Sächsische Schweiz-Osterzgebirge,
+    Dresden, Pirna (Pirna gehört zum Landkreis).
+  - Fahrzeug: RTW 3,05 m hoch, 2,70 m breit inkl. Spiegel.
+  - Beim Programmieren Ponytail verwenden, für Design-Prüfungen Impeccable.
+  - Der Nutzer meint teils, Claude habe Zugriff auf seinen PC – hat es NICHT
+    (Cloud-Sitzung). Den API-Key, der laut Nutzer "offen in Chrome" war,
+    haben wir bewusst NICHT geholt; er trägt ihn selbst in der App ein.
+  - Ehrlichkeit vor Vollständigkeit: Nichts erfinden (z. B. keine
+    Notaufnahme-Zufahrten oder Trauma-Stufen raten). Unsicheres kennzeichnen.
+
+
+--------------------------------------------------------------------------
+5. GETROFFENE ENTSCHEIDUNGEN UND WARUM
+--------------------------------------------------------------------------
+  - PWA statt App-Store-App: kein Apple-Entwicklerkonto (99 $/Jahr) nötig,
+    läuft nach dem ersten Laden offline. HTTPS ist Pflicht (iOS gibt GPS und
+    Service Worker nur bei sicheren Adressen frei) → GitHub Pages.
+  - Vanilla JS ohne Build-Schritt, ohne Abhängigkeiten (Ponytail-Prinzip).
+  - Sortierung nach Luftlinie (offline möglich). Echte Fahrzeit zeigt erst
+    Google Maps.
+  - "Neuer Sonnet-Chat pro Anfrage" geht technisch nicht (die App kann
+    keinen Chat in der Claude-App öffnen) → stattdessen direkter API-Aufruf
+    mit eigenem API-Key des Nutzers (Anthropic Console, Prepaid-Guthaben,
+    getrennt vom Claude-Abo).
+  - Aufwand "low" statt "medium" bei Sonnet: "medium" denkt länger ohne
+    merklich bessere Ergebnisse und kostet mehr.
+  - Höchstens 3 Websuchen pro Check (max_uses: 3) als harte Kostenbremse.
+  - Suche standardmäßig auf 44 regionale Seiten beschränkt (Liste in
+    Abschnitt 8); weitere Seiten in den Einstellungen ergänzbar; Schalter
+    zum Abschalten.
+  - Amtliche Autobahn-Daten (kostenlos) VOR Claude abfragen und Claude
+    mitteilen, damit es nicht danach sucht.
+  - Ergebnisse 3 Stunden zwischenspeichern (gleiche Strecke = kostenlos).
+  - Automatischer Check beim Tippen auf "Navigation" (abschaltbar), plus
+    eigener Knopf "Baustellen prüfen".
+  - Navigation öffnet SOFORT, der Check läuft im Hintergrund (es gehen keine
+    Sekunden verloren). iOS kann ihn anhalten → automatischer Neustart beim
+    Zurückkehren in die App.
+  - PIN mindestens 6 Ziffern (4 wären zu leicht zu knacken).
+  - Für die Engstellen eine Kategorie (standardmäßig aus) plus Warnungen im
+    Check. Korridor 300 m neben der Luftlinie (1 km brachte zu viele
+    Fehlmeldungen).
+  - Notaufnahme-Zufahrten nur aus belegten Daten (OSM). Wo nichts belegt
+    ist: "nicht verzeichnet" + Markieren per Tipp aufs Luftbild.
+  - Luftbilder vom Landesamt GeoSN (frei, dl-de/by-2-0) statt Google
+    (Lizenz verbietet das Einbetten).
+  - Impeccable-Telemetrie abgeschaltet (Datenschutz-Wunsch des Nutzers).
+  - Hash-Algorithmus beim Anlegen des Repos: SHA-1 (SHA-256 ist "Preview").
+
+
+--------------------------------------------------------------------------
+6. FUNKTIONSUMFANG DER APP IM DETAIL
+--------------------------------------------------------------------------
+Hauptliste
+  - Kopfzeile: "RD Anfahrt", GPS-Anzeige (±Genauigkeit), Knöpfe ＋ (eigener
+    Punkt) und ⚙︎ (Einstellungen), Suchfeld, Filter-Chips, Banner.
+  - Kategorien (Chips, Zustand in rd.cats gespeichert):
+      kh  Krankenhaus          an   🏥
+      zna Notaufnahme-Zufahrt  an   🚑
+      rw  Rettungswache        an   🚨
+      hub Hubschrauber         an   🚁
+      rp  Rettungspunkt (Forst) an  🌲
+      pfl Pflegeheim           an   🛏️
+      az  Autobahn-AS          an   🛣️
+      fw  Feuerwehr            aus  🚒
+      pol Polizei              aus  🚓
+      sch Schule               aus  🏫
+      bhf Bahnhof              aus  🚉
+      eng Engstelle            aus  ⚠️
+      own Eigene               an   ⭐
+  - Abschnitt "Favoriten" (immer sichtbar, unabhängig vom Filter), dann
+    "In der Nähe" / "Nächste ab Bezugspunkt" / "Treffer". Je 60 Einträge,
+    Knopf "Weitere 60 anzeigen".
+  - Jeder Eintrag: Symbol, Name, Kategorie · Ort (· 🗺 Plan bei Kliniken
+    mit Plan), Entfernung + Himmelsrichtung (N/NO/O/SO/S/SW/W/NW), Stern.
+  - Suche: alle Wörter müssen vorkommen; ohne Akzente, ß→ss; durchsucht
+    Name, Ort, Adresse, Kategorie.
+  - Ohne GPS: alphabetisch.
+  - Banner: Bezugspunkt aktiv (mit "Zurück zu GPS"), gesperrt (mit
+    "Entsperren"), letzter Baustellen-Check (Status + "Zeigen" + ✕).
+
+Detailansicht
+  - Name, Art, Ort, Adresse, Info, Koordinaten, Luftlinie, Notiz.
+  - "Navigation (Google Maps)" bzw. bei Kliniken mit Plan "Navigation zur
+    Notaufnahme" (Ziel = Notaufnahme-Eingang bzw. eigene Markierung), mit
+    Link "stattdessen zum Klinikgelände".
+  - Google Maps: zuerst comgooglemaps://?daddr=LAT,LON&directionsmode=driving,
+    nach 1,2 s (falls die Seite noch sichtbar ist) Web-Link
+    https://www.google.com/maps/dir/?api=1&destination=LAT,LON&travelmode=driving
+  - Apple Karten: https://maps.apple.com/?daddr=LAT,LON&dirflg=d
+  - "🚧 Baustellen prüfen", "☆ Favorit", "📌 Von hier sortieren",
+    "Notiz" (per prompt()) bzw. "Bearbeiten" bei eigenen Punkten,
+    "Koordinaten kopieren".
+  - Ergebnis des Baustellen-Checks, Knopf "Neu prüfen".
+  - Bei Kliniken: Abschnitt "Klinik-Plan" (Abschnitt 9).
+
+Eigene Punkte (＋)
+  - Name, Kategorie (alle außer own + "📍 Sonstiges"), Koordinaten oder
+    Google-Maps-Link, "📍 Aktueller Standort", Adresse, Notiz.
+  - Link-Erkennung (parseCoords): !3dLAT!4dLON, @LAT,LON, ?q=/ll=/query=/
+    destination=/daddr=/center=LAT,LON, sowie "51.0504, 13.7373" (auch mit
+    Komma als Dezimalzeichen); vertauschte Reihenfolge wird erkannt;
+    Gültigkeitsbereich Lat 47–56, Lon 5–16.
+  - Kurzlinks (maps.app.goo.gl) gehen NICHT (offline/CORS) → Hinweis im Dialog.
+  - Ort wird automatisch aus dem nächsten Ort berechnet.
+
+Einstellungen (⚙︎)
+  - API-Key (Passwortfeld), Modell (Sonnet 5.5 empfohlen / Haiku 5.5
+    Sparmodus), "Automatisch prüfen bei Navigation", "Suche beschränken",
+    zusätzliche Seiten, Fahrzeug Höhe/Breite, Monatsverbrauch (Schätzung),
+    "Key testen" (Haiku, 16 Tokens, < 0,1 ct).
+  - PIN festlegen/ändern/entfernen, "Jetzt sperren".
+  - Export/Import.
+  - Info: Version, Punktzahl, Datenstand, eigene Punkte, OSM-Hinweis,
+    Haftungsausschluss ("ersetzt weder Leitstelle noch Fahrzeug-Navi;
+    Bedienung während der Fahrt nur durch Beifahrer").
+  - "App & Daten neu laden" (löscht Caches, lädt neu).
+
+Erster Start: Dialog "PIN festlegen" mit "Später".
+
+
+--------------------------------------------------------------------------
+7. DATENSCHUTZ UND VERSCHLÜSSELUNG – GENAUE UMSETZUNG
+--------------------------------------------------------------------------
+  - Speicher: localStorage, alle Schlüssel mit Präfix "rd.".
+  - Sensible Daten (S.secure) = {apiKey, own:[...], notes:{...}, zna:{...}}
+      · mit PIN: rd.enc = {v:1, salt, iv, ct} (Base64);
+        PBKDF2-SHA-256, 310.000 Iterationen, Salt 16 Byte → AES-GCM 256,
+        IV 12 Byte, bei jedem Speichern neu.
+      · ohne PIN: rd.plain (Klartext).
+  - Gesperrt: S.secure = null; die offiziellen Punkte bleiben sichtbar,
+    eigene Punkte, Notizen, Notaufnahme-Markierungen und Baustellen-Check
+    sind gesperrt.
+  - Automatische Sperre nach 30 Minuten im Hintergrund (visibilitychange).
+  - NICHT sensibel und unverschlüsselt: Favoriten-IDs, Einstellungen,
+    Kategorien, Verbrauchszähler, Check-Zwischenspeicher (enthält nur
+    vergröberte Angaben), Autobahn-Cache.
+  - Export enthält favs, own, notes, zna – NIE den API-Key. Warnung beim
+    Export ("nur an vertrauenswürdige Kollegen").
+  - Import: Felder werden geprüft und gekürzt (Name 80, Adresse 120,
+    Notiz 600 Zeichen; zna nur Zahlen 0..1).
+  - Was an Claude geht (Beispiel):
+      Datum: Freitag, 11.12.2026
+      Start: Bereich Dresden-Innere Altstadt (ca. 51.05, 13.74, ±1 km)
+      Ziel: Städtisches Klinikum Dresden-Friedrichstadt, Dresden
+      Luftlinie: 2 km
+      Gemeinden im Korridor: Dresden, Dresden-Innere Altstadt, ...
+      Fahrzeug: Rettungswagen, Höhe 3.05 m, Breite 2.70 m inkl. Spiegel
+      Bereits bekannt (Autobahn GmbH): keine
+    Bei EIGENEN Punkten als Ziel: "Ziel: Bereich <Ort> (ca. 51.06, 13.74,
+    ±1 km)" – kein Name, keine Notiz.
+  - Standort-Rundung: 2 Nachkommastellen (≈ 1 km).
+  - Anthropic speichert API-Anfragen laut eigenen Angaben zeitlich begrenzt
+    und nutzt sie nicht zum Training (dem Nutzer so mitgeteilt).
+  - Empfehlung an den Nutzer: beim Datenschutzbeauftragten des Trägers
+    nachfragen, ob private Apps im Dienst erlaubt sind.
+  - Bekannte Grenze: Eine 6-stellige PIN schützt vor neugierigen Blicken,
+    nicht vor einem gezielten Angriff mit viel Rechenleistung. Der
+    Hauptschutz ist die iPhone-Sperre.
+
+
+--------------------------------------------------------------------------
+8. BAUSTELLEN-CHECK – GENAUE UMSETZUNG UND KOSTEN
+--------------------------------------------------------------------------
+Ablauf (runCheck in app.js)
+  1. Start = GPS (oder Bezugspunkt), auf 2 Nachkommastellen gerundet.
+  2. Ziel: offizieller Punkt mit Name + Ort; eigener Punkt nur gerundet.
+  3. Korridor (corridor): alle 1 km entlang der Luftlinie Orte (city/town/
+     village) im Umkreis von 2,5 km; bei weniger als 4 Treffern Stadtteile
+     (suburb/quarter, 1,2 km) als "Stadt-Stadtteil"; höchstens 15 Einträge.
+  4. Autobahn GmbH: https://verkehr.autobahn.de/o/autobahn/{A4|A13|A14|A17|
+     A38|A72}/services/{roadworks|closure} (CORS erlaubt, kostenlos),
+     30 Minuten Cache (rd.abCache), nur Sachsen-Box, nur nicht-zukünftige,
+     Abstand ≤ 3 km zur Luftlinie.
+  5. Engstellen ≤ 300 m neben der Luftlinie (Abschnitt 10).
+  6. Ohne API-Key: Ergebnis nur mit Autobahn + Engstellen.
+  7. Claude-Aufruf (callClaude):
+       POST https://api.anthropic.com/v1/messages
+       Header: content-type: application/json; x-api-key: <Key>;
+               anthropic-version: 2026-10-21;
+               anthropic-dangerous-direct-browser-access: true;
+               bei Sonnet zusätzlich anthropic-beta: server-side-fallback-2026-07-01
+       Body:   model: claude-sonnet-5-5 (oder claude-haiku-5-5)
+               max_tokens: 4000
+               output_config: {effort: "low"} (Haiku: "medium")
+               system: SYSTEM_PROMPT (siehe app.js)
+               tools: [{type:"web_search_20260318", name:"web_search",
+                        max_uses:3, user_location:{type:"approximate",
+                        country:"DE", region:"Sachsen", timezone:"Europe/Berlin"},
+                        allowed_domains:[...] (falls Beschränkung an)}]
+               bei Sonnet: fallbacks: "default"
+       pause_turn: bis zu 4 Runden; Antwortinhalt als assistant anhängen,
+       container-ID mitsenden.
+       Fehlertexte: 401 Key ungültig; 400 mit credit/balance → Guthaben leer;
+       429 Limit; 529/5xx überlastet; refusal → "Anfrage wurde abgelehnt".
+  8. Antwort: Text-Blöcke zusammenfügen, JSON zwischen erstem "{" und letztem
+     "}" parsen. Format:
+       {"ergebnis":"frei"|"hinweise"|"sperrung",
+        "meldungen":[{"ort","strasse","art","zeitraum","auf_strecke","quelle"}]}
+     Nicht parsebar → Rohtext (max. 1.500 Zeichen) wird angezeigt.
+  9. Zwischenspeicher rd.checks, Schlüssel round(lat*100)_round(lon*100)_<Ziel-ID>,
+     gültig 3 h. Zustände: running, interrupted, error, done.
+     Unterbrochen/hängend → Neustart beim Zurückkehren in die App.
+
+Systemprompt (Kernregeln): nur heute gültige oder in 24 h beginnende
+Meldungen; Beendetes und Unklares älter als 6 Monate ignorieren; gezielt
+"Gemeinde + Sperrung/Baustelle/Umleitung" suchen; Autobahn-Bekanntes nicht
+erneut melden; Fahrzeugmaße beachten (zu enge/niedrige Stellen = "sperrung");
+"auf_strecke": false für Umgebung; nichts erfinden, jede Meldung mit
+Quellen-Link; nur JSON ausgeben.
+
+Erlaubte Seiten (44): mdr.de, saechsische.de, freiepresse.de, lvz.de, dnn.de,
+tag24.de, radiodresden.de, radioleipzig.de, radiochemnitz.de, radiolausitz.de,
+lausitzwelle.de, wochenkurier.info, blick.de, sachsen-fernsehen.de,
+dresden-fernsehen.de, leipzig-fernsehen.de, erzgebirge.tv, lausitznews.de,
+vogtland-anzeiger.de, presseportal.de, sachsen.de, autobahn.de,
+landkreis-bautzen.de, erzgebirgskreis.de, kreis-goerlitz.de,
+landkreisleipzig.de, landkreis-meissen.de, landkreis-mittelsachsen.de,
+landkreis-nordsachsen.de, landratsamt-pirna.de, vogtlandkreis.de,
+landkreis-zwickau.de, dresden.de, leipzig.de, chemnitz.de, zwickau.de,
+plauen.de, goerlitz.de, bautzen.de, freiberg.de, pirna.de, riesa.de,
+hoyerswerda.de, wittich.de (Amtsblätter). Höchstens 64 erlaubt (inkl.
+eigener Zusätze). Nicht aus der Cloud erreichbar und daher ungeprüft, aber
+mit großer Sicherheit existierend: sachsen.de, wochenkurier.info,
+landkreisleipzig.de. Bewusst weggelassen: stadt-meissen.de (unsicher).
+Nachteil der Beschränkung: kleine Gemeinde-Websites/Amtsblätter fehlen.
+Plan: nach einigen Wochen echter Nutzung anhand der Ergebnisse entscheiden.
+
+Kosten (Preise laut Claude-API-Referenz, Stand Nov. 2026):
+  Sonnet 5.5: 2 $ / 1 Mio. Eingabe-Tokens, 10 $ / 1 Mio. Ausgabe,
+              Cache-Lesen 0,10 $, Cache-Schreiben 2,50 $
+  Haiku 5.5:  0,10 $ / 0,50 $ (bis 100k Prompt)
+  Websuche:   10 $ pro 1.000 Suchen = 1 ct pro Suche
+  Schätzungen, die dem Nutzer genannt wurden:
+    Sonnet 5.5, mittel, ohne Begrenzung   ca. 9–17 ct pro Check
+    Sonnet 5.5, niedrig, max. 3 Suchen     ca. 6–9 ct  (gewählt)
+    Haiku 5.5, max. 3 Suchen               ca. 3–4 ct
+    Monat (150 Checks): Sonnet ca. 8–12 €, Haiku ca. 3–5 €
+  Die App rechnet die Kosten aus usage (input/output/cache-Tokens,
+  server_tool_use.web_search_requests) und zeigt sie pro Check und pro
+  Monat (rd.usage). Diese Zahlen sind NOCH NIE mit echten Antworten
+  überprüft worden.
+
+API-Key (dem Nutzer erklärt): in der Anthropic Console anlegen (separat
+vom Claude-Abo), Prepaid-Guthaben, Monatslimit setzen, Key nur auf dem
+iPhone, jederzeit widerrufbar. Der Key steht im Browser (direkter Aufruf
+aus der Seite) – vertretbar nur, weil die App rein persönlich ist; bei
+Weitergabe an Kollegen braucht jeder seinen eigenen Key.
+
+
+--------------------------------------------------------------------------
+9. KLINIK-PLÄNE (LUFTBILD + NOTAUFNAHME-ZUFAHRT)
+--------------------------------------------------------------------------
+Umfang: Kliniken mit amenity=hospital in den Kreisen "Dresden" und
+"Landkreis Sächsische Schweiz-Osterzgebirge" (admin_level 6). 15 Treffer,
+davon übersprungen: w331065566 (Doppeleintrag St. Joseph-Stift) und
+n2993631443 (Haupteingang Freital, kein eigenes Klinikum) → 14 Pläne.
+
+  OSM-ID       Klinik                                   Zufahrt (Quelle)
+  r6205279     Universitätsklinikum Carl Gustav Carus   7 Eingänge (OSM), u. a.
+               Chirurgische Notaufnahme Liegendeingang – Fetscherstraße, West, 163 m;
+               Herzzentrum Notaufnahme – Pfotenhauerstraße, NW, 49 m;
+               Kindernotaufnahme – Pfotenhauerstraße, NW, 82 m;
+               Notaufnahme Innere/Neurologie (DINZ) – Fiedlerstraße, Süd, 223 m;
+               (auch "Klinik und Poliklinik für Urologie" ist in OSM als
+               emergency_ward_entrance getaggt und erscheint deshalb)
+  w23411134    Städt. Klinikum Dresden-Friedrichstadt   Notaufnahme – Hohenthalplatz,
+               West, 122 m (OSM) – ZWEIFELHAFT, Weg führt durch Grünbereich
+  w364588888   Städt. Klinikum Dresden-Neustadt         Notfallzentrum – Kopernikusstraße,
+               Nord, 12 m; Kindernotaufnahme – Kopernikusstraße, 169 m (OSM).
+               Abgeglichen mit Klinik-Flyer: "Notfallzentrum, Kopernikusstraße 39a" ✔
+  r5378217     Diakonissenkrankenhaus                   Notaufnahme – Holzhofgasse,
+               Südost, 24 m (OSM)
+  w232633239   Krankenhaus St. Joseph-Stift             Notaufnahme/Kreißsaal –
+               Georg-Nerlich-Straße, West, 56 m (OSM)
+  w1353805061  Klinikum Pirna                           Liegendanfahrt – Struppener
+               Straße, Süd, 213 m (OSM)
+  w298578620   Helios Weißeritztal-Kliniken Freital     Notfallaufnahme – Krönertstraße,
+               Nord, 85 m (OSM)
+  w1147445163  Asklepios Klinik Sebnitz                 NICHT verzeichnet
+  w209237561   Klinikum Weißer Hirsch                   NICHT verzeichnet
+  w19090800    St.-Marien-Krankenhaus Dresden           NICHT verzeichnet (Psychiatrie)
+  n1956477879  Klinik am Waldschlößchen                 NICHT verzeichnet (nur Punkt,
+               Gelände als 120×120 m angenommen)
+  w572894309   Asklepios Fachklinik Hohwald             NICHT verzeichnet
+  w112703756   Kirnitzschtal-Klinik (Reha, keine NA)    NICHT verzeichnet
+  w1310732990  Falkenstein-Klinik (Reha)                NICHT verzeichnet
+  FEHLT:       Helios Weißeritztal-Kliniken Dippoldiswalde (Rabenauer Str. 9,
+               01744 Dippoldiswalde) – in OSM nicht als Krankenhaus; ein
+               Verzeichnis (kliniken.de) führt sie als "ambulantes
+               Gesundheitszentrum". Nicht abschließend geklärt; Overpass-Abfrage
+               dazu scheiterte zweimal (504/Timeout).
+
+Web-Recherche zu Friedrichstadt, Diakonissenkrankenhaus, Sebnitz ergab
+keine verwertbare Beschreibung der Rettungsdienst-Zufahrt (nur Adressen,
+Parkhaus-Zufahrt Holzhofgasse beim Diako, Flyer Friedrichstadt ohne Lageplan).
+
+Berechnung (tools/kliniken.py), einmalig, offline gespeichert:
+  - Gelände = OSM-Umriss (Relation: äußere Wege zu Ringen zusammengesetzt).
+  - Luftbild: WMS GetMap https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest
+    Layer sn_dop_020, CRS:84, Gelände + 70 m Rand, mindestens 320 m,
+    Seitenverhältnis 0,7–1,43, längere Seite 1.100 px, JPEG Qualität 70.
+  - Wegenetz: alle highway-Wege außer footway/path/steps/cycleway/pedestrian/
+    corridor/bridleway/platform/elevator/construction/proposed und außer
+    access=no/motor_vehicle=no. Knoten = gleiche Koordinate (7 Nachkommastellen),
+    weil "out geom tags" keine Knoten-IDs liefert.
+  - Notaufnahme = Knoten emergency=emergency_ward_entrance im Gelände oder
+    ≤ 60 m davon. (entrance=emergency bedeutet NOTAUSGANG – bewusst nicht
+    verwendet.)
+  - Dijkstra von der Notaufnahme zur nächsten benannten öffentlichen Straße
+    (motorway…residential, living_street, *_link). Einbahnstraßen und
+    Schranken NICHT berücksichtigt.
+  - Sortierung: "Liegend" zuerst, dann "Notauf"/"Notfall", dann nach Länge.
+  - Straßen ringsum: benannte öffentliche Straßen ≤ 90 m vom Umriss, nach
+    4 Richtungen (Nord/Ost/Süd/West, vom Geländemittelpunkt).
+  - Zufahrten Gelände: Fahrwege (nicht öffentlich), die den Umriss kreuzen,
+    zusammengefasst bei < 30 m, mit nächster Straße (≤ 80 m).
+  - Beschriftungen: längstes sichtbares Teilstück jeder Straße (≥ 25 m),
+    Text gedreht, nie auf dem Kopf.
+  - Außerdem: Hubschrauberlandeplätze, Engstellen (Höhe < 3,4 m oder
+    Breite < 3,0 m) im Bildausschnitt.
+  - Textzeilen z. B. "Notfallzentrum: Einfahrt über Kopernikusstraße
+    (Nordseite des Geländes), danach ca. 12 m über das Gelände."
+
+Darstellung in der App (planSvg/renderPlan/openPlanFull):
+  - SVG über dem Luftbild: Umriss weiß gestrichelt, Hauptweg rot (#ff1744),
+    weitere orange (#ff9100), Einfahrt grün (#00c853), Zufahrten blau
+    (#1a73e8), Notaufnahme rot "+", eigene Markierung violett (#d500f9),
+    Heli lila "H", Engstellen gelb "⚠", Nordpfeil, 50-m-Maßstab, Quellen.
+  - Legende, Textzeilen, "Straßen ringsum", Hinweis auf Quelle/Unsicherheit.
+  - Tippen → Vollbild (pinch-zoom), "Notaufnahme markieren" → nächster Tipp
+    setzt Markierung (normiert 0..1, gespeichert in S.secure.zna[Klinik-ID],
+    verschlüsselt, exportierbar). "Markierung löschen".
+  - Navigation geht dann zur Markierung (n2ll rechnet aus der bbox zurück).
+
+
+--------------------------------------------------------------------------
+10. FAHRZEUGMASSE UND ENGSTELLEN
+--------------------------------------------------------------------------
+  - Einstellung vh (Höhe, Standard 3,05) und vw (Breite inkl. Spiegel,
+    Standard 2,70), gültig 1,5–5 m.
+  - data/limits.json (tools/limits.py): Wege/Knoten in Sachsen mit maxheight
+    < 3,6 m oder maxwidth < 3,2 m. Ausgefiltert: Fuß-/Radwege, access/
+    motor_vehicle = no/private, service = parking_aisle/driveway/
+    drive-through, amenity=parking, parking=*, building=*, Namen mit
+    garage/parkhaus/parkdeck/parkplatz/tankstelle/waschanlage. Werte
+    "default", "below_default", "none", "unsigned" ignoriert (82× below_default,
+    d. h. "niedriger als üblich" ohne Zahl – nicht erfasst!). Fuß/Zoll werden
+    umgerechnet. Benachbarte gleiche Segmente zusammengefasst.
+  - Ergebnis: 1.106 Stellen, davon 399 mit Höhe < 3,2 m und 458 mit
+    Breite < 2,9 m.
+  - In der App: relevant, wenn Höhe < vh + 0,3 oder Breite < vw + 0,3
+    (Kategorie "eng"); ⛔ = Höhe < vh + 0,05 oder Breite < vw + 0,05,
+    sonst ⚠️ "knapp".
+  - Im Check: ≤ 300 m neben der Luftlinie, Relevanz-Zuschlag 0,2 m,
+    höchstens 5, Duplikate (gleicher Text + Name) entfernt, mit Kartenlink.
+  - Hinweis im Check: "Google Maps kennt keine Fahrzeughöhe."
+  - Unklar: Ob Zeichen 264 (Breite) die Spiegel einschließt – deshalb
+    konservativ mit Breite INKL. Spiegel gerechnet.
+
+
+--------------------------------------------------------------------------
+11. DATENQUELLEN, LIZENZEN, PFLICHTANGABEN
+--------------------------------------------------------------------------
+  - OpenStreetMap (ODbL) – Pflichtangabe "© OpenStreetMap-Mitwirkende" in
+    den Einstellungen und auf den Plänen ("Karte © OSM").
+    Abruf über den Overpass-Spiegel https://maps.mail.ru/osm/tools/overpass/api/interpreter
+    (overpass-api.de, overpass.kumi.systems, overpass.private.coffee,
+    overpass.openstreetmap.fr und Geofabrik waren aus der Cloud nicht nutzbar).
+  - Luftbilder GeoSN (Landesamt für Geobasisinformation Sachsen), Dienst
+    "kostenfrei", Lizenz Datenlizenz Deutschland – Namensnennung 2.0
+    (dl-de/by-2-0), Quellenangabe "GeoSN"/"Geodaten Sachsen". In der App:
+    "Luftbild © GeoSN, dl-de/by-2-0". Nutzungsbedingungen:
+    https://geoportal.sachsen.de/nutzungsbedingungen.html (selbst nicht
+    gelesen, Lizenz über INSPIRE-Metadaten und OSM-Wiki bestätigt).
+  - Autobahn GmbH Verkehrs-API (verkehr.autobahn.de) – frei.
+  - Ponytail (MIT), Impeccable (Apache 2.0) – Lizenzdateien im Skill-Ordner.
+
+
+--------------------------------------------------------------------------
+12. DATENFORMATE
+--------------------------------------------------------------------------
+data/points.json  Array von [id, kat, name, lat, lon, ort, adresse, info]
+    id: OSM-Typ-Buchstabe + ID (n123, w123, r123); Engstellen zur Laufzeit 'l<Index>'.
+    kat: kh, zna, rw, hub, rp, pfl, az, fw, pol, sch, bhf
+    info z. B. "Notaufnahme", "keine Notaufnahme lt. OSM", Fachrichtungen,
+    "Klinik-Landeplatz", "Rettungspunkt 2046", " · außerhalb Sachsens".
+    Anzahl: fw 1749, sch 1693, rp 679, pfl 502, bhf 271, pol 238, hub 235,
+    rw 194, kh 167 (inkl. Grenzraum), az 156, zna 68.
+    Grenzraum: Kliniken/Notaufnahmen/Helipads in Box 49,85–52,0 N / 11,4–15,4 O,
+    nur wenn ≤ 30 km zu einem sächsischen Ort (auch Polen/Tschechien).
+    Eigene Punkte zur Laufzeit: [id, 'own', name, lat, lon, ort, adresse,
+    Kategoriename, Kategorie].
+data/places.json  [name, typ, lat, lon]; typ: c=city, t=town, v=village,
+    s=suburb, q=quarter, h=hamlet.
+data/limits.json  [lat, lon, höhe|0, breite|0, name, ref, art]; art:
+    "Brücke/Unterführung", "Schranke/Tor", "Straße".
+data/kliniken.json  {id: {name, img, iw, ih, bbox[minLon,minLat,maxLon,maxLat],
+    outline[[[x,y]...]], routes[{zna, street, side, m, pts[[x,y]], lat, lon,
+    entry[x,y]}], gates[{p, street, side}], labels[{n, p, a}], heli[[x,y]],
+    limits[{p, h, w, n}], adj{Nord|Ost|Süd|West: [Straßen]}, text[], src
+    ("osm"|"none"), m_per_img}}  – x,y normiert 0..1, Norden oben.
+data/meta.json  {"date": "TT.MM.JJJJ"}
+
+localStorage (Präfix rd.):
+  settings   {model, auto, restrict, domains, vh, vw}
+  cats       {kat: true|false}
+  favs       [IDs]
+  enc        {v, salt, iv, ct}   (mit PIN)
+  plain      {apiKey, own, notes, zna}   (ohne PIN)
+  pinAsked   true
+  checks     {Schlüssel: {t, state, start, dest, destId, destName, autobahn,
+              veh, eng, result, raw, cost{usd,searches}, citations, error}}
+  lastCheck  Schlüssel
+  abCache    {t, items[{road,title,sub,blocked,future,desc,pts}]}
+  usage      {month "JJJJ-MM", n, usd, searches}
+Eigener Punkt: {id "u…", name, cat, lat, lon, addr, note, ort}
+
+
+--------------------------------------------------------------------------
+13. CODE-AUFBAU (app.js)
+--------------------------------------------------------------------------
+Konstanten: APP_VERSION, CATS, PRICES, SEARCH_PRICE, CHECK_TTL (3 h), DOMAINS,
+AUTOBAHNEN, SYSTEM_PROMPT. Zustand im Objekt S.
+Funktionen (in Reihenfolge): toast, esc, km, bearing, fmtKm, norm, uid,
+origin, deriveKey, persistSecure, unlock, setPin, removePin, lockNow,
+ownPoints, allPoints, findPoint, nearestSettle, areaLabel, toggleFav,
+limitRelevant, limitText, limitBad, addLimitPoints, startGps, renderChips,
+itemHtml, render, mapsLinks(lat,lon), openDetail, openExternal, editNote,
+closeSheets, n2ll, znaTarget, planSvg, renderPlan, openPlanFull,
+parseCoords, openEdit, corridor, distToSeg, autobahnWorks, checkKey,
+costOf, addUsage, parseJson, callClaude, runCheck, resultHtml,
+showCheckResult, renderCheckBanner, askPin, fillSettings, init.
+Rendering: innerHTML mit esc() für alle Fremddaten. Sortierung mit
+vorberechneten Entfernungen (Performance). Neu-Rendern bei GPS höchstens
+alle 4 s.
+sw.js: CACHE "rd-anfahrt-v1.1.0", Cache-zuerst mit Hintergrund-
+Aktualisierung, nur gleiche Herkunft und GET. Dateiliste ist FEST
+eingetragen, inkl. aller 14 Luftbilder. → Bei neuen Dateien/Bildern
+Liste ergänzen UND Cache-Version erhöhen (sonst sehen Nutzer alte Daten).
+Bei jeder Änderung: APP_VERSION in app.js und CACHE in sw.js erhöhen.
+
+
+--------------------------------------------------------------------------
+14. DATEN NEU ERZEUGEN (tools/)
+--------------------------------------------------------------------------
+Benötigt: Python 3.12+ (kliniken.py nutzt verschachtelte Anführungszeichen
+in f-Strings), Pillow. Ausführen mit "python3 -I". RAW = Rohdatenordner,
+OUT = data-Ordner des Repos.
+  1. fetch.py RAW      → border.json, places.json (die große poi-Abfrage
+                         darin scheitert mit 504 – deshalb fetch2.py)
+  2. fetch2.py RAW     → p_hosp, p_fire, p_care, p_pol, p_school, p_hw,
+                         p_rail (je Kategorie eine Abfrage, mit Wiederholungen)
+  3. build.py RAW OUT  → points.json, places.json
+  4. fetch3.py RAW     → kh_area.json (Kliniken der Zielkreise), limits.json (roh)
+  5. limits.py RAW OUT → data/limits.json   (VOR kliniken.py ausführen!)
+  6. fetch5.py RAW     → RAW/kh/<id>.json (Gelände + Umfeld je Klinik;
+                         dauert >10 min wegen 504-Wiederholungen)
+  7. kliniken.py RAW OUT → data/kliniken.json + data/kh/<id>.jpg
+                         (vorhandene Bilder werden NICHT neu geladen –
+                         zum Aktualisieren löschen)
+  (fetch4.py war nur die Suche nach Dippoldiswalde.)
+Danach: data/meta.json Datum setzen, sw.js-Bildliste + CACHE-Version,
+APP_VERSION erhöhen, Tests laufen lassen, committen, pushen.
+Overpass-Spiegel ist langsam/unzuverlässig (häufig 504) – die Skripte
+wiederholen automatisch.
+
+
+--------------------------------------------------------------------------
+15. TESTS (tests/)
+--------------------------------------------------------------------------
+Playwright (in der Cloud vorinstalliert, require('playwright') geht überall).
+Vorher im Repo-Ordner: python3 -m http.server 8765  (Tests rufen
+http://localhost:8765/ auf). Screenshots landen im aktuellen Ordner.
+  t.js  Gesamtablauf: PIN anlegen, Liste (Standort Dresden 51.0504/13.7373),
+        API-Key setzen, eigener Punkt per Google-Maps-Link, Suche
+        "Krankenhaus Friedrichstadt", Baustellen-Check mit SIMULIERTER
+        Claude-Antwort (1. Antwort pause_turn, 2. Antwort JSON), prüft
+        container-ID und Header, vergröberte Daten bei eigenem Punkt,
+        kein Klartext in localStorage, Sperren/Entsperren, falsche PIN.
+  t2.js Korridor Pirna → Bautzen und echte Autobahn-Daten (Hilfstest,
+        nutzt interne Funktionen).
+  t3.js Klinik-Pläne Neustadt, Friedrichstadt, Pirna, Sebnitz; Markieren
+        in Sebnitz; Fahrzeugmaße in der Claude-Nachricht; Engstellen-Chip.
+Ergebnis am 21.12.2026: alle ohne Fehler, keine Konsolenfehler.
+Impeccable: .claude/skills/impeccable/scripts/impeccable detect --viewport
+390x844 http://localhost:8765/  → zuletzt ohne Befund.
+
+
+--------------------------------------------------------------------------
+16. ENTWICKLUNGS-WERKZEUGE: PONYTAIL UND IMPECCABLE
+--------------------------------------------------------------------------
+  - Quellen: github.com/DietrichGebert/ponytail (MIT) und
+    github.com/pbakaus/impeccable (Apache 2.0), am 11.12. heruntergeladen,
+    in .claude/skills/ kopiert → stehen in Claude-Code-Sitzungen in diesem
+    Repo als Skills "ponytail" und "impeccable" bereit.
+  - Ponytail (Standardstufe "full"): kleinste vollständige Änderung, keine
+    unnötigen Abstraktionen/Abhängigkeiten, nie sparen an Validierung,
+    Fehlerbehandlung, Sicherheit, Barrierefreiheit. Am Ende 1–2 Zeilen:
+    was übersprungen/nicht geprüft wurde.
+  - Impeccable: "context" einmal pro Sitzung ausführen; vor UI-Änderungen
+    reference/craft-floor.md lesen; Prüfung mit "detect". Die App ist im
+    Modus "Operate" (Werkzeug, Übersicht und Konsistenz vor Effekten).
+    PRODUCT.md/DESIGN.md wurden NICHT angelegt ("/impeccable init" wäre der
+    nächste Schritt). Automatische Design-Hooks sind NICHT eingerichtet
+    ("/impeccable doctor" zeigt, was fehlt).
+  - TELEMETRIE: Impeccable sammelt standardmäßig Nutzungsdaten. Wurde mit
+    "impeccable telemetry off" abgeschaltet – die Einstellung liegt aber in
+    /root/.impeccable/config.json der ALTEN Cloud-Umgebung. In jeder neuen
+    Umgebung erneut abschalten (Wunsch des Nutzers: Datenschutz).
+  - Impeccable lud beim ersten Lauf ein eigenes Programm herunter.
+  - Gefundener und behobener Befund: Filter-Chips mit farbiger Schrift
+    (z. B. #e65100 auf Weiß, 3,8:1) → jetzt dunkle Schrift mit farbigem
+    Rand, aria-pressed gesetzt.
+
+
+--------------------------------------------------------------------------
+17. WAS NICHT GETESTET IST
+--------------------------------------------------------------------------
+  - Ein echter Aufruf der Claude-API (nur simuliert). Ungeprüft: ob die
+    Kombination aus anthropic-version 2026-10-21, Browser-Header,
+    fallbacks + Beta-Header, web_search_20260318 mit allowed_domains,
+    output_config.effort wirklich akzeptiert wird; wie Zitate die
+    Text-Blöcke aufteilen; tatsächliche Kosten und Dauer; Qualität der
+    Ergebnisse.
+  - Ein echtes iPhone: Verhalten von comgooglemaps:// (falls Google Maps
+    nicht installiert: Fehlermeldung von Safari?), Rückfall auf Web-Link,
+    GPS in der installierten Web-App, Offline-Cache (~5 MB) und ob iOS ihn
+    behält, prompt()-Dialog für Notizen, Pinch-Zoom im Plan, Zwischenablage,
+    Verhalten im Hintergrund (Check-Unterbrechung), Dunkelmodus.
+  - Die Live-Webseite selbst wurde nur auf Erreichbarkeit geprüft (HTTP 200),
+    nicht im Browser durchgeklickt.
+
+
+--------------------------------------------------------------------------
+18. BEKANNTE PROBLEME, LÜCKEN UND UNSICHERHEITEN
+--------------------------------------------------------------------------
+  - Forst-Rettungspunkte: nur 679 in OSM, offiziell (KWF) deutlich mehr.
+    Lizenz der KWF-Daten ungeprüft.
+  - Trauma-Stufen (TraumaNetzwerk DGU) fehlen bewusst (nicht sicher belegbar).
+  - Bettenauslastung/Aufnahmebereitschaft (z. B. IVENA) kann die App nicht wissen.
+  - Sortierung nur nach Luftlinie – kann an Elbe/Tälern täuschen.
+  - Friedrichstadt: berechneter Weg (Hohenthalplatz, durch Grünbereich)
+    zweifelhaft.
+  - Uniklinikum: Urologie-Eingang erscheint als Notaufnahme-Weg (OSM-Tagging).
+  - Dippoldiswalde fehlt (siehe Abschnitt 9).
+  - 7 Kliniken ohne Notaufnahme-Zufahrt (Sebnitz ist die wichtigste davon).
+  - Engstellen: weiterhin einzelne namenlose Einträge "Höhe 2,00 m Straße"
+    (vermutlich Garagen-/Hofeinfahrten); "below_default" nicht erfasst;
+    Engstellen-Prüfung nur entlang der Luftlinie, nicht entlang der Route.
+  - Ortsnamen: nächster Ort nach Luftlinie – z. B. "Landeplatz Städt.
+    Klinikum Dresden-Neustadt" zeigt Ort "Radebeul" (der Dorf-Knoten liegt
+    näher als der Dresdner Stadtmittelpunkt).
+  - Kliniken im Grenzraum haben oft keinen Ort (nur addr:city).
+  - Autobahn-Filter: Abschnitt A4 Dresden–Bautzen lieferte im Test keine
+    Treffer (vermutlich keine Baustellen dort; nicht weiter untersucht).
+  - Kostenschätzung = Annahmen; erst nach echten Checks belastbar.
+  - Unklarheit "mehr als 10": 10 ct pro Check oder 10 € pro Monat.
+  - Ein Hintergrund-Check kann von iOS abgebrochen werden; es gibt keine
+    Push-Benachrichtigung (bräuchte einen Server).
+  - App-Ordner .claude/skills/impeccable ist 2,3 MB groß (nur Entwicklung).
+
+
+--------------------------------------------------------------------------
+19. OFFENE AUFGABEN / NÄCHSTE SCHRITTE (PRIORISIERT)
+--------------------------------------------------------------------------
+  1. Mit dem Nutzer: Installation auf dem iPhone, PIN, API-Key, "Key
+     testen", Monatslimit in der Console – bestätigen lassen.
+  2. Ersten ECHTEN Baustellen-Check auswerten: Fehler? Dauer? Kosten pro
+     Check (Ziel < 10 ct)? Qualität? Bei API-Fehlern Body/Header anpassen
+     (siehe Abschnitt 17).
+  3. Auf dem echten iPhone testen: Navigation (Google Maps App), Offline,
+     Klinik-Plan, Markieren, Export/Import.
+  4. Friedrichstadt- und Sebnitz-Zufahrt vor Ort bestätigen bzw. markieren
+     lassen; Ergebnisse ggf. fest in kliniken.json übernehmen.
+  5. Dippoldiswalde klären (Notaufnahme ja/nein).
+  6. Engstellen-Fehlmeldungen weiter reduzieren.
+  7. Nach einigen Wochen: Domain-Beschränkung anhand echter Ergebnisse
+     überprüfen.
+  8. Optional: "/impeccable init" (PRODUCT.md/DESIGN.md), Impeccable-Hooks,
+     Telemetrie in neuer Umgebung wieder abschalten.
+  9. Optional/Ideen: weitere Landkreise für Klinik-Pläne, KWF-Rettungspunkte,
+     Fahrzeugprofile (NEF, KTW), Aktualisierung der OSM-Daten in Abständen.
+
+
+--------------------------------------------------------------------------
+20. STOLPERFALLEN IN DER CLOUD-ARBEITSUMGEBUNG
+--------------------------------------------------------------------------
+  - Claude hat KEINEN Zugriff auf den PC des Nutzers.
+  - Netzwerk geht über einen Proxy (CA-Bundle /root/.ccr/ca-bundle.crt).
+    overpass-api.de: Verbindung bricht ab; Spiegel maps.mail.ru nutzen.
+    download.geofabrik.de und sachsen.de waren nicht erreichbar;
+    geodienste.sachsen.de (WMS) und verkehr.autobahn.de gehen.
+  - gh-CLI-Token war ungültig. Pushen klappt nach "add_repo"
+    (Quama48/rd-anfahrt, Zugriff push) über die Git-Anbindung der Sitzung.
+  - Git-Autor der bisherigen Commits: "RD Anfahrt <noreply@example.com>".
+  - Langlaufende Befehle (fetch5.py) brauchen Hintergrundausführung.
+  - Commit-Nachrichten endeten mit Co-Authored-By-/Claude-Session-Zeilen.
+
+
+--------------------------------------------------------------------------
+21. CHRONIK DES BISHERIGEN GESPRÄCHS
+--------------------------------------------------------------------------
+  1. Machbarkeitsfrage → Ja als PWA; Erklärung Datenquellen, Google-Maps-
+     Links, Claude-Check mit Einschränkungen (API statt Chat, Key, Dauer
+     20–60 s, amtliche Quellen zuerst, Knopf statt automatisch empfohlen).
+  2. Nutzer: ganz Sachsen (MANV-Argument), Kosten > 10 "kacke", Datenschutz
+     sehr wichtig, iPhone, Key-Erklärung + Kostenrechnung gewünscht →
+     Erklärung Key/Prepaid/Limit, Kostentabelle, Spar-Ideen, Datenschutz-
+     konzept, MANV-Grenzen.
+  3. Nutzer: 1 km Rundung ok, Google darf genauen Standort haben; Frage
+     nach Modell/Befehlen → Empfehlung Sonnet 5.5 "low", Haiku als
+     Sparmodus, konkrete Anfrage + Systemprompt, Korridor-Idee.
+  4. Nutzer: "Baue jetzt die App", Domains einschränken aber nicht zu
+     ungründlich → App 1.0 gebaut und getestet; Hosting über GitHub Pages
+     vorgeschlagen.
+  5. Nutzer: Fahrzeugmaße, Klinik-Pläne (nur SSO-Kreis, Dresden, Pirna),
+     Ponytail/Impeccable, Frage App Store vs. lokal → Version 1.1 gebaut,
+     Erklärung PWA.
+  6. Nutzer: "und dass?" → Klärung: Repo fehlte noch; Anleitung.
+  7. Nutzer: Screenshot GitHub-Formular → Einstellungen bestätigt
+     (Public, kein README/.gitignore/Lizenz, SHA-1).
+  8. Nutzer: "hab" → Repo angebunden, gepusht (Commit 161476e),
+     Pages-Anleitung gegeben. Pages ist inzwischen aktiv.
+  9. Nutzer: Übergabe als txt → diese Datei; tools/ und tests/ ins Repo
+     übernommen, Tests erneut erfolgreich.
+==========================================================================
+
+
+##########################################################################
+ANHANG A – tools/ (Daten-Pipeline). Reihenfolge siehe Teil 1, Abschnitt 14.
+##########################################################################
+
+===== DATEI: tools/fetch.py =====
+import json, sys, time, urllib.request, urllib.parse
+OUT = sys.argv[1]
+URL = "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+SN = 'area["ISO3166-2"="DE-SN"][admin_level=4]->.s;'
+BB = '(49.85,11.4,52.0,15.4)'  # Sachsen + Grenzband
+Q = {
+ "poi": SN + '''(
+  nwr["amenity"="hospital"](area.s);
+  nwr["emergency"~"^(emergency_ward_entrance|ambulance_station|landing_site)$"](area.s);
+  nwr["amenity"~"^(fire_station|nursing_home|police|school)$"](area.s);
+  nwr["social_facility"="nursing_home"](area.s);
+  nwr["aeroway"="helipad"](area.s);
+  node["highway"~"^(emergency_access_point|motorway_junction)$"](area.s);
+  nwr["railway"="station"](area.s);
+ );''',
+ "border": '''(
+  nwr["amenity"="hospital"]%s;
+  nwr["emergency"="emergency_ward_entrance"]%s;
+  nwr["aeroway"="helipad"]%s;
+ );''' % (BB, BB, BB),
+ "places": SN + 'node["place"~"^(city|town|village|suburb|quarter|hamlet)$"]["name"](area.s);',
+}
+for name, body in Q.items():
+    q = "[out:json][timeout:300];" + body + "out center tags;"
+    for attempt in range(4):
+        try:
+            data = urllib.parse.urlencode({"data": q}).encode()
+            with urllib.request.urlopen(urllib.request.Request(URL, data=data), timeout=400) as r:
+                txt = r.read()
+            j = json.loads(txt)
+            open(f"{OUT}/{name}.json", "wb").write(txt)
+            print(name, len(j["elements"])); break
+        except Exception as e:
+            print(name, "retry", attempt, e); time.sleep(10)
+
+===== ENDE: tools/fetch.py =====
+
+===== DATEI: tools/fetch2.py =====
+import json, sys, time, urllib.request, urllib.parse
+OUT = sys.argv[1]
+URL = "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+SN = 'area["ISO3166-2"="DE-SN"][admin_level=4]->.s;'
+parts = {
+ "p_hosp": 'nwr["amenity"="hospital"](area.s);nwr["emergency"~"^(emergency_ward_entrance|ambulance_station|landing_site)$"](area.s);nwr["aeroway"="helipad"](area.s);',
+ "p_fire": 'nwr["amenity"="fire_station"](area.s);',
+ "p_care": 'nwr["amenity"="nursing_home"](area.s);nwr["social_facility"="nursing_home"](area.s);',
+ "p_pol": 'nwr["amenity"="police"](area.s);',
+ "p_school": 'nwr["amenity"="school"](area.s);',
+ "p_hw": 'node["highway"~"^(emergency_access_point|motorway_junction)$"](area.s);',
+ "p_rail": 'nwr["railway"="station"](area.s);',
+}
+for name, body in parts.items():
+    q = "[out:json][timeout:300];" + SN + "(" + body + ");out center tags;"
+    for attempt in range(5):
+        try:
+            data = urllib.parse.urlencode({"data": q}).encode()
+            with urllib.request.urlopen(urllib.request.Request(URL, data=data), timeout=400) as r:
+                txt = r.read()
+            j = json.loads(txt); open(f"{OUT}/{name}.json", "wb").write(txt)
+            print(name, len(j["elements"]), flush=True); break
+        except Exception as e:
+            print(name, "retry", attempt, e, flush=True); time.sleep(15)
+
+===== ENDE: tools/fetch2.py =====
+
+===== DATEI: tools/build.py =====
+import json, math, sys, collections
+RAW, OUT = sys.argv[1], sys.argv[2]
+def load(n): return json.load(open(f"{RAW}/{n}.json"))["elements"]
+def ll(e):
+    if "lat" in e: return e["lat"], e["lon"]
+    c = e.get("center"); return (c["lat"], c["lon"]) if c else (None, None)
+# --- places
+places=[]
+for e in load("places"):
+    t=e["tags"]; places.append((t["name"], t["place"], e["lat"], e["lon"]))
+SETTLE={"city","town","village"}
+grid=collections.defaultdict(list)
+for p in places: grid[(int(p[2]*10),int(p[3]*10))].append(p)
+def dist(a,b,c,d):
+    R=6371; p1,p2=math.radians(a),math.radians(c); dp=p2-p1; dl=math.radians(d-b)
+    return 2*R*math.asin(math.sqrt(math.sin(dp/2)**2+math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2))
+def nearest(lat,lon,types,maxkm=15):
+    best=(1e9,None)
+    for r in range(0,4):
+        for i in range(-r,r+1):
+            for j in range(-r,r+1):
+                if max(abs(i),abs(j))!=r: continue
+                for p in grid.get((int(lat*10)+i,int(lon*10)+j),[]):
+                    if p[1] in types:
+                        d=dist(lat,lon,p[2],p[3])
+                        if d<best[0]: best=(d,p)
+        if best[1] and best[0]<r*5: break
+    return best if best[0]<=maxkm else (best[0],None)
+def ort(t,lat,lon):
+    c=t.get("addr:city") or t.get("addr:place")
+    if c: return c
+    d,p=nearest(lat,lon,SETTLE); return p[0] if p else ""
+def addr(t):
+    s=" ".join(x for x in [t.get("addr:street") or t.get("addr:place",""), t.get("addr:housenumber","")] if x).strip()
+    pc=" ".join(x for x in [t.get("addr:postcode",""), t.get("addr:city","")] if x)
+    return ", ".join(x for x in [s,pc] if x)
+pts={}; 
+def add(e,cat,name,info="",border=False):
+    lat,lon=ll(e)
+    if lat is None: return
+    t=e.get("tags",{})
+    key=f"{e['type'][0]}{e['id']}"
+    if key in pts and pts[key][1] in ("kh","zna"): return
+    o = (t.get("addr:city") or "") if border else ort(t,lat,lon)
+    pts[key]=[key,cat,name.strip(),round(lat,5),round(lon,5),o,addr(t),info + (" · außerhalb Sachsens" if border else "")]
+hosp=[]
+for e in load("p_hosp")+load("border"):
+    t=e.get("tags",{})
+    if t.get("amenity")=="hospital":
+        lat,lon=ll(e)
+        if lat is None: continue
+        hosp.append((t.get("name","Krankenhaus"),lat,lon))
+def near_hosp(lat,lon):
+    b=min(hosp,key=lambda h:dist(lat,lon,h[1],h[2])); d=dist(lat,lon,b[1],b[2])
+    return b[0] if d<0.8 else None
+sn_ids=set()
+for e in load("p_hosp"): sn_ids.add(e["id"])
+def in_band(lat,lon):
+    d,p=nearest(lat,lon,SETTLE,maxkm=30); return p is not None and d<=30
+for e in load("p_hosp")+load("border"):
+    t=e.get("tags",{}); lat,lon=ll(e)
+    if lat is None: continue
+    border = e["id"] not in sn_ids
+    if border and not in_band(lat,lon): continue
+    nm=t.get("name")
+    if t.get("amenity")=="hospital":
+        info=[]
+        if t.get("emergency")=="yes": info.append("Notaufnahme")
+        elif t.get("emergency")=="no": info.append("keine Notaufnahme lt. OSM")
+        sp=t.get("healthcare:speciality")
+        if sp: info.append(sp.replace(";",", "))
+        add(e,"kh",nm or "Krankenhaus"," · ".join(info),border)
+    elif t.get("emergency")=="emergency_ward_entrance":
+        h=near_hosp(lat,lon); add(e,"zna",nm or (f"Notaufnahme-Zufahrt {h}" if h else "Notaufnahme-Zufahrt"),"Eingang/Zufahrt Notaufnahme",border)
+    elif t.get("emergency")=="ambulance_station" and not border:
+        add(e,"rw",nm or "Rettungswache")
+    elif t.get("aeroway")=="helipad" or t.get("emergency")=="landing_site":
+        h=near_hosp(lat,lon)
+        add(e,"hub",nm or (f"Landeplatz {h}" if h else "Hubschrauber-Landeplatz"),"Klinik-Landeplatz" if h else "",border)
+for e in load("p_fire"):
+    t=e["tags"]; lat,lon=ll(e)
+    if lat is None: continue
+    if t.get("emergency")=="ambulance_station" and t.get("amenity")!="fire_station": add(e,"rw",t.get("name","Rettungswache")); continue
+    add(e,"fw",t.get("name") or f"Feuerwehr {ort(t,lat,lon)}")
+for e in load("p_care"):
+    t=e["tags"]
+    if t.get("social_facility") not in (None,"nursing_home") and t.get("amenity")!="nursing_home": continue
+    add(e,"pfl",t.get("name") or "Pflegeheim")
+for e in load("p_pol"):
+    t=e["tags"]
+    if t.get("amenity")=="police": add(e,"pol",t.get("name") or "Polizei")
+for e in load("p_school"):
+    t=e["tags"]
+    if t.get("name"): add(e,"sch",t["name"])
+for e in load("p_rail"):
+    t=e["tags"]; add(e,"bhf",t.get("name","Bahnhof"))
+for e in load("p_hw"):
+    t=e["tags"]
+    if t["highway"]=="emergency_access_point":
+        ref=t.get("ref",""); add(e,"rp",(t.get("name") or "Rettungspunkt")+(f" ({ref})" if ref else ""),("Rettungspunkt "+ref) if ref else "Rettungspunkt")
+    elif t.get("name") or t.get("ref"):
+        nm=t.get("name",""); ref=t.get("ref","")
+        add(e,"az",("AS "+nm if nm else "Anschlussstelle")+(f" ({ref})" if ref else ""))
+P=sorted(pts.values(),key=lambda p:(p[1],p[2]))
+ded=[]
+for p in P:
+    if p[1]=="az" and any(q[1]=="az" and q[2]==p[2] and dist(p[3],p[4],q[3],q[4])<3 for q in ded[-6:]): continue
+    ded.append(p)
+P=ded
+json.dump(P,open(f"{OUT}/points.json","w"),ensure_ascii=False,separators=(",",":"))
+PL=[[p[0],p[1][0],round(p[2],4),round(p[3],4)] for p in places]
+json.dump(PL,open(f"{OUT}/places.json","w"),ensure_ascii=False,separators=(",",":"))
+print(collections.Counter(p[1] for p in P), len(P), len(PL))
+
+===== ENDE: tools/build.py =====
+
+===== DATEI: tools/fetch3.py =====
+import json, sys, time, urllib.request, urllib.parse
+OUT=sys.argv[1]; URL="https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+def q(name, body):
+    for a in range(5):
+        try:
+            d=urllib.parse.urlencode({"data":"[out:json][timeout:300];"+body}).encode()
+            t=urllib.request.urlopen(urllib.request.Request(URL,data=d),timeout=400).read()
+            j=json.loads(t); open(f"{OUT}/{name}.json","wb").write(t); print(name,len(j["elements"]),flush=True); return
+        except Exception as e: print(name,"retry",a,e,flush=True); time.sleep(15)
+AR='area["boundary"="administrative"]["admin_level"="6"]["name"~"^(Dresden|Landkreis Sächsische Schweiz-Osterzgebirge|Sächsische Schweiz-Osterzgebirge)$"]->.k;'
+q("kh_area", AR+'nwr["amenity"="hospital"](area.k);out center tags;')
+SN='area["ISO3166-2"="DE-SN"][admin_level=4]->.s;'
+q("limits", SN+'(way["maxheight"](area.s);node["maxheight"](area.s);way["maxwidth"](area.s);node["maxwidth"](area.s););out center tags;')
+
+===== ENDE: tools/fetch3.py =====
+
+===== DATEI: tools/limits.py =====
+import json, re, sys, collections
+RAW, OUT = sys.argv[1], sys.argv[2]
+def num(v):
+    if not v: return None
+    v=v.strip().lower().replace(",",".")
+    if v in ("none","default","no_sign","no_indications","unsigned"): return None
+    m=re.match(r"^(\d+(?:\.\d+)?)\s*(m)?$", v)
+    if m: return float(m.group(1))
+    m=re.match(r"^(\d+)'\s*(\d+)?\"?$", v)  # Fuß/Zoll
+    if m: return round(int(m.group(1))*0.3048+int(m.group(2) or 0)*0.0254,2)
+    return None
+L=[]; bad=collections.Counter()
+for e in json.load(open(f"{RAW}/limits.json"))["elements"]:
+    t=e.get("tags",{}); lat=e.get("lat") or e.get("center",{}).get("lat"); lon=e.get("lon") or e.get("center",{}).get("lon")
+    if lat is None: continue
+    if t.get("highway") in ("footway","cycleway","path","steps","pedestrian","bridleway","platform"): continue
+    if t.get("service") in ("parking_aisle","driveway","drive-through") or t.get("amenity")=="parking" or t.get("parking") or t.get("building"): continue
+    if re.search(r"garage|parkhaus|parkdeck|parkplatz|tankstelle|waschanlage", (t.get("name","")+t.get("description","")).lower()): continue
+    if t.get("access") in ("no","private") or t.get("motor_vehicle") in ("no","private") : continue
+    h=num(t.get("maxheight")); w=num(t.get("maxwidth"))
+    if t.get("maxheight") and h is None: bad[t.get("maxheight")]+=1
+    if (h and h<3.6) or (w and w<3.2):
+        nm=t.get("name") or t.get("bridge:name") or t.get("tunnel:name") or ""
+        kind="Brücke/Unterführung" if (t.get("tunnel") or t.get("covered") or t.get("bridge")) else ("Schranke/Tor" if t.get("barrier") else "Straße")
+        L.append([round(lat,5),round(lon,5),h or 0,w or 0,nm,t.get("ref",""),kind])
+# Duplikate (benachbarte Wegsegmente) zusammenfassen
+L.sort(); out=[]
+for x in L:
+    if out and abs(out[-1][0]-x[0])<0.0006 and abs(out[-1][1]-x[1])<0.0009 and out[-1][2]==x[2] and out[-1][3]==x[3]: continue
+    out.append(x)
+json.dump(out,open(f"{OUT}/limits.json","w"),ensure_ascii=False,separators=(",",":"))
+print(len(out), "h<3.2:",sum(1 for x in out if 0<x[2]<3.2), "w<2.9:",sum(1 for x in out if 0<x[3]<2.9), "unparsed:",bad.most_common(8))
+
+===== ENDE: tools/limits.py =====
+
+===== DATEI: tools/fetch4.py =====
+import json, sys, time, urllib.request, urllib.parse
+OUT=sys.argv[1]; URL="https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+def q(body):
+    for a in range(6):
+        try:
+            d=urllib.parse.urlencode({"data":"[out:json][timeout:180];"+body}).encode()
+            return json.loads(urllib.request.urlopen(urllib.request.Request(URL,data=d),timeout=300).read())
+        except Exception as e: print("retry",a,e,flush=True); time.sleep(12)
+# Dippoldiswalde suchen
+j=q('nwr["name"~"Weißeritztal-Kliniken|Klinikum Dippoldiswalde|Krankenhaus Dippoldiswalde"];out center tags;')
+for e in j["elements"]: print("dipps?", e["type"][0]+str(e["id"]), e["tags"].get("name"), e["tags"].get("amenity"), e["tags"].get("healthcare"), e.get("center"))
+
+===== ENDE: tools/fetch4.py =====
+
+===== DATEI: tools/fetch5.py =====
+import json, sys, time, urllib.request, urllib.parse
+OUT=sys.argv[1]; URL="https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+def q(body):
+    for a in range(6):
+        try:
+            d=urllib.parse.urlencode({"data":"[out:json][timeout:180];"+body}).encode()
+            return json.loads(urllib.request.urlopen(urllib.request.Request(URL,data=d),timeout=300).read())
+        except Exception as e: print("retry",a,e,flush=True); time.sleep(12)
+ids=[e["type"][0]+str(e["id"]) for e in json.load(open(f"{OUT}/kh_area.json"))["elements"]]+["n2993631443"]
+T={"n":"node","w":"way","r":"relation"}
+for i in ids:
+    sel=f'{T[i[0]]}({i[1:]})'
+    body=f'{sel}->.h;.h out geom;(.h;.h >;)->.hh;'
+    # Umfeld: 180 m um Gelände
+    body+=f'(way(around.h:180)["highway"];node(around.h:200)["entrance"];node(around.h:250)["emergency"];nwr(around.h:250)["emergency"];way(around.h:60)["building"];node(around.h:200)["barrier"];nwr(around.h:250)["aeroway"="helipad"];nwr(around.h:150)["amenity"="parking"];node(around.h:250)["highway"="emergency_access_point"];)->.a;.a out geom tags;'
+    j=q(body); json.dump(j,open(f"{OUT}/kh/{i}.json","w")); print(i,len(j["elements"]),flush=True); time.sleep(2)
+
+===== ENDE: tools/fetch5.py =====
+
+===== DATEI: tools/kliniken.py =====
+"""Einmalige Aufbereitung: Klinik-Pläne (Luftbild GeoSN + OSM-Overlay + Zufahrtsbeschreibung)."""
+import json, math, sys, heapq, glob, os, urllib.request, urllib.parse, time
+RAW, OUT = sys.argv[1], sys.argv[2]
+os.makedirs(f"{OUT}/kh", exist_ok=True)
+SKIP = {"w331065566", "n2993631443"}  # Duplikat St. Joseph-Stift; Haupteingang Freital (kein eigenes Klinikum)
+PUBLIC = {"motorway","trunk","primary","secondary","tertiary","unclassified","residential","living_street",
+          "motorway_link","trunk_link","primary_link","secondary_link","tertiary_link"}
+NODRIVE = {"footway","path","steps","cycleway","pedestrian","corridor","bridleway","platform","elevator","construction","proposed"}
+DIRS = ["Nord","Nordost","Ost","Südost","Süd","Südwest","West","Nordwest"]
+LIMITS = json.load(open(f"{OUT}/limits.json"))
+
+def proj(lat0, lon0):
+    k = math.cos(math.radians(lat0)) * 111320
+    return lambda la, lo: ((lo - lon0) * k, (la - lat0) * 110540)
+def bearing(dx, dy): return DIRS[round((math.degrees(math.atan2(dx, dy)) + 360) % 360 / 45) % 8]
+def seglen(a, b): return math.hypot(a[0]-b[0], a[1]-b[1])
+def stitch(ways):
+    """Außenringe aus Way-Geometrien zusammensetzen."""
+    segs = [list(w) for w in ways if len(w) > 1]; rings = []
+    while segs:
+        r = segs.pop(0)
+        changed = True
+        while changed and r[0] != r[-1]:
+            changed = False
+            for s in segs:
+                if s[0] == r[-1]: r += s[1:]
+                elif s[-1] == r[-1]: r += s[::-1][1:]
+                elif s[-1] == r[0]: r = s[:-1] + r
+                elif s[0] == r[0]: r = s[::-1][:-1] + r
+                else: continue
+                segs.remove(s); changed = True; break
+        rings.append(r)
+    return rings
+def inside(p, rings):
+    c = False
+    for r in rings:
+        for i in range(len(r) - 1):
+            (x1, y1), (x2, y2) = r[i], r[i+1]
+            if (y1 > p[1]) != (y2 > p[1]) and p[0] < (x2-x1)*(p[1]-y1)/(y2-y1) + x1: c = not c
+    return c
+def dist_to_rings(p, rings):
+    best = 1e9
+    for r in rings:
+        for i in range(len(r) - 1):
+            a, b = r[i], r[i+1]; dx, dy = b[0]-a[0], b[1]-a[1]
+            t = max(0, min(1, ((p[0]-a[0])*dx + (p[1]-a[1])*dy) / ((dx*dx + dy*dy) or 1)))
+            best = min(best, math.hypot(p[0]-a[0]-t*dx, p[1]-a[1]-t*dy))
+    return best
+
+def wms(bbox, w, h, path):
+    if os.path.exists(path): return
+    q = urllib.parse.urlencode({"SERVICE":"WMS","VERSION":"1.3.0","REQUEST":"GetMap","LAYERS":"sn_dop_020","STYLES":"",
+        "CRS":"CRS:84","BBOX":",".join(f"{v:.6f}" for v in bbox),"WIDTH":w,"HEIGHT":h,"FORMAT":"image/jpeg"})
+    for a in range(4):
+        try:
+            d = urllib.request.urlopen("https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest?" + q, timeout=120).read()
+            if d[:2] != b"\xff\xd8": raise RuntimeError(d[:200])
+            from PIL import Image; import io
+            Image.open(io.BytesIO(d)).convert("RGB").save(path, "JPEG", quality=70, optimize=True, progressive=True); return
+        except Exception as e: print("  wms retry", e); time.sleep(5)
+    raise SystemExit("WMS fehlgeschlagen")
+
+res = {}
+for f in sorted(glob.glob(f"{RAW}/kh/*.json")):
+    hid = os.path.basename(f)[:-5]
+    if hid in SKIP: continue
+    els = json.load(open(f))["elements"]
+    h = els[0]; t = h.get("tags", {})
+    # Gelände-Geometrie (lat/lon)
+    if h["type"] == "way": ways = [[(g["lat"], g["lon"]) for g in h["geometry"]]]
+    elif h["type"] == "relation": ways = [[(g["lat"], g["lon"]) for g in m["geometry"]] for m in h["members"] if m.get("role") == "outer" and "geometry" in m]
+    else: ways = []
+    if ways:
+        lats = [p[0] for w in ways for p in w]; lons = [p[1] for w in ways for p in w]
+        lat0, lon0 = (min(lats)+max(lats))/2, (min(lons)+max(lons))/2
+    else: lat0, lon0 = h["lat"], h["lon"]
+    P = proj(lat0, lon0)
+    rings = [[P(*p) for p in r] for r in stitch(ways)] if ways else [[(-60,-60),(60,-60),(60,60),(-60,60),(-60,-60)]]
+    # Bildausschnitt: Gelände + 70 m Rand, mind. 320 m, Seitenverhältnis begrenzt
+    xs = [p[0] for r in rings for p in r]; ys = [p[1] for r in rings for p in r]
+    W = max(320, max(xs)-min(xs)+140); H = max(320, max(ys)-min(ys)+140)
+    W, H = max(W, H*0.7), max(H, W*0.7)
+    cx, cy = (max(xs)+min(xs))/2, (max(ys)+min(ys))/2
+    x0, x1, y0, y1 = cx-W/2, cx+W/2, cy-H/2, cy+H/2
+    k = math.cos(math.radians(lat0)) * 111320
+    bbox = (lon0 + x0/k, lat0 + y0/110540, lon0 + x1/k, lat0 + y1/110540)
+    px = 1100 / max(W, H); iw, ih = round(W*px), round(H*px)
+    wms(bbox, iw, ih, f"{OUT}/kh/{hid}.jpg")
+    N = lambda p: [round((p[0]-x0)/W, 4), round((y1-p[1])/H, 4)]  # normiert 0..1, Norden oben
+    inview = lambda p: x0 <= p[0] <= x1 and y0 <= p[1] <= y1
+
+    # Wegenetz
+    graph, ncoord, nstreet = {}, {}, {}
+    streets = []
+    for e in els[1:]:
+        tg = e.get("tags", {})
+        if e["type"] != "way" or "highway" not in tg or "geometry" not in e: continue
+        hw = tg["highway"]
+        pts = [P(g["lat"], g["lon"]) for g in e["geometry"]]
+        if hw in PUBLIC and tg.get("name"): streets.append((tg["name"], pts))
+        if hw in NODRIVE or tg.get("access") == "no" or tg.get("motor_vehicle") == "no": continue
+        keys = [(round(g["lat"], 7), round(g["lon"], 7)) for g in e["geometry"]]  # gemeinsame Knoten = gleiche Koordinate
+        for i, n in enumerate(keys):
+            ncoord[n] = pts[i]
+            if hw in PUBLIC and tg.get("name"): nstreet[n] = tg["name"]
+            if i:
+                a, b = keys[i-1], n; d = seglen(pts[i-1], pts[i])
+                graph.setdefault(a, []).append((b, d)); graph.setdefault(b, []).append((a, d))
+    # Notaufnahme-Eingänge aus OSM
+    zna = []
+    for e in els[1:]:
+        tg = e.get("tags", {})
+        if tg.get("emergency") == "emergency_ward_entrance" and "lat" in e:
+            p = P(e["lat"], e["lon"])
+            if inside(p, rings) or dist_to_rings(p, rings) < 60: zna.append((tg.get("name") or "Notaufnahme", p, e["lat"], e["lon"]))
+    # Weg von der Notaufnahme zur nächsten öffentlichen Straße (Dijkstra)
+    routes = []
+    for name, p, la, lo in zna:
+        if not graph: break
+        start = min(graph, key=lambda n: seglen(ncoord[n], p))
+        dist, prev, pq, goal = {start: 0}, {}, [(0, start)], None
+        while pq:
+            d, n = heapq.heappop(pq)
+            if d > dist.get(n, 1e18): continue
+            if n in nstreet: goal = n; break
+            for m, w in graph.get(n, []):
+                if d + w < dist.get(m, 1e18): dist[m] = d + w; prev[m] = n; heapq.heappush(pq, (d + w, m))
+        if goal is None: continue
+        path = [goal]
+        while path[-1] != start: path.append(prev[path[-1]])
+        pts = [ncoord[n] for n in path] + [p]
+        gate = ncoord[goal]
+        side = bearing(gate[0]-cx, gate[1]-cy)
+        routes.append({"zna": name, "street": nstreet[goal], "side": side, "m": round(dist[goal] + seglen(ncoord[start], p)),
+                       "pts": [N(q) for q in pts], "lat": round(la, 6), "lon": round(lo, 6), "entry": N(gate)})
+    routes.sort(key=lambda r: (0 if "liegend" in r["zna"].lower() else 1 if any(w in r["zna"].lower() for w in ("notauf","notfall")) else 2, r["m"]))
+    # Angrenzende Straßen nach Himmelsrichtung
+    adj = {}
+    for name, pts in streets:
+        dmin, best = 1e9, None
+        for q in pts:
+            d = dist_to_rings(q, rings)
+            if d < dmin: dmin, best = d, q
+        if dmin <= 90:
+            s = ["Nord","Ost","Süd","West"][round((math.degrees(math.atan2(best[0]-cx, best[1]-cy)) + 360) % 360 / 90) % 4]
+            if name not in adj.get(s, []): adj.setdefault(s, []).append(name)
+    # Zufahrten aufs Gelände: Fahrwege, die die Geländegrenze kreuzen
+    gates = []
+    for e in els[1:]:
+        tg = e.get("tags", {})
+        if e["type"] != "way" or tg.get("highway") in NODRIVE or "highway" not in tg or tg.get("highway") in PUBLIC or "geometry" not in e: continue
+        pts = [P(g["lat"], g["lon"]) for g in e["geometry"]]
+        for a, b in zip(pts, pts[1:]):
+            if inside(a, rings) != inside(b, rings):
+                g = b if inside(a, rings) else a
+                if all(seglen(g, q) > 30 for q in gates): gates.append(g)
+    gates_out = []
+    for g in gates:
+        near = min(streets, key=lambda s: min(seglen(g, q) for q in s[1]), default=None)
+        nm = near[0] if near and min(seglen(g, q) for q in near[1]) < 80 else ""
+        if inview(g): gates_out.append({"p": N(g), "street": nm, "side": bearing(g[0]-cx, g[1]-cy)})
+    # Straßenbeschriftung: längstes sichtbares Teilstück
+    labels = []
+    for name, pts in streets:
+        vis = [q for q in pts if inview(q)]
+        if len(vis) < 2 or any(l["n"] == name for l in labels): continue
+        a, b = max(zip(vis, vis[1:]), key=lambda s: seglen(*s))
+        if seglen(a, b) < 25: continue
+        ang = math.degrees(math.atan2(-(b[1]-a[1]), b[0]-a[0]))
+        if ang > 90: ang -= 180
+        if ang < -90: ang += 180
+        labels.append({"n": name, "p": N(((a[0]+b[0])/2, (a[1]+b[1])/2)), "a": round(ang)})
+    heli = [N(P(e.get("lat") or e["center"]["lat"], e.get("lon") or e["center"]["lon"])) for e in els[1:]
+            if e.get("tags", {}).get("aeroway") == "helipad" and ("lat" in e or "center" in e)]
+    heli = [q for q in heli if 0 <= q[0] <= 1 and 0 <= q[1] <= 1]
+    lim = []
+    for la, lo, hh, ww, nm, ref, kind in LIMITS:
+        q = P(la, lo)
+        if inview(q) and ((0 < hh < 3.4) or (0 < ww < 3.0)): lim.append({"p": N(q), "h": hh, "w": ww, "n": nm})
+    # Text
+    lines = []
+    if routes:
+        for r in routes:
+            lines.append(f"{r["zna"]}: Einfahrt über {r["street"]} ({r["side"]}seite des Geländes), danach ca. {r['m']} m über das Gelände.")
+    else:
+        lines.append("Notaufnahme-Zufahrt in den Kartendaten nicht verzeichnet – bitte beim ersten Besuch auf dem Luftbild markieren.")
+    if gates_out:
+        lines.append("Zufahrten zum Gelände: " + "; ".join(sorted({f"{g['side']}" + (f" von {g['street']}" if g['street'] else "") for g in gates_out})) + ".")
+    res[hid] = {"name": t.get("name", "Krankenhaus"), "img": f"data/kh/{hid}.jpg", "iw": iw, "ih": ih,
+                "bbox": [round(v, 6) for v in bbox], "outline": [[N(q) for q in r] for r in rings],
+                "routes": routes, "gates": gates_out, "labels": labels, "heli": heli, "limits": lim,
+                "adj": {d: adj[d] for d in ["Nord","Ost","Süd","West"] if d in adj}, "text": lines, "src": "osm" if routes else "none",
+                "m_per_img": round(W)}
+    print(hid, res[hid]["name"], "| ZNA:", [(r["street"], r["side"], r["m"]) for r in routes], "| Tore:", len(gates_out), "| Engst.:", len(lim))
+json.dump(res, open(f"{OUT}/kliniken.json", "w"), ensure_ascii=False, separators=(",", ":"))
+
+===== ENDE: tools/kliniken.py =====
+
+
+##########################################################################
+ANHANG B – tests/ (Playwright). Vorher im Repo: python3 -m http.server 8765
+##########################################################################
+
+===== DATEI: tests/t.js =====
+const { chromium, devices } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({...devices['iPhone 13'], geolocation:{latitude:51.0504, longitude:13.7373, accuracy:15}, permissions:['geolocation'], locale:'de-DE'});
+  const pg = await ctx.newPage();
+  const errs=[]; pg.on('pageerror', e=>errs.push(e.message)); pg.on('console', m=>{ if(m.type()==='error') errs.push(m.text()); });
+  let calls=0, bodies=[];
+  await pg.route('https://api.anthropic.com/**', async r => {
+    calls++; const body = JSON.parse(r.request().postData()); bodies.push({h:r.request().headers(), body});
+    if (calls===1) return r.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body: JSON.stringify({model:body.model, stop_reason:'pause_turn', container:{id:'cont_1'}, content:[{type:'server_tool_use', id:'s1', name:'web_search', input:{query:'x'}}], usage:{input_tokens:5000, output_tokens:300, server_tool_use:{web_search_requests:1}}})});
+    return r.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body: JSON.stringify({model:body.model, stop_reason:'end_turn', content:[{type:'text', text:'{"ergebnis":"hinweise","meldungen":[{"ort":"Dresden","strasse":"Königsbrücker Straße","art":"Baustelle","zeitraum":"bis 20.12.","auf_strecke":true,"quelle":"https://www.dresden.de/x"}]}'}], usage:{input_tokens:12000, output_tokens:800, server_tool_use:{web_search_requests:2}}})});
+  });
+  await pg.goto('http://localhost:8765/');
+  await pg.waitForTimeout(1500);
+  // erster Start: PIN festlegen
+  await pg.fill('#pinIn','123456'); await pg.fill('#pinIn2','123456'); await pg.click('#pinOk'); await pg.waitForTimeout(800);
+  await pg.screenshot({path:'s1.png'});
+  console.log('items', await pg.$$eval('.item', x=>x.length), await pg.$$eval('.item .nm', x=>x.slice(0,5).map(e=>e.textContent)));
+  // API-Key setzen
+  await pg.click('#btnSettings'); await pg.fill('#sKey','sk-ant-test'); await pg.dispatchEvent('#sKey','change'); await pg.waitForTimeout(300);
+  await pg.click('#setSheet .close');
+  // eigenen Punkt anlegen
+  await pg.click('#btnAdd'); await pg.fill('#eName','Test Hintereingang'); await pg.fill('#eCoord','https://www.google.com/maps/place/x/@51.0612,13.7401,17z'); await pg.fill('#eNote','Tor-Code 1234'); await pg.click('#eSave'); await pg.waitForTimeout(300);
+  // Klinik öffnen und prüfen
+  await pg.fill('#search','Krankenhaus Friedrichstadt'); await pg.waitForTimeout(300);
+  console.log('search', await pg.$$eval('.item .nm', x=>x.slice(0,3).map(e=>e.textContent)));
+  await pg.click('.item'); await pg.waitForTimeout(300);
+  await pg.click('#dCheck'); await pg.waitForTimeout(6000);
+  await pg.screenshot({path:'s2.png'});
+  console.log('result', (await pg.textContent('#dResult')).slice(0,400));
+  console.log('calls', calls, 'container2', bodies[1]?.body.container, 'msgs2', bodies[1]?.body.messages.length);
+  console.log('userMsg:', bodies[0]?.body.messages[0].content);
+  console.log('hdr', bodies[0]?.h['anthropic-beta'], bodies[0]?.h['anthropic-version'], 'domains', bodies[0]?.body.tools[0].allowed_domains.length, 'effort', bodies[0]?.body.output_config.effort);
+  // eigener Punkt check -> vergröbert?
+  await pg.click('#sheet .close'); await pg.fill('#search','Test Hinter'); await pg.waitForTimeout(300); await pg.click('.item'); await pg.click('#dCheck'); await pg.waitForTimeout(3000);
+  console.log('ownMsg:', bodies[bodies.length-1]?.body.messages[0].content);
+  // Verschlüsselung prüfen
+  const ls = await pg.evaluate(()=>Object.keys(localStorage).map(k=>k+':'+localStorage.getItem(k).slice(0,80)));
+  console.log(ls.join('\n'));
+  console.log('plaintext leak?', await pg.evaluate(()=>JSON.stringify(localStorage).includes('Tor-Code')||JSON.stringify(localStorage).includes('sk-ant-test')));
+  // Reload -> gesperrt, entsperren
+  await pg.reload(); await pg.waitForTimeout(1500);
+  console.log('pin visible', await pg.isVisible('#pinSheet'));
+  await pg.fill('#pinIn','000000'); await pg.click('#pinOk'); await pg.waitForTimeout(800); console.log('err', await pg.textContent('#pinErr'));
+  await pg.fill('#pinIn','123456'); await pg.click('#pinOk'); await pg.waitForTimeout(800);
+  await pg.fill('#search',''); await pg.waitForTimeout(300);
+  await pg.screenshot({path:'s3.png'});
+  console.log('own after unlock', await pg.$$eval('.item .nm', x=>x.filter(e=>e.textContent.includes('Test')).length));
+  console.log('errors', errs);
+  await b.close();
+})();
+
+===== ENDE: tests/t.js =====
+
+===== DATEI: tests/t2.js =====
+const { chromium, devices } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({...devices['iPhone 13'], geolocation:{latitude:50.9626, longitude:13.9397, accuracy:15}, permissions:['geolocation']});
+  const pg = await ctx.newPage(); await pg.goto('http://localhost:8765/'); await pg.waitForTimeout(1500);
+  const r = await pg.evaluate(async () => {
+    const a={lat:50.96,lon:13.94}, bz={lat:51.18,lon:14.42};
+    const c = corridor(a,bz); localStorage.removeItem("rd.abCache"); const ab = await autobahnWorks({lat:51.03,lon:13.70},{lat:51.18,lon:14.42});
+    const all=JSON.parse(localStorage.getItem("rd.abCache")).items; return {n: all.length, sn: all.map(w=>w.road+" "+w.title).slice(0,12), ab: ab.map(w=>w.road+' '+w.title+' '+w.sub)};
+  });
+  console.log(JSON.stringify(r,null,1)); await b.close();
+})();
+
+===== ENDE: tests/t2.js =====
+
+===== DATEI: tests/t3.js =====
+const { chromium, devices } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({...devices['iPhone 13'], geolocation:{latitude:51.0504, longitude:13.7373, accuracy:15}, permissions:['geolocation']});
+  const pg = await ctx.newPage(); const errs=[]; pg.on('pageerror', e=>errs.push(e.message)); pg.on('console', m=>{ if(m.type()==='error') errs.push(m.text()); });
+  let body=null;
+  await pg.route('https://api.anthropic.com/**', r => { body = JSON.parse(r.request().postData()); r.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body: JSON.stringify({model:body.model, stop_reason:'end_turn', content:[{type:'text', text:'{"ergebnis":"frei","meldungen":[]}'}], usage:{input_tokens:9000, output_tokens:500, server_tool_use:{web_search_requests:2}}})}); });
+  await pg.goto('http://localhost:8765/'); await pg.waitForTimeout(1500);
+  await pg.click('#pinSkip'); await pg.click('#btnSettings'); await pg.fill('#sKey','sk-ant-test'); await pg.dispatchEvent('#sKey','change'); await pg.click('#setSheet .close');
+  for (const [q, shot] of [['Neustadt Klinikum','k1.png'],['Friedrichstadt Klinikum','k2.png'],['Klinikum Pirna','k3.png'],['Sebnitz','k4.png']]) {
+    await pg.fill('#search', q); await pg.waitForTimeout(300);
+    const first = await pg.$$eval('.item', x=>x.map(e=>e.querySelector('.nm').textContent+' | '+e.querySelector('.sub').textContent).slice(0,2)); console.log(q, first);
+    await pg.click('.item:has-text("🗺 Plan")'); await pg.waitForTimeout(800);
+    await pg.$eval('#dPlan', e=>e.scrollIntoView()); await pg.waitForTimeout(300);
+    console.log(' nav:', await pg.textContent('#dNav'), '|', (await pg.textContent('#dPlan')).slice(0,330).replace(/\s+/g,' '));
+    await pg.screenshot({path:shot}); await pg.click('#sheet .close');
+  }
+  // Markieren in Sebnitz (keine OSM-ZNA)
+  await pg.fill('#search','Sebnitz'); await pg.click('.item:has-text("🗺 Plan")'); await pg.waitForTimeout(500); await pg.click('#planOpen'); await pg.waitForTimeout(400);
+  await pg.click('#planMark'); const bb = await pg.$eval('#planFullBody svg', e=>{const r=e.getBoundingClientRect(); return {x:r.x+r.width*0.5, y:r.y+r.height*0.5};});
+  await pg.mouse.click(bb.x, bb.y); await pg.waitForTimeout(400); await pg.screenshot({path:'k5.png'});
+  await pg.click('#planFull .close'); console.log('after mark nav:', await pg.textContent('#dNav'));
+  // Check mit Fahrzeugmaßen (Engstellen)
+  await pg.click('#dCheck'); await pg.waitForTimeout(3000);
+  console.log('veh in msg:', body.messages[0].content.split('\n').filter(l=>l.startsWith('Fahrzeug')));
+  console.log('result:', (await pg.textContent('#dResult')).slice(0,300));
+  await pg.click('#sheet .close'); await pg.fill('#search',''); await pg.click('text=⚠️ Engstelle'); await pg.waitForTimeout(400);
+  console.log('eng items:', await pg.$$eval('.item .nm', x=>x.filter(e=>/Höhe|Breite/.test(e.textContent)).slice(0,4).map(e=>e.textContent)));
+  console.log('errors', errs); await b.close();
+})();
+
+===== ENDE: tests/t3.js =====
