@@ -1,30 +1,61 @@
 const { chromium, devices } = require('playwright');
+const assert = require('node:assert/strict');
+
 (async () => {
-  const b = await chromium.launch();
-  const ctx = await b.newContext({...devices['iPhone 13'], geolocation:{latitude:51.0504, longitude:13.7373, accuracy:15}, permissions:['geolocation']});
-  const pg = await ctx.newPage(); const errs=[]; pg.on('pageerror', e=>errs.push(e.message)); pg.on('console', m=>{ if(m.type()==='error') errs.push(m.text()); });
-  let body=null;
-  await pg.route('https://api.anthropic.com/**', r => { body = JSON.parse(r.request().postData()); r.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body: JSON.stringify({model:body.model, stop_reason:'end_turn', content:[{type:'text', text:'{"ergebnis":"frei","meldungen":[]}'}], usage:{input_tokens:9000, output_tokens:500, server_tool_use:{web_search_requests:2}}})}); });
-  await pg.goto('http://localhost:8765/'); await pg.waitForTimeout(1500);
-  await pg.click('#pinSkip'); await pg.click('#btnSettings'); await pg.fill('#sKey','sk-ant-test'); await pg.dispatchEvent('#sKey','change'); await pg.click('#setSheet .close');
-  for (const [q, shot] of [['Neustadt Klinikum','k1.png'],['Friedrichstadt Klinikum','k2.png'],['Klinikum Pirna','k3.png'],['Sebnitz','k4.png']]) {
-    await pg.fill('#search', q); await pg.waitForTimeout(300);
-    const first = await pg.$$eval('.item', x=>x.map(e=>e.querySelector('.nm').textContent+' | '+e.querySelector('.sub').textContent).slice(0,2)); console.log(q, first);
-    await pg.click('.item:has-text("🗺 Plan")'); await pg.waitForTimeout(800);
-    await pg.$eval('#dPlan', e=>e.scrollIntoView()); await pg.waitForTimeout(300);
-    console.log(' nav:', await pg.textContent('#dNav'), '|', (await pg.textContent('#dPlan')).slice(0,330).replace(/\s+/g,' '));
-    await pg.screenshot({path:shot}); await pg.click('#sheet .close');
-  }
-  // Markieren in Sebnitz (keine OSM-ZNA)
-  await pg.fill('#search','Sebnitz'); await pg.click('.item:has-text("🗺 Plan")'); await pg.waitForTimeout(500); await pg.click('#planOpen'); await pg.waitForTimeout(400);
-  await pg.click('#planMark'); const bb = await pg.$eval('#planFullBody svg', e=>{const r=e.getBoundingClientRect(); return {x:r.x+r.width*0.5, y:r.y+r.height*0.5};});
-  await pg.mouse.click(bb.x, bb.y); await pg.waitForTimeout(400); await pg.screenshot({path:'k5.png'});
-  await pg.click('#planFull .close'); console.log('after mark nav:', await pg.textContent('#dNav'));
-  // Check mit Fahrzeugmaßen (Engstellen)
-  await pg.click('#dCheck'); await pg.waitForTimeout(3000);
-  console.log('veh in msg:', body.messages[0].content.split('\n').filter(l=>l.startsWith('Fahrzeug')));
-  console.log('result:', (await pg.textContent('#dResult')).slice(0,300));
-  await pg.click('#sheet .close'); await pg.fill('#search',''); await pg.click('text=⚠️ Engstelle'); await pg.waitForTimeout(400);
-  console.log('eng items:', await pg.$$eval('.item .nm', x=>x.filter(e=>/Höhe|Breite/.test(e.textContent)).slice(0,4).map(e=>e.textContent)));
-  console.log('errors', errs); await b.close();
-})();
+  const b = await chromium.launch({channel:process.env.RD_BROWSER || undefined});
+  try {
+    const pg = await b.newPage({...devices['iPhone 13'],viewport:{width:390,height:844},colorScheme:'dark',
+      geolocation:{latitude:51.0504,longitude:13.7373,accuracy:15},permissions:['geolocation'],locale:'de-DE'});
+    const errors = [];
+    pg.on('pageerror', e=>errors.push(e.message));
+    pg.on('console', m=>{ if (m.type()==='error') errors.push(m.text()); });
+    let body;
+    await pg.route('https://verkehr.autobahn.de/**', r=>r.fulfill({json:{roadworks:[],closure:[]}}));
+    await pg.route('https://api.anthropic.com/**', r=>{
+      body = r.request().postDataJSON();
+      return r.fulfill({json:{model:body.model,stop_reason:'end_turn',content:[
+        {type:'web_search_tool_result',tool_use_id:'s1',content:[]},
+        {type:'text',text:'{"ergebnis":"frei","meldungen":[]}'}
+      ],usage:{input_tokens:9000,output_tokens:500,server_tool_use:{web_search_requests:1}}}});
+    });
+    await pg.goto('http://localhost:8765/v2/');
+    await pg.fill('#pinIn','123456'); await pg.fill('#pinIn2','123456'); await pg.click('#pinOk');
+    await pg.waitForSelector('#pinSheet',{state:'hidden'});
+    await pg.waitForSelector('.item .dist');
+    await pg.screenshot({path:'liste-dunkel.png'});
+    await pg.click('#btnSettings'); await pg.fill('#sKey','sk-ant-test'); await pg.click('#setSheet .close');
+    for (const [q, shot, street] of [
+      ['Dresden-Neustadt Klinikum','k1.png','Kopernikusstraße'],
+      ['Dresden-Friedrichstadt Klinikum','k2.png','Hohenthalplatz'],
+      ['Klinikum Pirna','k3.png','Struppener Straße'],
+      ['Asklepios Klinik Sebnitz','k4.png','nicht verzeichnet']
+    ]) {
+      await pg.fill('#search',q);
+      await pg.locator('.item:has-text("Plan")').click();
+      await pg.waitForSelector('#planOpen svg');
+      assert.ok((await pg.textContent('#dPlan')).includes(street),q);
+      assert.equal((await pg.textContent('#dNav')).includes('Notaufnahme'),!q.includes('Sebnitz'));
+      assert.ok(await pg.$eval('#sheet .sheet-inner',e=>e.scrollWidth<=e.clientWidth));
+      await pg.locator('#planOpen').scrollIntoViewIfNeeded();
+      await pg.screenshot({path:shot});
+      if (!q.includes('Sebnitz')) await pg.click('#sheet .close');
+    }
+    // Nur im isolierten Testprofil, keine Aussage zur tatsächlichen Zufahrt.
+    await pg.click('#planOpen'); await pg.click('#planMark');
+    await pg.locator('#planFullBody svg').tap();
+    await pg.waitForSelector('#planUnmark',{state:'visible'});
+    await pg.screenshot({path:'k5.png'}); await pg.click('#planFull .close');
+    assert.match(await pg.textContent('#dNav'),/Notaufnahme/);
+    await pg.click('#dCheck');
+    await pg.waitForFunction(()=>!Object.keys(S.checks).length && document.querySelector('#dResult .result'));
+    assert.match(body.messages[0].content,/Fahrzeug:.*3\.05.*2\.70/);
+    assert.equal(await pg.locator('#dResult .frei').count(),0,'Leere Websuche darf nicht grün sein');
+    await pg.click('#sheet .close'); await pg.fill('#search','');
+    await pg.locator('.chip:has-text("Engstelle")').click();
+    await pg.fill('#search','Engstelle');
+    await pg.waitForSelector('.item .nm');
+    assert.match(await pg.locator('.item .nm').first().textContent(),/Höhe|Breite/);
+    assert.deepEqual(errors,[]);
+    console.log('OK · Dunkelmodus, Klinikpläne, Markierung, Fahrzeug, Engstellen und leere Websuche');
+  } finally { await b.close(); }
+})().catch(e=>{ console.error(e); process.exitCode=1; });
