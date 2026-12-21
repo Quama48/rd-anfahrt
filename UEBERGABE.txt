@@ -1,3 +1,112 @@
+RD ANFAHRT SACHSEN · Übergabe vom 21.12.2026
+==================================================
+Hauptadresse bleibt https://quama48.github.io/rd-anfahrt/ mit 1.1.0.
+Version 2.0.0 hat die eigene Adresse https://quama48.github.io/rd-anfahrt/v2/
+Sicherung v1.1.0 auf 161476e4588dc1fd979bfb8876f9ded23707a755.
+Keine Umstellung der Hauptadresse ohne ausdrücklichen Auftrag.
+GitHub-Stand 5d2b295 für die App, 8c28ab5 für die Tests. Die Ergänzungen
+von Claude in ASTRA_PROMPT.txt (35365eb) sind erhalten. Der Nutzer macht
+den ersten kostenpflichtigen Check selbst. Detailentscheidungen selbst
+treffen und im Abschluss kurz nennen.
+
+Für die Weiterarbeit
+---------------------
+Nur v2/ ändern. APP_VERSION in v2/app.js und CACHE in v2/sw.js gemeinsam
+erhöhen. Offline-Dateien in FILES ergänzen. Kein Build, keine externen
+Schriften oder Bibliotheken, kein Tracking. Deutsch und kurz. Ponytail.
+Impeccable zuerst telemetry off, dann context, siehe PRODUCT.md.
+Messungen und gespeicherte Daten nie zusammen mit echten Keys oder
+persönlichen Einsatzinformationen veröffentlichen.
+
+Stand 2.0.0
+------------
+* Eigenständige Kopie der App, der Icons und der Daten vom 11.12.2026.
+  Keine Änderungen an Kliniken oder Zufahrten. Die offenen fachlichen
+  Punkte im historischen Teil, insbesondere 9 und 17–19, gelten weiter.
+* Eigener Service Worker mit relativem Scope ./ unter v2/ und Cache rd2.2.0.0.
+  Die Aktualisierung aus v2 lässt andere Caches unberührt. Achtung, die
+  unveränderte v1 kann bei ihrer Installation oder bei „App & Daten neu
+  laden“ weiterhin alle Caches der Domain löschen. Offline-Bereitschaft von
+  v2 danach online prüfen. Keine absolute Isolation bei gleicher Herkunft.
+* v2 schreibt ausschließlich rd2.* in localStorage. rd.favs, rd.enc oder
+  rd.plain werden für die angebotene Übernahme nur gelesen. Für rd.enc
+  zuerst bisherige PIN prüfen. Für ungeschützte Daten v2-PIN festlegen.
+  Bei erster Übernahme verschlüsselter Daten gilt die bisherige PIN,
+  mit neuem Salt und IV. Bei späterer Übernahme gilt die bestehende
+  v2-PIN weiterhin. Übernahme auch aus Einstellungen möglich, sofern
+  der Browser die alten Daten sieht. Getrennte iOS-Speicher ggf. per
+  Export/Import überbrücken. Export enthält Klartext, nie den API-Key.
+* API-Key in v2 neu eintragen. Private Daten nur mit PIN, AES-256-GCM,
+  PBKDF2 wie in v1. Ohne PIN öffentliche Ziele und Favoriten zugänglich.
+  PIN-Entfernung nur bei leerem privaten Speicher. Sperre nach 30 Minuten
+  im Hintergrund. Die alte Version mit evtl. Klartext bleibt unangetastet.
+* Liste mit vollständigen Namen, Luftlinie, 48-px-Tasten und Tages- und
+  Nachtfarben. Detail zeigt Navigationsziel, Distanz und Unsicherheit
+  vor dem Start. Friedrichstadt ausdrücklich unsicher. Keine Anfahrt raten.
+  „Von hier sortieren“ bestimmt auch bei GPS den Start der Prüfung.
+  Wie bisher gehen nur bei bewusster Navigation genaue Zielkoordinaten
+  an die gewählte Karten-App. Keine Übertragung des exakten GPS-Starts.
+
+Baustellen-Check
+-----------------
+Start und Ziel vor Ermittlung von Ortsnamen und Korridor auf 2 Dezimalstellen
+runden. Eigene Ziele ohne Namen, Adresse und Notizen. Amtliche Autobahn-Daten
+ohne Standort. Sicherheitsregel für die Anzeige: amtliche Sperrung hat Vorrang,
+kein grüner Status bei fehlenden Quellen, Teilfehlern oder fehlendem Key.
+Der Korridor folgt der Luftlinie, keine bestätigte Fahrtroute.
+In https://platform.claude.com/settings/capabilities Web Search UND Web Fetch
+aktivieren. Beide Domainlisten der Organisation müssen alle angeforderten
+Domains erlauben. Die lokale Standardliste umfasst 44 Domains. Kein
+automatisches Erweitern bei Fehlern. Key-Test prüft diese Rechte nicht.
+Messages-API mit anthropic-version 2026-10-21, direktem Browserzugriff,
+Sonnet 5.5 low oder Haiku 5.5 medium. Kein Beta-Fallback. Beide Werkzeuge
+nutzen allowed_callers direct und dieselben Domainregeln, web_search_20260318
+höchstens 3 Suchen, web_fetch_20260318 höchstens 2 Abrufe mit ca. 1000
+Texttokens je Seite. Prompt fordert HTML statt PDFs. max_tokens 1250.
+Höchstens eine Fortsetzung bei pause_turn mit Kostenprüfung. Kein automatischer
+kostenpflichtiger Neustart nach einem Abbruch. Gleiche Prüfungen 3 h im Cache.
+„Einstellungen → Letzte Prüfung“ hält bereinigte Anfragen und Antworten nur
+im Arbeitsspeicher bis zur Sperre bzw. zum Neuladen. Kein Versand der
+Diagnose. Vollständiger HTTP-Fehlertext, Werkzeugfehler auch bei HTTP 200,
+Quellen, Such- und Abrufzahlen und geschätzte Kosten aus usage.
+Preise laut https://platform.claude.com/docs/en/about-claude/pricing
+1 US-Cent je berechneter Suche, Abruf nur Tokenkosten. Die App rechnet
+in US-Cent. Keine feste Kostengarantie, da die Eingabetokens von den
+gefundenen Seiten abhängen. Erster echter Check samt Kostenmessung,
+persönliche Organisationsfreigaben und Originalfehlermeldung noch offen.
+Keine echten Schlüssel in Chat, Tests, Screenshots oder Repo übernehmen.
+
+Test und Abnahme
+-----------------
+Im Repo python3 -m http.server 8765, danach mit Node und Playwright
+nacheinander tests/t.js, t2.js, t3.js, t4.js, t5.js ausführen.
+Optional RD_BROWSER=chrome für installiertes Chrome. Screenshots im
+Arbeitsverzeichnis nicht committen. t2 nutzt die echte Verkehrs-API.
+Die Claude-Antworten sind simuliert. Testfall mit einer Suche und einem
+Abruf in zwei Runden ergibt 3,10 US-ct, kein echter Preisnachweis.
+Impeccable detect und Browserprüfung bei 390 × 844 hell/dunkel.
+Alle fünf Tests liefen nacheinander erfolgreich in Chrome mit simuliertem
+iPhone. Auch der Wechsel v1 nach v2, das manuelle Update in v2 und beide
+Offline-Neustarts funktionierten mit synthetischen Testdaten. In einem
+parallelen Lauf wurde der Service Worker nicht rechtzeitig bereit. Die
+Einzelprüfung und der anschließende sequenzielle Lauf waren erfolgreich.
+Der CORS-Preflight für die GitHub-Pages-Origin und die verwendeten Header
+lieferte HTTP 200. Er prüft weder API-Key noch Organisationsfreigaben.
+GitHub Pages hat v2 am 21.12.2026 erfolgreich veröffentlicht. HTTP 200 für
+v2/, app.js, sw.js und die Klinikdaten. Ein frisches Chrome-Testprofil auf
+der Live-Adresse hat Favoriten von v1 kopiert, v2 aktualisiert und beide
+Versionen offline geöffnet. Kein Zugriff auf Nutzerdaten oder echte Keys.
+Am iPhone noch testen: Speicherübernahme, Installation, Offline-Neustart,
+GPS und Bezugspunkt, Maps-Wechsel, Markierung, Sperre und echter Check.
+Für die Kostenmessung einen öffentlichen Start und ein öffentliches Ziel
+wählen, einmal prüfen, dann nur Status, Zeit, Zähler und Kosten melden.
+Keine echte Einsatzstrecke oder vollständige Diagnose weitergeben.
+
+ARCHIV · AB HIER GILT DER STAND 1.1.0 FÜR DIE HAUPTADRESSE
+Die folgenden Anleitungen, offenen Punkte und Quelltextkopien beschreiben
+v1. Für v2 gelten die Hinweise oben und die aktuellen Dateien unter tests/.
+==========================================================================
+
 ==========================================================================
 ÜBERGABE: "RD Anfahrt Sachsen" – Offline-Web-App (PWA) für den Rettungsdienst
 Stand: 21.12.2026 · App-Version 1.1.0 · Daten-Stand 11.12.2026
