@@ -1,6 +1,6 @@
 'use strict';
 /* RD Anfahrt Sachsen – Offline-PWA. Keine Server, keine Analyse. */
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.1.0';
 
 // ---------- Kategorien ----------
 const CATS = {

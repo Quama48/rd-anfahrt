@@ -1532,3 +1532,33 @@ const { chromium, devices } = require('playwright');
 })();
 
 ===== ENDE: tests/t3.js =====
+
+==========================================================================
+NACHTRAG 21.12.2026 – v2.1.0 (Claude, nach Astras 2.0.0)
+==========================================================================
+- Echter Check auf dem iPhone ergab HTTP 400: "domains are not accessible to our
+  user agent: dnn.de, lvz.de, mdr.de, saechsische.de, tag24.de". Diese Seiten
+  sperren Anthropics Abruf. Lösung in v2/app.js: NO_FETCH-Liste – sie bleiben in
+  web_search, fehlen in web_fetch. Meldet die API weitere Seiten, werden sie in
+  localStorage rd2.noFetch (bzw. rd2.noSearch, falls schon nicht im Abruf) gemerkt
+  und die Anfrage sofort erneut gesendet (max. 2 Wiederholungen, 400 kostet nichts).
+- Doppelte: Notaufnahme-Eingänge (Kategorie zna) und doppelte Krankenhaus-Einträge
+  auf Plan-Geländen werden per tools/v2_merge.py in die Klinik zusammengeführt
+  (21 Einträge, Zuordnung in kliniken.json "_alias", Favoriten ziehen automatisch
+  um, findPoint löst Aliase auf). Aufruf: python3 -I tools/v2_merge.py
+  data/points.json v2/data (Quelle = ungefilterte v1-Punkte).
+- Klinik-Detail: weitere Eingänge als eigene Navigationsknöpfe (z. B. Herzzentrum
+  Notaufnahme am Uniklinikum); Suche durchsucht auch die Info (enthält "Eingänge: …").
+- 11 neue Klinik-Pläne im Umkreis 45 km um Dresden (jetzt 25): Asklepios-ASB
+  Radeberg, Elblandklinikum Radebeul (Zufahrt Heinrich-Zille-Straße), Meißen
+  (Many-Jost-Weg, 342 m über Gelände – plausibel, vor Ort bestätigen), Riesa,
+  Fachkrankenhaus Coswig, Epilepsiezentrum Kleinwachau, Klinikum Döbeln,
+  Krankenhaus Bischofswerda, Kreiskrankenhaus Freiberg (Elisabethstraße),
+  St. Johannes Kamenz, VITREA Pulsnitz. Download: tools/fetch6.py RAW ids.json
+  (überspringt fehlgeschlagene, Overpass-Spiegel sehr langsam), danach
+  kliniken.py RAW v2/data und v2_merge.py.
+- Tests: tests/t6.js neu; t.js an geteilte Domainlisten angepasst. Alle 5 v2-Tests
+  grün, Impeccable ohne Befund. Version 2.1.0, Cache rd2.2.1.0.
+- Noch offen: echter Check nach dem Fix nicht bestätigt; Kosten real messen;
+  Zufahrten Meißen/Radebeul/Freiberg vor Ort bestätigen; Kliniken ohne Zufahrt
+  (Riesa, Coswig, Radeberg, Bischofswerda, Döbeln, Kamenz u. a.) markieren lassen.
