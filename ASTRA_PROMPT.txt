@@ -6,6 +6,20 @@ im Repo). Zugriff hast du auf https://github.com/Quama48/rd-anfahrt
 (live unter https://quama48.github.io/rd-anfahrt/). Arbeite sparsam und antworte
 mir kurz auf Deutsch.
 
+DU ENTSCHEIDEST SELBST – ARBEITE DURCH, OHNE NACHZUFRAGEN
+Ich will nicht bei jedem Schritt gefragt werden. Du hast meine Freigabe für alles
+in diesem Auftrag: Code ändern, Dateien anlegen, Design wählen, Tests anpassen,
+committen und pushen, Tag setzen, Ordner /v2/ anlegen. Bei Unklarheiten nimm die
+sinnvollste Lösung, schreib sie in einem Satz in deinen Abschlussbericht und mach
+weiter. Unterbrich nicht für Zwischenstände.
+Frag mich NUR bei diesen 4 Punkten:
+  1. Hauptadresse (alte Version) ersetzen oder löschen.
+  2. Daten löschen oder alte Nutzerdaten verändern.
+  3. Etwas, das mehr als 10 ct pro Check kosten würde.
+  4. Etwas, das gegen die Datenschutz-Regeln unten verstoßen würde.
+Wenn du etwas von mir brauchst (z. B. Screenshot, Test auf dem iPhone), sammle es
+und frag am ENDE in einer Liste – arbeite bis dahin mit allem anderen weiter.
+
 SCHRITT 0 – Lesen
 Lies ASTRA_UEBERGABE.txt vollständig, vor allem Teil 1, Abschnitte 4, 7, 8, 17–19.
 Die Regeln dort gelten immer: Datenschutz (genauer Standort verlässt die App nie,
@@ -42,13 +56,14 @@ SCHRITT 3 – Optische Überarbeitung (mit Impeccable)
 SCHRITT 4 – Baustellen-Check: fehlender Zugriff auf Websites klären
 Problem von mir: Bei der Prüfung zwischen zwei Punkten fehlt immer irgendwie der
 Zugriff auf die Websites. Bitte so vorgehen:
-a) Frag mich zuerst nach dem genauen Text, den die App beim Check anzeigt
-   (Fehlermeldung oder Ergebnis), und lass ihn dir per Screenshot geben.
+a) Warte nicht auf mich: Baue die Lösungen 2, 3, 5 und die Diagnose-Ansicht (c)
+   gleich ein. Die genaue Fehlermeldung von meinem iPhone lieferst du in deiner
+   Abschluss-Liste nach.
 b) Wahrscheinliche Ursachen, der Reihe nach prüfen:
    1. In der Anthropic Console sind Websuche/Webabruf für die Organisation
       abgeschaltet oder auf Domains beschränkt:
-      https://platform.claude.com/settings/capabilities – mir zeigen, was ich dort
-      einschalten muss.
+      https://platform.claude.com/settings/capabilities – in der Abschluss-Liste
+      kurz erklären, was ich dort einschalten muss.
    2. Die App gibt Claude nur "web_search" (nur Suchschnipsel). Claude kann die
       Seiten selbst nicht öffnen. Lösung: zusätzlich das Tool web_fetch_20260318
       (max_uses 2, dieselbe Domain-Liste, Inhalt begrenzen z. B. max_content_tokens)
@@ -62,8 +77,8 @@ b) Wahrscheinliche Ursachen, der Reihe nach prüfen:
 c) In den Einstellungen eine Diagnose-Ansicht "Letzte Prüfung" einbauen
    (Anfrage und Antwort ohne API-Key, Fehlercodes, Anzahl Suchen/Abrufe,
    Kosten). Nur lokal, nichts wird gesendet.
-d) Danach mit mir einen echten Check machen und die Kosten pro Check messen
-   (Ziel unter 10 ct).
+d) Kosten pro Check aus den echten usage-Werten in der Diagnose-Ansicht anzeigen
+   (Ziel unter 10 ct). Den ersten echten Check mache ich danach selbst.
 
 SCHRITT 5 – Testen
 - Die Tests in tests/ auf /v2/ anpassen und laufen lassen
