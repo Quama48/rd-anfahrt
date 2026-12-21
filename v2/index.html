@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101b25">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RD Anfahrt 2">
+<meta name="referrer" content="no-referrer">
+<title>RD Anfahrt Sachsen 2</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="top">
+  <div class="bar">
+    <h1>
+      <svg aria-hidden="true" viewBox="0 0 28 32" width="28" height="32">
+        <path fill="currentColor" d="M14 31C10 26 1.5 20.5 1.5 13a12.5 12.5 0 1 1 25 0C26.5 20.5 18 26 14 31Z"/>
+        <path class="cross" d="M12 6.5h4V11h4.5v4H16v4.5h-4V15H7.5v-4H12Z"/>
+      </svg>
+      RD Anfahrt
+    </h1>
+    <span id="gps" class="gps">GPS …</span>
+    <button id="btnAdd" class="icon" aria-label="Standort hinzufügen">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>
+    </button>
+    <button id="btnSettings" class="icon" aria-label="Einstellungen">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+    </button>
+  </div>
+  <div class="search">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+    <input id="search" type="search" placeholder="Name, Ort oder Rettungspunkt-Nr." aria-label="Ziele suchen" autocomplete="off" enterkeyhint="search">
+  </div>
+  <div id="chips" class="chips" role="group" aria-label="Kategorien"></div>
+  <div id="refBanner" class="banner hidden"></div>
+  <div id="lockBanner" class="banner lock hidden"></div>
+  <div id="checkBanner" class="banner hidden" aria-live="polite"></div>
+</header>
+<main id="list" aria-label="Ziele"></main>
+
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Zieldetails">
+  <div class="sheet-inner">
+    <button class="close" data-close="sheet" aria-label="Schließen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <div id="detail"></div>
+  </div>
+</div>
+
+<div id="editSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="sheet-inner">
+    <button class="close" data-close="editSheet" aria-label="Schließen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <h2 id="editTitle">Eigener Standort</h2>
+    <label>Name<input id="eName" maxlength="80" placeholder="z. B. Pflegeheim, Hintereingang"></label>
+    <label>Kategorie<select id="eCat"></select></label>
+    <label>Koordinaten oder Google-Maps-Link
+      <input id="eCoord" placeholder="51.0504, 13.7373" autocapitalize="off" spellcheck="false"></label>
+    <button id="eHere" class="btn">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+      Aktueller Standort
+    </button>
+    <p class="hint">In Google Maps den Punkt gedrückt halten, die Koordinaten zum Kopieren antippen und hier einfügen. Kurzlinks funktionieren offline nicht.</p>
+    <label>Adresse (optional)<input id="eAddr" maxlength="120"></label>
+    <label>Notiz (z. B. Zufahrt, Tor-Code, Etage)<textarea id="eNote" rows="3" maxlength="600"></textarea></label>
+    <p class="hint">Der Baustellen-Check verwendet für eigene Ziele einen auf etwa 1 km gerundeten Bereich. Namen und Notizen bleiben auf dem Gerät.</p>
+    <div class="row">
+      <button id="eSave" class="btn primary big">Speichern</button>
+      <button id="eDelete" class="btn danger hidden">Löschen</button>
+    </div>
+  </div>
+</div>
+
+<div id="setSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="sheet-inner">
+    <button class="close" data-close="setSheet" aria-label="Schließen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <h2 id="settingsTitle">Einstellungen</h2>
+    <details id="lastCheck"><summary>Letzte Prüfung</summary><div id="diagnosis"></div></details>
+
+    <h3>Datenschutz und PIN</h3>
+    <p id="pinState" class="hint"></p>
+    <div class="row">
+      <button id="sPin" class="btn">PIN festlegen</button>
+      <button id="sPinOff" class="btn danger hidden">PIN entfernen</button>
+      <button id="sLock" class="btn hidden">Jetzt sperren</button>
+    </div>
+    <button id="sLegacy" class="btn hidden">Daten aus Version 1 übernehmen</button>
+
+    <h3>Baustellen-Check</h3>
+    <p class="hint">Für lokale Berichte beide Werkzeuge in der <a href="https://platform.claude.com/settings/capabilities" target="_blank" rel="noopener noreferrer">Anthropic Console</a> freischalten. „Web Search“ sucht nach Quellen, „Web Fetch“ ruft die Seiten ab. Die Organisation muss alle gewählten Domains zulassen.</p>
+    <label>Anthropic API-Key
+      <input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-…" spellcheck="false"></label>
+    <label>Modell
+      <select id="sModel">
+        <option value="claude-sonnet-5-5">Sonnet 5.5</option>
+        <option value="claude-haiku-5-5">Haiku 5.5</option>
+      </select></label>
+    <label class="check"><input id="sAuto" type="checkbox"> Beim Navigationsstart automatisch prüfen</label>
+    <label class="check"><input id="sRestrict" type="checkbox"> Suche auf regionale Medien und Behörden beschränken</label>
+    <label>Zusätzliche Domains, eine pro Zeile
+      <textarea id="sDomains" rows="2" placeholder="gemeinde-xy.de" autocapitalize="off" spellcheck="false"></textarea></label>
+    <p class="hint">Für Prüfungen mit Claude und den Key-Test können Kosten anfallen.</p>
+    <div id="usage" class="usage"></div>
+    <button id="sTest" class="btn">Key testen</button>
+    <span id="sTestOut" class="hint" role="status"></span>
+
+    <h3>Fahrzeug</h3>
+    <div class="row">
+      <label class="grow">Höhe (m)<input id="sVh" inputmode="decimal"></label>
+      <label class="grow">Breite inkl. Spiegel (m)<input id="sVw" inputmode="decimal"></label>
+    </div>
+    <p class="hint">Der Check berücksichtigt die Maße bei bekannten Engstellen. Google Maps kennt die Fahrzeughöhe nicht.</p>
+
+    <h3>Sichern und Teilen</h3>
+    <p class="hint">Die Exportdatei enthält eigene Punkte, Favoriten, Notizen und Markierungen im Klartext. Der API-Key ist vom Export ausgeschlossen.</p>
+    <div class="row">
+      <button id="sExport" class="btn big">Exportieren</button>
+      <label class="btn big filebtn">Importieren<input id="sImport" type="file" accept=".json,application/json"></label>
+    </div>
+
+    <h3>Über die App</h3>
+    <p class="hint" id="dataInfo"></p>
+    <p class="hint">Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Angaben ohne Gewähr. Die App ersetzt weder Leitstelle noch Fahrzeugnavigation. Während der Fahrt nur durch Beifahrer bedienen.</p>
+    <button id="sUpdate" class="btn">App und Daten neu laden</button>
+  </div>
+</div>
+
+<div id="planFull" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Klinik-Plan">
+  <div class="sheet-inner full">
+    <button class="close" data-close="planFull" aria-label="Schließen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <h2>Klinik-Plan</h2>
+    <div id="planFullBody" class="plan-full"></div>
+    <p id="planHint" class="hint"></p>
+    <div class="row"><button id="planMark" class="btn primary">Notaufnahme markieren</button><button id="planUnmark" class="btn danger hidden">Markierung löschen</button></div>
+  </div>
+</div>
+
+<div id="pinSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="pinTitle" aria-describedby="pinText">
+  <div class="sheet-inner small">
+    <button class="close" data-close="pinSheet" aria-label="Schließen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <h2 id="pinTitle">PIN</h2>
+    <p id="pinText" class="hint"></p>
+    <button id="takeOld" class="btn hidden">Daten aus Version 1 übernehmen</button>
+    <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN mit 6–12 Ziffern" aria-label="PIN, 6 bis 12 Ziffern" aria-describedby="pinErr">
+    <input id="pinIn2" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN wiederholen" aria-label="PIN wiederholen" aria-describedby="pinErr" class="hidden">
+    <p id="pinErr" class="err" role="alert"></p>
+    <div class="row"><button id="pinOk" class="btn primary big">Bestätigen</button><button id="pinSkip" class="btn hidden">Später</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
