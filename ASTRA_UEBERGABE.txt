@@ -1595,3 +1595,8 @@ https://claude.ai/new?q=<Frage> (öffnet auf iOS laut apple-app-site-association
 Claude-App) und kopiert die Frage, weil das Vorausfüllen nur für Desktop dokumentiert
 ist. Läuft über das Claude-Abo, kein API-Key. Streckentext für beide Wege aus
 routeInfo(): Start und eigene Ziele nur auf ~1 km. Auf echtem iPhone ungeprüft.
+
+NACHTRAG 22.12.2026 – v2.3.1: "In Claude fragen" nutzt claude://claude.ai/new?q=…
+statt des Weblinks. Der Weblink öffnete aus der Home-Bildschirm-App einen Browser
+ohne Anmeldung (Rückmeldung des Nutzers). claude:// ist für iOS dokumentiert, der
+Pfad claude.ai/new aber nur für Desktop. Plan B: Kurzbefehl mit "Ask Claude".

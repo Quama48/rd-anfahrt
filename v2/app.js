@@ -1,6 +1,6 @@
 'use strict';
 /* RD Anfahrt Sachsen – Offline-PWA. Keine Server, keine Analyse. */
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.3.1';
 
 // ---------- Kategorien ----------
 const CATS = {
@@ -299,7 +299,7 @@ function openDetail(id){
       <button class="btn big" id="dApple">Apple Karten</button>
       ${zt?'<button class="btn big" id="dNavMain">Zum Klinikgelände</button>':''}
       <button class="btn big" id="dCheck">Baustellen prüfen</button>
-      <a class="btn big" id="dAsk" href="https://claude.ai/new" target="_blank" rel="noopener">In Claude fragen</a>
+      <button class="btn big" id="dAsk">In Claude fragen</button>
     </div>
     <div id="dResult" aria-live="polite"></div>
     ${note?`<div class="note">${esc(note)}</div>`:''}
@@ -324,13 +324,15 @@ function openDetail(id){
     if (settings.auto) runCheck(p, {silent:true}); openExternal(M.gapp, M.g); });
   $('#dApple').onclick = () => { if (settings.auto) runCheck(p, {silent:true}); location.href = L.a; };
   $('#dCheck').onclick = () => runCheck(p, {force:false});
-  // Echter Link: nur so öffnet iOS die Claude-App. Frage auch kopieren, falls die App das Feld leer lässt.
-  $('#dAsk').onclick = e => {
+  $('#dAsk').onclick = async () => {
     const start = origin();
-    if (!start){ e.preventDefault(); toast('GPS abwarten oder mit „Von hier sortieren“ einen Start wählen.'); return; }
+    if (!start) return toast('GPS abwarten oder mit „Von hier sortieren“ einen Start wählen.');
     const q = chatQuestion(p, start);
-    e.currentTarget.href = 'https://claude.ai/new?q='+encodeURIComponent(q);
-    navigator.clipboard?.writeText(q).then(()=>toast('Frage kopiert. Ist das Feld in Claude leer, dort einfügen.', 8000), ()=>{});
+    // Erst kopieren, dann wechseln: das Vorausfüllen ist nur für den Desktop zugesagt
+    let copied = false;
+    await Promise.race([navigator.clipboard?.writeText(q).then(()=>{ copied = true; }, ()=>{}), new Promise(r=>setTimeout(r,400))]);
+    toast(copied?'Frage kopiert. Ist das Feld in Claude leer, dort einfügen.':'Claude wird geöffnet.', 8000);
+    openApp('claude://claude.ai/new?q='+encodeURIComponent(q));
   };
   $('#dFav').onclick = () => { toggleFav(id); openDetail(id); };
   $('#dRef').onclick = () => { S.ref = {lat:p[3], lon:p[4], name:p[2]}; S.q=''; $('#search').value=''; S.limit=60; closeSheets(); render(); window.scrollTo(0,0); };
@@ -339,6 +341,8 @@ function openDetail(id){
   if ($('#dNote')) $('#dNote').onclick = () => editNote(id);
   showCheckResult(p);
 }
+// App-Schema statt Weblink: ein Weblink landet aus der Home-Bildschirm-App in einem Browser ohne Anmeldung
+function openApp(url){ location.href = url; }
 function openExternal(appUrl, webUrl){
   // Google-Maps-App direkt öffnen; falls nicht installiert → Web-Link (öffnet App über Universal Link oder Browser)
   let left = false; const onHide = () => { left = true; };
