@@ -1,6 +1,6 @@
 'use strict';
 /* RD Anfahrt Sachsen – Offline-PWA. Keine Server, keine Analyse. */
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.2.1';
 
 // ---------- Kategorien ----------
 const CATS = {
@@ -21,8 +21,8 @@ const CATS = {
 
 // ---------- Konstanten Baustellen-Check ----------
 const PRICES = { // $ pro 1 Mio Tokens
-  'claude-sonnet-5-5': {in:2, out:10, cr:0.10, cw:2.5},
-  'claude-haiku-5-5':  {in:0.10, out:0.50, cr:0.01, cw:0.125},
+  'claude-sonnet-5-6': {n:'Sonnet 5.6', in:2, out:10, cr:0.10, cw:2.5},
+  'claude-opus-5-6':   {n:'Opus 5.6', in:4, out:20, cr:0.20, cw:5},
 };
 const SEARCH_PRICE = 0.01; // $ pro Websuche
 const CHECK_TTL = 3*3600*1000;
@@ -67,7 +67,8 @@ const LS = {
   set(k, v){ localStorage.setItem('rd2.'+k, JSON.stringify(v)); },
   del(k){ localStorage.removeItem('rd2.'+k); },
 };
-const settings = Object.assign({model:'claude-sonnet-5-5', auto:true, restrict:true, domains:'', vh:3.05, vw:2.70}, LS.get('settings', {}));
+const settings = Object.assign({model:'claude-sonnet-5-6', auto:true, restrict:true, domains:'', vh:3.05, vw:2.70}, LS.get('settings', {}));
+if (!PRICES[settings.model]) settings.model = 'claude-sonnet-5-6'; // früher gewähltes Modell ablösen
 const saveSettings = () => LS.set('settings', settings);
 
 // ---------- Hilfen ----------
@@ -545,9 +546,8 @@ function costOf(model, usage){
   if (!pr || !Number.isFinite(usage?.input_tokens) || !Number.isFinite(usage.output_tokens)) return null;
   const read=usage.cache_read_input_tokens||0, write=usage.cache_creation_input_tokens||0;
   const long=usage.cache_creation?.ephemeral_1h_input_tokens||0;
-  const tier=model==='claude-haiku-5-5' && usage.input_tokens+read+write>100000 ? 5 : 1;
   const tokens=usage.input_tokens*pr.in+read*pr.cr+(write-long)*pr.cw+long*2*pr.in+usage.output_tokens*pr.out;
-  return tier*tokens/1e6+(usage.server_tool_use?.web_search_requests||0)*SEARCH_PRICE;
+  return tokens/1e6+(usage.server_tool_use?.web_search_requests||0)*SEARCH_PRICE;
 }
 function addUsage(cost){
   const month=new Date().toISOString().slice(0,7);
@@ -612,7 +612,8 @@ async function callClaude(userMsg,diag){
   const setDomains=()=>{ if(domains){ tools[0].allowed_domains=domains.filter(d=>!blocked.search.has(d)); tools[1].allowed_domains=domains.filter(d=>!blocked.fetch.has(d)); } };
   setDomains();
   let domainRetries=0;
-  const body={model,max_tokens:1250,output_config:{effort:model.includes('sonnet')?'low':'medium'},
+  // Nachdenken zählt bei 5.6 zum Limit und ist nicht abschaltbar: zu knapp hieße bezahlter Abbruch
+  const body={model,max_tokens:3000,output_config:{effort:'low'},
     system:SYSTEM_PROMPT,tools,messages:[{role:'user',content:userMsg}]};
   const headers={'content-type':'application/json','anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
   const cost=rec.cost={usd:0,searches:0,fetches:0};
@@ -661,6 +662,7 @@ async function callClaude(userMsg,diag){
         const u=j.usage||{};
         const context=u.input_tokens+(u.cache_read_input_tokens||0)+(u.cache_creation_input_tokens||0)+u.output_tokens;
         const remaining=Math.max(0,3-cost.searches);
+        body.max_tokens=1500; // Fortsetzung kürzer, damit sie unter die Kostengrenze passt
         const reserve=remaining*SEARCH_PRICE+costOf(model,{
           input_tokens:context+remaining*5000+Math.max(0,2-cost.fetches)*1000+1000,output_tokens:body.max_tokens
         });
@@ -871,7 +873,7 @@ function fillSettings(){
 }
 $('#btnSettings').onclick = () => { fillSettings(); $('#setSheet').classList.remove('hidden'); $('#setSheet .sheet-inner').scrollTop=0; };
 $('#sKey').addEventListener('change', async e => { if (!S.cryptoKey) return; S.secure.apiKey = e.target.value.trim(); $('#sPinOff').classList.toggle('hidden',hasPrivateData()); if (!await persistSecure()) return; toast('API-Key gespeichert'); });
-$('#sModel').onchange = e => { settings.model = e.target.value; saveSettings(); };
+$('#sModel').onchange = e => { settings.model = e.target.value; saveSettings(); $('#sTestOut').textContent=''; };
 $('#sAuto').onchange = e => { settings.auto = e.target.checked; saveSettings(); };
 $('#sRestrict').onchange = e => { settings.restrict = e.target.checked; saveSettings(); };
 $('#sDomains').onchange = e => { settings.domains = e.target.value; saveSettings(); };
@@ -896,10 +898,10 @@ $('#sTest').onclick = async () => {
   $('#sTestOut').textContent='Teste …';
   try{
     const res = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.secure.apiKey,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'},
-      body: JSON.stringify({model:'claude-haiku-5-5', max_tokens:16, output_config:{effort:'low'}, messages:[{role:'user', content:'Antworte nur mit OK.'}]})});
+      body: JSON.stringify({model:settings.model, max_tokens:16, output_config:{effort:'low'}, messages:[{role:'user', content:'Antworte nur mit OK.'}]})});
     const raw=await res.text();
     if(S.locked) return;
-    $('#sTestOut').textContent = res.ok ? 'Key funktioniert. Die Webfreigaben prüft erst ein Check.' : 'HTTP '+res.status+' · '+safeText(raw,key);
+    $('#sTestOut').textContent = res.ok ? 'Key funktioniert mit '+PRICES[settings.model].n+'. Die Webfreigaben prüft erst ein Check.' : 'HTTP '+res.status+' · '+safeText(raw,key);
   }catch(e){ $('#sTestOut').textContent='Keine Verbindung: '+e.message; }
 };
 $('#sExport').onclick = () => {

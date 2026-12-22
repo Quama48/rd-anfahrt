@@ -18,7 +18,7 @@ const assert=require('node:assert/strict');
       calls++;
       if(calls===1) return r.fulfill({status:400,json:{error:{type:'invalid_request_error',message:msg+' '+key}}});
       const failure={type:'web_search_tool_result',content:{type:'web_search_tool_result_error',error_code:'unavailable'}};
-      return r.fulfill({json:{model:'claude-sonnet-5-5',stop_reason:calls===2?'end_turn':'pause_turn',
+      return r.fulfill({json:{model:'claude-sonnet-5-6',stop_reason:calls===2?'end_turn':'pause_turn',
         content:calls===2?[failure,free]:[],usage}});
     });
     await pg.goto('http://localhost:8765/v2/');

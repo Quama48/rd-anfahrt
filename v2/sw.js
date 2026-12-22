@@ -1,5 +1,5 @@
 // Offline-Cache: App + Daten. API-Aufrufe (Claude, Autobahn) gehen immer direkt ins Netz.
-const CACHE = 'rd2.2.2.0';
+const CACHE = 'rd2.2.2.1';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest',
   'data/points.json', 'data/places.json', 'data/meta.json', 'data/limits.json', 'data/kliniken.json',
   'icons/icon-192.png', 'data/kh/n1956477879.jpg', 'data/kh/r5378217.jpg', 'data/kh/r6205279.jpg', 'data/kh/r7128679.jpg', 'data/kh/w112703756.jpg', 'data/kh/w1147445163.jpg', 'data/kh/w1310732990.jpg', 'data/kh/w1353805061.jpg', 'data/kh/w1581959335.jpg', 'data/kh/w182939282.jpg', 'data/kh/w19090800.jpg', 'data/kh/w209237561.jpg', 'data/kh/w232633239.jpg', 'data/kh/w23411134.jpg', 'data/kh/w290598921.jpg', 'data/kh/w298578620.jpg', 'data/kh/w324754549.jpg', 'data/kh/w357141688.jpg', 'data/kh/w364588888.jpg', 'data/kh/w37030783.jpg', 'data/kh/w478312798.jpg', 'data/kh/w572894309.jpg', 'data/kh/w776357436.jpg', 'data/kh/w81148433.jpg', 'data/kh/w961072648.jpg', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];

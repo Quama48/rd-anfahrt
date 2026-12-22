@@ -14,7 +14,7 @@ const assert=require('node:assert/strict');
       const b=JSON.parse(r.request().postData()); bodies.push(b);
       if(bodies.length===1) return r.fulfill({status:400,json:{error:{type:'invalid_request_error',
         message:"The following domains are not accessible to our user agent: ['radiodresden.de']. Read more: https://support.anthropic.com/x"}}});
-      return r.fulfill({json:{model:'claude-sonnet-5-5',stop_reason:'end_turn',
+      return r.fulfill({json:{model:'claude-sonnet-5-6',stop_reason:'end_turn',
         content:[{type:'text',text:'{"ergebnis":"frei","meldungen":[]}'}],
         usage:{input_tokens:5000,output_tokens:300,server_tool_use:{web_search_requests:1,web_fetch_requests:0}}}});
     });

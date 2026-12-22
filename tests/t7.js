@@ -63,6 +63,17 @@ const assert=require('node:assert/strict');
     // Keine zwei Eingänge, die praktisch dieselbe Tür sind; keine Texte ohne Ziel
     const near=await pg.evaluate(()=>Object.values(S.kliniken).filter(K=>K.routes).flatMap(K=>K.routes.flatMap((a,i)=>K.routes.slice(i+1).filter(b=>km(a.lat,a.lon,b.lat,b.lon)<.029).map(b=>K.name))));
     assert.deepEqual(near,[]);
+
+    // Modelle: genau zwei zur Wahl, alte Auswahl wird abgelöst, gewähltes Modell geht in Key-Test und Kosten
+    await pg.evaluate(()=>LS.set('settings',{...settings,model:'claude-haiku-5-5'})); await pg.reload(); await pg.waitForSelector('.item .dist');
+    assert.deepEqual(await pg.$$eval('#sModel option',x=>x.map(o=>o.value)),['claude-sonnet-5-6','claude-opus-5-6']);
+    let sent; await pg.route('https://api.anthropic.com/**',r=>{ sent=JSON.parse(r.request().postData()); r.fulfill({json:{}}); });
+    await pg.click('#btnSettings'); assert.equal(await pg.inputValue('#sModel'),'claude-sonnet-5-6');
+    await pg.click('#sPin'); await pg.fill('#pinIn','123456'); await pg.fill('#pinIn2','123456'); await pg.click('#pinOk'); await pg.locator('#pinSheet').waitFor({state:'hidden'});
+    await pg.fill('#sKey','sk-ant-simulated'); await pg.selectOption('#sModel','claude-opus-5-6'); await pg.click('#sTest');
+    await pg.getByText('Key funktioniert mit Opus 5.6',{exact:false}).waitFor();
+    assert.equal(sent.model,'claude-opus-5-6');
+    assert.ok(Math.abs(await pg.evaluate(()=>costOf('claude-opus-5-6',{input_tokens:10000,output_tokens:1000,server_tool_use:{web_search_requests:3}}))-0.09)<1e-9);
     assert.deepEqual(errors,[]);
     console.log('OK · Suche über alle Kategorien, Nur Kliniken, ruhige Liste, Plan und Navigation gleich, Schließen immer erreichbar');
   } finally { await browser.close(); }

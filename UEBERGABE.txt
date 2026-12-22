@@ -938,3 +938,9 @@ NACHTRAG 22.12.2026 – v2.2.0 Feinschliff (Claude)
 - sw.js: Installation lädt Dateien am HTTP-Cache vorbei (kein Versionsmix).
 - Test t7.js neu, t6.js angepasst. Alle v2-Tests grün, Impeccable ohne Befund
   bei 390x844 und 320x568. Nicht auf echtem iPhone geprüft.
+
+NACHTRAG 22.12.2026 – v2.2.1: Wählbar sind nur noch Sonnet 5.6 (Standard) und
+Opus 5.6, frühere Auswahl wird auf Sonnet 5.6 umgestellt. Aufwand "low" für beide,
+max_tokens 3000 (Nachdenken zählt bei 5.6 mit und ist nicht abschaltbar). "Key
+testen" prüft das gewählte Modell. Opus 5.6 verlangt 30 Tage Datenspeicherung bei
+Anthropic. Noch kein echter Check mit den 5.6-Modellen gelaufen.
