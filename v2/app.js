@@ -1,6 +1,6 @@
 'use strict';
 /* RD Anfahrt Sachsen – Offline-PWA. Keine Server, keine Analyse. */
-const APP_VERSION = '2.2.1';
+const APP_VERSION = '2.3.0';
 
 // ---------- Kategorien ----------
 const CATS = {
@@ -299,6 +299,7 @@ function openDetail(id){
       <button class="btn big" id="dApple">Apple Karten</button>
       ${zt?'<button class="btn big" id="dNavMain">Zum Klinikgelände</button>':''}
       <button class="btn big" id="dCheck">Baustellen prüfen</button>
+      <a class="btn big" id="dAsk" href="https://claude.ai/new" target="_blank" rel="noopener">In Claude fragen</a>
     </div>
     <div id="dResult" aria-live="polite"></div>
     ${note?`<div class="note">${esc(note)}</div>`:''}
@@ -323,6 +324,14 @@ function openDetail(id){
     if (settings.auto) runCheck(p, {silent:true}); openExternal(M.gapp, M.g); });
   $('#dApple').onclick = () => { if (settings.auto) runCheck(p, {silent:true}); location.href = L.a; };
   $('#dCheck').onclick = () => runCheck(p, {force:false});
+  // Echter Link: nur so öffnet iOS die Claude-App. Frage auch kopieren, falls die App das Feld leer lässt.
+  $('#dAsk').onclick = e => {
+    const start = origin();
+    if (!start){ e.preventDefault(); toast('GPS abwarten oder mit „Von hier sortieren“ einen Start wählen.'); return; }
+    const q = chatQuestion(p, start);
+    e.currentTarget.href = 'https://claude.ai/new?q='+encodeURIComponent(q);
+    navigator.clipboard?.writeText(q).then(()=>toast('Frage kopiert. Ist das Feld in Claude leer, dort einfügen.', 8000), ()=>{});
+  };
   $('#dFav').onclick = () => { toggleFav(id); openDetail(id); };
   $('#dRef').onclick = () => { S.ref = {lat:p[3], lon:p[4], name:p[2]}; S.q=''; $('#search').value=''; S.limit=60; closeSheets(); render(); window.scrollTo(0,0); };
   $('#dCopy').onclick = () => { navigator.clipboard?.writeText(lat.toFixed(5)+', '+lon.toFixed(5)).then(()=>toast('Kopiert')); };
@@ -684,6 +693,27 @@ async function callClaude(userMsg,diag){
     }
   }finally{ if(cost.usd || cost.searches || cost.fetches) addUsage(cost); }
 }
+// Beschreibung der Strecke für Claude. Verlässt das Gerät: Start und eigene Ziele nur auf rund 1 km genau.
+function routeInfo(p, start, main=false){
+  const own = p[1]==='own';
+  const a = {lat:+start.lat.toFixed(2), lon:+start.lon.toFixed(2)};
+  const target=(!main && S.kliniken?.[p[0]] && znaTarget(p[0],S.kliniken[p[0]])) || {lat:p[3],lon:p[4]};
+  const b = {lat:+target.lat.toFixed(2), lon:+target.lon.toFixed(2)};
+  const startLabel = areaLabel(a.lat,a.lon);
+  const destLabel = own ? 'Bereich '+areaLabel(b.lat,b.lon) : p[2]+(p[5]?', '+p[5]:'');
+  const corr = corridor(a,b);
+  const today = new Date().toLocaleDateString('de-DE',{weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'});
+  const text = `Datum: ${today}\nStart: Bereich ${startLabel} (ca. ${a.lat.toFixed(2)}, ${a.lon.toFixed(2)}, ±1 km)\nZiel: ${destLabel}${own?' (ca. '+b.lat.toFixed(2)+', '+b.lon.toFixed(2)+', ±1 km)':''}\nLuftlinie: ${Math.round(corr.km)} km\nGemeinden im Korridor: ${corr.list.join(', ') || startLabel}\nFahrzeug: Rettungswagen, Höhe ${settings.vh.toFixed(2)} m, Breite ${settings.vw.toFixed(2)} m inkl. Spiegel`;
+  return {a, b, target, startLabel, destLabel, text};
+}
+// Dieselbe Frage für einen normalen Claude-Chat (Abo statt API-Guthaben). Abschicken muss der Nutzer selbst.
+function chatQuestion(p, start){
+  return `Welche aktuellen Verkehrsbehinderungen gibt es auf dieser Strecke in Sachsen? Nutze die Websuche.
+
+${routeInfo(p, start).text}
+
+Suche nach Vollsperrungen, Baustellen, Umleitungen, gesperrten Brücken und Engstellen, die das Fahrzeug nicht passieren kann, auch in Meldungen von Gemeinden und regionalen Medien. Nenne nur, was heute gilt oder in den nächsten 24 Stunden beginnt, jeweils mit Ort, Straße, Zeitraum und Quellen-Link. Sperrungen zuerst, kurz antworten. Wenn du nichts findest, sag das klar und erfinde nichts.`;
+}
 async function runCheck(p, {silent=false, force=false, main=false}={}){
   if (S.locked){ if (!silent) askPin('unlock'); return; }
   const start = origin();
@@ -699,13 +729,7 @@ async function runCheck(p, {silent=false, force=false, main=false}={}){
     return;
   }
   if (S.checks[key]) return;
-  const own = p[1]==='own';
-  const a = {lat:+start.lat.toFixed(2), lon:+start.lon.toFixed(2)};
-  const target=(!main && S.kliniken?.[p[0]] && znaTarget(p[0],S.kliniken[p[0]])) || {lat:p[3],lon:p[4]};
-  const b = {lat:+target.lat.toFixed(2), lon:+target.lon.toFixed(2)};
-  const startLabel = areaLabel(a.lat,a.lon);
-  const destLabel = own ? 'Bereich '+areaLabel(b.lat,b.lon) : p[2]+(p[5]?', '+p[5]:'');
-  const corr = corridor(a,b);
+  const {a, b, target, startLabel, destLabel, text} = routeInfo(p, start, main);
   const rec = {t:Date.now(), main, state:'running', start:startLabel, dest:destLabel, destId:p[0], warnings:[]};
   const diag=S.diagnostic={rec,log:[],key};
   cache[key] = rec; LS.set('checks', cache); LS.set('lastCheck', key);
@@ -719,11 +743,10 @@ async function runCheck(p, {silent=false, force=false, main=false}={}){
       rec.eng = (S.limits||[]).filter(l => limitRelevant(l, 0.2) && distToSeg({lat:l[0],lon:l[1]}, start, target) <= 0.3)
         .sort((x,y)=>limitBad(y)-limitBad(x)).map(l=>({t:limitText(l), n:l[4], k:l[6], bad:limitBad(l), lat:l[0], lon:l[1]}))
         .filter((x,i,a)=>a.findIndex(y=>y.t===x.t&&y.n===x.n)===i).slice(0,5);
-      if (!S.secure?.apiKey){ rec.warnings.push('Keine Webprüfung ohne API-Key.'); }
+      if (!S.secure?.apiKey){ rec.warnings.push('Keine Webprüfung ohne API-Key. „In Claude fragen“ nutzt stattdessen dein Claude-Abo.'); }
       else {
-        const today = new Date().toLocaleDateString('de-DE',{weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'});
         const known = rec.autobahn.length ? rec.autobahn.map(w=>`${w.road} ${w.title} ${w.sub}`.trim()).join('; ') : 'keine';
-        const msg = `Datum: ${today}\nStart: Bereich ${startLabel} (ca. ${a.lat.toFixed(2)}, ${a.lon.toFixed(2)}, ±1 km)\nZiel: ${destLabel}${own?' (ca. '+b.lat.toFixed(2)+', '+b.lon.toFixed(2)+', ±1 km)':''}\nLuftlinie: ${Math.round(corr.km)} km\nGemeinden im Korridor: ${corr.list.join(', ') || startLabel}\nFahrzeug: Rettungswagen, Höhe ${settings.vh.toFixed(2)} m, Breite ${settings.vw.toFixed(2)} m inkl. Spiegel\nBereits bekannt (Autobahn GmbH): ${known}`;
+        const msg = `${text}\nBereits bekannt (Autobahn GmbH): ${known}`;
         await callClaude(msg,diag);
       }
       rec.state='done';
