@@ -79,8 +79,6 @@
   <div class="sheet-inner">
     <button class="close" data-close="setSheet" aria-label="Schließen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     <h2 id="settingsTitle">Einstellungen</h2>
-    <details id="lastCheck"><summary>Letzte Prüfung</summary><div id="diagnosis"></div></details>
-
     <h3>Datenschutz und PIN</h3>
     <p id="pinState" class="hint"></p>
     <div class="row">
@@ -107,6 +105,7 @@
     <div id="usage" class="usage"></div>
     <button id="sTest" class="btn">Key testen</button>
     <span id="sTestOut" class="hint" role="status"></span>
+    <details id="lastCheck"><summary>Letzte Prüfung</summary><div id="diagnosis"></div></details>
 
     <h3>Fahrzeug</h3>
     <div class="row">
@@ -135,7 +134,7 @@
     <h2>Klinik-Plan</h2>
     <div id="planFullBody" class="plan-full"></div>
     <p id="planHint" class="hint"></p>
-    <div class="row"><button id="planMark" class="btn primary">Notaufnahme markieren</button><button id="planUnmark" class="btn danger hidden">Markierung löschen</button></div>
+    <div class="row"><button id="planZoom" class="btn big">Ganzes Gelände</button><button id="planMark" class="btn big primary">Notaufnahme markieren</button><button id="planUnmark" class="btn danger hidden">Markierung löschen</button></div>
   </div>
 </div>
 

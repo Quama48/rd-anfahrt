@@ -76,12 +76,22 @@ h1 svg { color:var(--red); flex:none; width:26px }
 .chip.on,.chip[aria-pressed=true] {
   background:var(--tint); border-color:var(--blue); color:var(--blue); font-weight:650;
 }
+.chip.only { color:var(--txt); font-weight:700 }
+.chip.only.on { background:var(--blue); color:var(--on-blue) }
 .chip svg,.tag svg,.star svg,.btn svg { flex:none; width:22px; height:22px }
 .banner {
   margin-bottom:8px; padding:5px 6px 5px 12px; gap:6px;
   border-radius:10px; background:var(--bg); font-size:.9rem;
 }
 #refBanner { background:var(--tint) }
+#checkBanner b { display:block }
+.banner .icon { margin:0 -4px 0 -2px; color:var(--mut) }
+.dot,.spin { flex:none; display:inline-block; width:14px; height:14px; border-radius:50% }
+.dot { background:var(--warn) }
+.dot.frei { background:var(--ok) }
+.dot.sperrung { background:var(--bad); border-radius:3px }
+.dot.partial { background:none; border:3px solid var(--warn) }
+.spin { border:3px solid var(--edge); border-top-color:var(--blue) }
 .banner.lock { background:var(--caution); color:var(--warn) }
 .banner .btn { flex:none; max-width:44%; padding-inline:10px; font-size:.875rem }
 
@@ -104,6 +114,7 @@ main > .hint { margin:16px var(--gutter) }
   color:var(--blue);
 }
 .tag:is([data-cat="kh"],[data-cat="zna"]) { background:color-mix(in srgb,var(--red) 10%,var(--card)); color:var(--bad) }
+.tag[data-cat="bad"] { color:var(--bad) }
 .tag[data-cat="zna"] { background:var(--tint); color:var(--blue) }
 .mid { flex:1; min-width:0 }
 .nm,.sub,.dist small { display:block }
@@ -132,8 +143,14 @@ main > .hint { margin:16px var(--gutter) }
   padding:17px var(--gutter) calc(var(--safe) + 24px);
 }
 .sheet-inner.small { max-width:480px }
-.close { position:absolute; right:6px; top:10px; color:var(--mut) }
+.close {
+  position:sticky; top:0; z-index:2; margin:-7px -10px calc(-1 * var(--tap) + 7px) auto;
+  color:var(--txt); background:var(--card); border-radius:50%; box-shadow:0 1px 5px rgb(4 17 30 / .22);
+}
+.sheet-inner:focus { outline:none }
 .row { gap:8px; flex-wrap:wrap; align-items:flex-end }
+.sheet .row { margin-top:8px }
+.sheet .row.pair { display:grid; grid-template-columns:1fr 1fr; margin-top:16px }
 .btn {
   display:inline-flex; justify-content:center; gap:7px; padding:10px 13px; max-width:100%;
   border-radius:10px; border:1px solid var(--line); background:var(--bg);
@@ -141,15 +158,18 @@ main > .hint { margin:16px var(--gutter) }
 }
 .btn.big { flex:1 1 124px; align-self:stretch; padding-inline:9px }
 .btn.primary,.btn.nav { border-color:var(--blue); background:var(--blue); color:var(--on-blue) }
-.btn.nav { flex:1 1 100%; min-height:60px; padding:14px 10px; font-size:1.08rem; font-weight:700 }
+.btn.nav { width:100%; min-height:64px; padding:14px 10px; font-size:1.12rem; font-weight:700 }
+.btn.fav svg { color:var(--gold) }
 .btn.danger { color:var(--bad) }
+#dResult { margin-bottom:16px }
 #dApple,#dNavMain { color:var(--blue); background:var(--tint) }
 .kv { margin:4px 0; font-size:.96rem; font-variant-numeric:tabular-nums }
 .kv span { color:var(--mut) }
 .distance { color:var(--mut); margin:8px 0 12px; font-variant-numeric:tabular-nums; font-size:.94rem }
 .distance strong { font-size:1.5rem; line-height:1.2; color:var(--txt); letter-spacing:-.02em }
-.destination { margin:12px 0 8px; font-weight:600 }
-.destination.err { background:var(--caution); color:var(--warn); padding:10px 12px; border-radius:9px }
+.destination { margin:12px 0; color:var(--mut); font-size:.96rem }
+.destination b { display:block; color:var(--txt); font-size:1.06rem; font-weight:680 }
+.caution { background:var(--caution); color:var(--warn); padding:10px 12px; border-radius:9px; font-weight:600 }
 .note { white-space:pre-wrap; background:var(--bg); padding:12px; border-radius:10px; margin:12px 0 }
 #detail .row + p { margin-top:14px }
 
@@ -172,7 +192,7 @@ label.check { display:flex; align-items:center; gap:10px; min-height:var(--tap);
 .usage { margin:10px 0 }
 #pinIn,#pinIn2 { margin-top:12px }
 #pinErr:empty { margin:14px 0 }
-details { margin:12px 0; border-block:1px solid var(--line) }
+details { margin:12px 0 }
 summary { color:var(--blue); padding:13px 0; font-weight:650 }
 #diagnosis,.result { min-width:0; overflow-wrap:anywhere; word-break:normal }
 #diagnosis { font-size:.94rem; padding:0 0 12px }
@@ -180,6 +200,8 @@ summary { color:var(--blue); padding:13px 0; font-weight:650 }
   font:.875rem/1.45 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere;
   padding:10px; background:var(--bg); color:var(--txt); border-radius:8px;
 }
+.result h4 { display:flex; align-items:center; gap:8px }
+.result li.bad { color:var(--bad) }
 .result { margin-top:16px; padding:12px; border:2px solid var(--line); border-radius:12px }
 .result.frei { border-color:var(--ok) }
 .result.hinweise,.result.partial { border-color:var(--warn) }
@@ -196,7 +218,12 @@ summary { color:var(--blue); padding:13px 0; font-weight:650 }
 }
 
 /* Klinikplan */
-.plan-btn { display:block; width:100%; border-radius:12px; overflow:hidden }
+.plan-btn { position:relative; display:block; width:100%; border-radius:12px; overflow:hidden }
+.zoom {
+  position:absolute; right:8px; bottom:8px; display:flex; align-items:center; gap:6px; padding:7px 11px 7px 8px;
+  border-radius:9px; background:rgb(4 17 30 / .82); color:#fff; font-size:.875rem; font-weight:650;
+}
+.zoom svg { width:18px; height:18px }
 .plan-svg { display:block; width:100%; height:auto; border-radius:12px; background:#243442 }
 .pl-lbl { fill:#fff; stroke:#000; stroke-width:4px; paint-order:stroke; font-weight:700; dominant-baseline:middle }
 .pl-lbl:not([text-anchor]),.pl-sym { text-anchor:middle }
@@ -204,7 +231,11 @@ summary { color:var(--blue); padding:13px 0; font-weight:650 }
 .pl-sym { fill:#fff; font-weight:800; dominant-baseline:central }
 .legend { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:.9rem; color:var(--mut); margin:10px 0 }
 .legend i { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align:-1px; border:1px solid var(--txt) }
-.plan-full { overflow:auto; touch-action:pinch-zoom pan-x pan-y; border-radius:12px; margin-bottom:8px }
+.plan-full { overflow:auto; height:62vh; height:min(62dvh,640px); touch-action:pinch-zoom pan-x pan-y; border-radius:12px; margin-bottom:8px; background:#243442 }
+.plan-full .plan-svg { border-radius:0; max-width:none }
+.streets { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; margin:14px 0; font-size:.96rem }
+.streets dt { color:var(--mut) }
+.streets dd { margin:0 }
 
 @media (hover:hover) {
   :is(button,.filebtn,summary):not(:disabled):hover { background-color:var(--press) }
@@ -213,11 +244,11 @@ summary { color:var(--blue); padding:13px 0; font-weight:650 }
 button:not(:disabled):active,.filebtn:active { background-color:var(--press) }
 .btn:is(.nav,.primary):not(:disabled):active { background-color:var(--blue); filter:brightness(.85) }
 @media (prefers-reduced-motion:no-preference) {
-  .spin { display:inline-block; animation:spin 1s linear infinite }
+  .spin { animation:spin 1s linear infinite }
   @keyframes spin { to { transform:rotate(360deg) } }
 }
 @media (max-width:359px) {
-  :root { --gutter:10px }
+  :root { --gutter:12px }
   h1 { font-size:1.1rem; gap:4px }
   h1 svg { width:22px }
   .gps { font-size:.8rem; max-width:26% }
@@ -234,6 +265,11 @@ button:not(:disabled):active,.filebtn:active { background-color:var(--press) }
   .close { right:max(6px,env(safe-area-inset-right,0px)) }
 }
 
-/* Weitere Notaufnahme-Eingänge einer Klinik: eine Spalte, Text links */
-.routes{display:grid;gap:8px;margin-top:8px}
-.routes .btn{justify-content:flex-start;text-align:left;width:100%;hyphens:auto;-webkit-hyphens:auto}
+/* Weitere Notaufnahme-Eingänge einer Klinik */
+.routes { display:grid; gap:6px; margin:16px 0 }
+.routes .hint { margin:0 }
+.routes .btn { justify-content:flex-start; text-align:left; width:100%; padding-block:8px }
+.routes .btn svg { color:var(--blue) }
+.routes b,.routes small { display:block }
+.routes b { font-weight:650 }
+.routes small { color:var(--mut); font-size:.875rem; font-weight:500 }

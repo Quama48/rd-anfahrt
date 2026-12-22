@@ -29,8 +29,11 @@ const assert=require('node:assert/strict');
     assert.ok(names.includes('Universitätsklinikum Carl Gustav Carus'), names.join('|'));
     assert.ok(!names.includes('Herzzentrum Notaufnahme'));
     await pg.locator('.item',{hasText:'Universitätsklinikum'}).locator('.point').click();
-    assert.ok(await pg.locator('#detail [data-route]',{hasText:'Herzzentrum'}).count()===1);
-    assert.ok(await pg.locator('#dPlan svg').count()===1);
+    // Gesuchter Eingang ist das Hauptziel, die übrigen stehen darunter
+    assert.match(await pg.textContent('#detail .destination'),/Herzzentrum Notaufnahme.*Pfotenhauerstraße/s);
+    assert.equal(await pg.locator('#detail [data-route]',{hasText:'Herzzentrum'}).count(),0);
+    assert.equal(await pg.locator('#detail [data-route]',{hasText:'Kindernotaufnahme'}).count(),1);
+    assert.ok(await pg.locator('#dPlan .plan-svg').count()===1);
 
     // Gesperrte Domain: automatisch heraus, sofort erneut senden, Ergebnis ohne Fehler
     await pg.click('#dCheck');
@@ -47,6 +50,6 @@ const assert=require('node:assert/strict');
     await pg.click('#sheet .close'); await pg.fill('#search','Joseph'); await pg.waitForTimeout(300);
     assert.equal((await pg.$$eval('.item .nm',x=>x.filter(e=>/Joseph-Stift/.test(e.textContent)))).length,1);
     assert.deepEqual(errors,[]);
-    console.log('OK · gesperrte Domains automatisch umgangen, Herzzentrum im Uniklinikum-Plan, keine Doppelten');
+    console.log('OK · gesperrte Domains automatisch umgangen, Herzzentrum als gesuchtes Hauptziel, keine Doppelten');
   } finally { await browser.close(); }
 })().catch(e=>{ console.error(e); process.exitCode=1; });

@@ -1562,3 +1562,24 @@ NACHTRAG 21.12.2026 – v2.1.0 (Claude, nach Astras 2.0.0)
 - Noch offen: echter Check nach dem Fix nicht bestätigt; Kosten real messen;
   Zufahrten Meißen/Radebeul/Freiberg vor Ort bestätigen; Kliniken ohne Zufahrt
   (Riesa, Coswig, Radeberg, Bischofswerda, Döbeln, Kamenz u. a.) markieren lassen.
+
+==========================================================================
+NACHTRAG 22.12.2026 – v2.2.0 Feinschliff (Claude)
+==========================================================================
+- Suche gilt für alle Kategorien, auch für ausgeblendete.
+- Chip "Nur Kliniken" (rd2.onlyKh): zeigt nur kh und zna, bleibt gespeichert,
+  Tipp auf eine Kategorie hebt ihn auf.
+- Liste wird bei GPS-Bewegung nicht mehr umgebaut, solange der Finger aufliegt
+  (S.touching), und nur noch, wenn sich etwas geändert hat (S._html).
+- Gesuchter Eingang (z. B. "Kindernotaufnahme") wird Hauptziel; Plan (rot) und
+  Navigation zeigen dieselbe Stelle. Einfahrtstraße und Seite stehen über dem Knopf.
+- Klinik-Plan: lesbare Straßennamen (planSvg-Faktor big, verschiebt Namen ins
+  Bild), Großansicht 240 % auf die Notaufnahme zentriert, umschaltbar.
+- Schließen-Knopf bleibt beim Scrollen sichtbar. Emojis durch Symbole/Text ersetzt.
+- Check-Ergebnis: amtliche Sperrungen zuerst, Engstellen zuletzt. Netzabbruch
+  bekommt einen verständlichen Text.
+- tools/v2_merge.py: Eingänge < 30 m Abstand zusammengefasst, Texte neu gebaut,
+  Fachrichtungen auf Deutsch, Ort der Klinik-Landeplätze korrigiert.
+- sw.js: Installation lädt Dateien am HTTP-Cache vorbei (kein Versionsmix).
+- Test t7.js neu, t6.js angepasst. Alle v2-Tests grün, Impeccable ohne Befund
+  bei 390x844 und 320x568. Nicht auf echtem iPhone geprüft.

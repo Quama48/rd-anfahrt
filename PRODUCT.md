@@ -24,7 +24,7 @@ Statische Dateien ohne Build-Schritt. Systemschriften, keine externen Bibliothek
 
 ## Evidence on Hand
 
-Die Ordner data und v2/data enthalten OpenStreetMap-Daten und 14 Klinikpläne mit GeoSN-Luftbildern. Nur sieben Pläne haben berechnete Zufahrten. Die Zufahrt in Friedrichstadt ist zweifelhaft. Fehlende Informationen offen benennen.
+Die Ordner data und v2/data enthalten OpenStreetMap-Daten und Klinikpläne mit GeoSN-Luftbildern (v2: 25). Zehn davon haben berechnete Zufahrten. Die Zufahrt in Friedrichstadt ist zweifelhaft. Fehlende Informationen offen benennen.
 
 ## Product Principles
 

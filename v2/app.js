@@ -1,22 +1,22 @@
 'use strict';
 /* RD Anfahrt Sachsen – Offline-PWA. Keine Server, keine Analyse. */
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 
 // ---------- Kategorien ----------
 const CATS = {
-  kh:  {n:'Krankenhaus', i:'🏥', c:'#c62828', on:true},
-  zna: {n:'Notaufnahme-Zufahrt', i:'🚑', c:'#d84315', on:true},
-  rw:  {n:'Rettungswache', i:'🚨', c:'#e65100', on:true},
-  hub: {n:'Hubschrauber', i:'🚁', c:'#6a1b9a', on:true},
-  rp:  {n:'Rettungspunkt', i:'🌲', c:'#2e7d32', on:true},
-  pfl: {n:'Pflegeheim', i:'🛏️', c:'#00838f', on:true},
-  az:  {n:'Autobahn-AS', i:'🛣️', c:'#1565c0', on:true},
-  fw:  {n:'Feuerwehr', i:'🚒', c:'#b71c1c', on:false},
-  pol: {n:'Polizei', i:'🚓', c:'#283593', on:false},
-  sch: {n:'Schule', i:'🏫', c:'#5d4037', on:false},
-  bhf: {n:'Bahnhof', i:'🚉', c:'#455a64', on:false},
-  eng: {n:'Engstelle', i:'⚠️', c:'#f9a825', on:false},
-  own: {n:'Eigene', i:'⭐', c:'#d4a000', on:true},
+  kh:  {n:'Krankenhaus', on:true},
+  zna: {n:'Notaufnahme-Zufahrt', on:true},
+  rw:  {n:'Rettungswache', on:true},
+  hub: {n:'Hubschrauber', on:true},
+  rp:  {n:'Rettungspunkt', on:true},
+  pfl: {n:'Pflegeheim', on:true},
+  az:  {n:'Autobahn-AS', on:true},
+  fw:  {n:'Feuerwehr', on:false},
+  pol: {n:'Polizei', on:false},
+  sch: {n:'Schule', on:false},
+  bhf: {n:'Bahnhof', on:false},
+  eng: {n:'Engstelle', on:false},
+  own: {n:'Eigene', on:true},
 };
 
 // ---------- Konstanten Baustellen-Check ----------
@@ -154,7 +154,7 @@ function limitText(l){ return [l[2]?'Höhe '+l[2].toFixed(2).replace('.',',')+' 
 function limitBad(l){ return (l[2]>0 && l[2] < settings.vh+0.05) || (l[3]>0 && l[3] < settings.vw+0.05); }
 function addLimitPoints(){
   S.points = S.points.filter(p=>p[1]!=='eng');
-  S.limits.forEach((l,i) => { if (limitRelevant(l)) S.points.push(['l'+i,'eng',(limitBad(l)?'⛔ ':'')+limitText(l)+(l[4]?' – '+l[4]:''),l[0],l[1],l[6],l[5]||'', limitBad(l)?'Für dein Fahrzeug zu eng/niedrig':'Knapp für dein Fahrzeug']); });
+  S.limits.forEach((l,i) => { if (limitRelevant(l)) S.points.push(['l'+i,'eng',limitText(l)+(l[4]?' – '+l[4]:''),l[0],l[1],l[6],l[5]||'', limitBad(l)?'Zu eng oder zu niedrig für dein Fahrzeug':'Knapp für dein Fahrzeug']); });
 }
 
 // ---------- Standort ----------
@@ -164,7 +164,7 @@ function startGps(){
     const first = !S.pos;
     S.pos = {lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy, t:Date.now()};
     $('#gps').textContent = 'GPS ±'+Math.round(p.coords.accuracy)+' m';
-    if (first || !S._lastRender || Date.now()-S._lastRender > 4000) render();
+    if (first || (Date.now()-S._lastRender > 4000 && !S.touching)) render();
   }, err => {
     $('#gps').textContent = err.code===1 ? 'GPS verweigert' : 'GPS …';
     if (err.code===1) $('#gps').title='Standortzugriff in den Ortungsdiensten erlauben oder Bezugspunkt wählen.';
@@ -187,16 +187,20 @@ const paths = {
   eng:'M12 3 2 21h20L12 3Zm0 7v4m0 3v.2',
   own:'M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13ZM9 9a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
   star:'m12 2 3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1Z',
-  nav:'M21 3 3 11l8 2 2 8Z'
+  nav:'M21 3 3 11l8 2 2 8Z',
+  zoom:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5'
 };
 function icon(k,filled=false){
   return `<svg width="22" height="22" viewBox="0 0 24 24" fill="${filled?'currentColor':'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]||paths.own}"/></svg>`;
 }
 function renderChips(){
   const box = $('#chips'); box.innerHTML='';
+  const only = document.createElement('button'); only.className='chip only'+(S.onlyKh?' on':''); only.setAttribute('aria-pressed', !!S.onlyKh);
+  only.textContent='Nur Kliniken'; only.onclick = () => { S.onlyKh=!S.onlyKh; LS.set('onlyKh', S.onlyKh); S.limit=60; renderChips(); render(); };
+  box.appendChild(only);
   for (const [k,c] of Object.entries(CATS)){
-    const b = document.createElement('button'); b.className='chip'+(S.cats[k]?' on':''); b.style.setProperty('--c', c.c); b.setAttribute('aria-pressed', !!S.cats[k]);
-    b.innerHTML = icon(k)+esc(c.n); b.onclick = () => { S.cats[k]=!S.cats[k]; LS.set('cats', S.cats); S.limit=60; renderChips(); render(); };
+    const b = document.createElement('button'); const on = !!S.cats[k] && !S.onlyKh; b.className='chip'+(on?' on':''); b.setAttribute('aria-pressed', on);
+    b.innerHTML = icon(k)+esc(c.n); b.onclick = () => { if (S.onlyKh){ S.onlyKh=false; LS.set('onlyKh', false); S.cats[k]=true; } else S.cats[k]=!S.cats[k]; LS.set('cats', S.cats); S.limit=60; renderChips(); render(); };
     box.appendChild(b);
   }
 }
@@ -205,8 +209,9 @@ function itemHtml(p, o){
   let dist = '';
   if (o){ const d = km(o.lat,o.lon,p[3],p[4]); dist = `<div class="dist">${fmtKm(d)}<small>${d<0.005?'':bearing(o.lat,o.lon,p[3],p[4])}</small></div>`; }
   const fav = favs().includes(p[0]);
-  const sub = [p[1]==='own' ? 'Eigener Punkt' : cat.n, p[5], S.kliniken?.[p[0]] ? 'Plan' : ''].filter(Boolean).join(' · ');
-  return `<div class="item" data-id="${esc(p[0])}"><button class="point"><span class="tag" data-cat="${p[1]}">${ic}</span>
+  const bad = p[1]==='eng' && p[7].startsWith('Zu');
+  const sub = [p[1]==='own' ? 'Eigener Punkt' : bad ? 'Zu eng für dein Fahrzeug' : cat.n, p[5], S.kliniken?.[p[0]] ? 'Plan' : ''].filter(Boolean).join(' · ');
+  return `<div class="item" data-id="${esc(p[0])}"><button class="point"><span class="tag" data-cat="${bad?'bad':p[1]}">${ic}</span>
     <div class="mid"><div class="nm">${esc(p[2])}</div><div class="sub">${esc(sub)}</div></div>${dist}</button>
     <button class="star" data-fav="${esc(p[0])}" aria-label="Favorit für ${esc(p[2])}" aria-pressed="${fav}">${icon('star', fav)}</button></div>`;
 }
@@ -222,7 +227,9 @@ function render(){
   };
   const all = allPoints();
   let favList = all.filter(p => fset.has(p[0]) && match(p));
-  let rest = all.filter(p => !fset.has(p[0]) && (S.cats[p[1]] ?? true) && match(p));
+  // Eine Suche gilt für alle Kategorien, sonst bleiben ausgeblendete Ziele unauffindbar
+  const shown = p => words.length || (S.onlyKh ? p[1]==='kh'||p[1]==='zna' : S.cats[p[1]] ?? true);
+  let rest = all.filter(p => !fset.has(p[0]) && shown(p) && match(p));
   if (o){
     const byDist = arr => arr.map(p=>[km(o.lat,o.lon,p[3],p[4]),p]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
     favList = byDist(favList); rest = byDist(rest);
@@ -231,18 +238,18 @@ function render(){
   let h = '';
   if (favList.length) h += `<div class="sec">Favoriten ${o?'<span class="hint">Luftlinie</span>':''}</div>` + favList.map(p=>itemHtml(p,o)).join('');
   const lockedFavs = S.locked ? favs().filter(id=>id.startsWith('u')).length : 0;
-  if (lockedFavs) h += `<div class="hint" style="margin:4px">🔒 ${lockedFavs} eigene Favoriten gesperrt</div>`;
-  h += `<div class="sec">${words.length?'Treffer':o?(S.ref?'Ab Bezugspunkt':'In der Nähe'):'Alle Ziele'} <span class="hint">${o?'Luftlinie':'Alphabetisch'}</span></div>`;
-  h += rest.slice(0, S.limit).map(p=>itemHtml(p,o)).join('') || '<p class="hint">Nichts gefunden. Filter oben prüfen.</p>';
+  if (lockedFavs) h += `<p class="hint">${lockedFavs===1?'1 eigener Favorit ist':lockedFavs+' eigene Favoriten sind'} gesperrt.</p>`;
+  h += `<div class="sec">${words.length?'Treffer in allen Kategorien':o?(S.ref?'Ab Bezugspunkt':'In der Nähe'):'Alle Ziele'} <span class="hint">${o?'Luftlinie':'Alphabetisch'}</span></div>`;
+  h += rest.slice(0, S.limit).map(p=>itemHtml(p,o)).join('') || `<p class="hint">${words.length?'Kein Ziel passt zu dieser Suche. Schreibweise prüfen oder nur den Ort eingeben.':favList.length?'Keine weiteren Ziele. Oben Kategorien einblenden.':'Alle Kategorien sind ausgeblendet. Oben mindestens eine einblenden.'}</p>`;
   if (rest.length > S.limit) h += `<button class="more" id="more">Weitere ${Math.min(60, rest.length-S.limit)} anzeigen (${rest.length-S.limit} übrig)</button>`;
-  $('#list').innerHTML = h;
+  if (h !== S._html) $('#list').innerHTML = S._html = h;
   const m = $('#more'); if (m) m.onclick = () => { S.limit += 60; render(); };
   // Banner
   const rb = $('#refBanner');
-  if (S.ref){ rb.innerHTML = `<span class="grow">📌 Sortiert ab: <b>${esc(S.ref.name)}</b></span><button class="btn" id="refOff">Zurück zu GPS</button>`; rb.classList.remove('hidden');
+  if (S.ref){ rb.innerHTML = `<span class="grow">Sortiert ab <b>${esc(S.ref.name)}</b></span><button class="btn" id="refOff">Zurück zu GPS</button>`; rb.classList.remove('hidden');
     $('#refOff').onclick = () => { S.ref=null; render(); }; } else rb.classList.add('hidden');
   const lb = $('#lockBanner');
-  if (S.locked){ lb.innerHTML = `<span class="grow">🔒 Eigene Punkte &amp; Baustellen-Check gesperrt</span><button class="btn" id="unl">Entsperren</button>`; lb.classList.remove('hidden');
+  if (S.locked){ lb.innerHTML = `<span class="grow">Eigene Punkte und Baustellen-Check gesperrt</span><button class="btn" id="unl">Entsperren</button>`; lb.classList.remove('hidden');
     $('#unl').onclick = () => askPin('unlock'); } else lb.classList.add('hidden');
   renderCheckBanner();
 }
@@ -250,6 +257,9 @@ $('#list').addEventListener('click', e => {
   const f = e.target.closest('[data-fav]'); if (f){ e.stopPropagation(); toggleFav(f.dataset.fav); return; }
   const it = e.target.closest('.item'); if (it) openDetail(it.dataset.id);
 });
+// Während einer Berührung nicht umsortieren: sonst geht der Tipp verloren oder trifft ein anderes Ziel
+addEventListener('pointerdown', () => { S.touching = true; }, true);
+for (const ev of ['pointerup','pointercancel']) addEventListener(ev, () => { S.touching = false; S._lastRender = Date.now(); }, true);
 $('#search').addEventListener('input', e => { S.q = e.target.value; S.limit=60; render(); });
 
 // ---------- Detail ----------
@@ -264,8 +274,13 @@ function openDetail(id){
   const cat = CATS[p[1]]; const o = origin(); const own = p[1]==='own';
   const note = S.secure?.notes?.[id] || (own ? (S.secure.own.find(x=>x.id===id)?.note||'') : '');
 
-  const K = S.kliniken?.[id]; const zt = K ? znaTarget(id, K) : null;
-  const multi = K && !zt?.mine && K.routes.length>1 ? K.routes : [];
+  // Wer „Kindernotaufnahme“ sucht, bekommt genau diesen Eingang als Hauptknopf
+  // (und denselben im Plan rot): der gesuchte Eingang rückt an die erste Stelle
+  let K = S.kliniken?.[id]; const words = norm(S.q).trim().split(/\s+/);
+  const hit = words[0] && K?.routes.find(r => words.every(w => norm(r.zna).includes(w)));
+  if (hit) K = {...K, routes:[hit, ...K.routes.filter(r => r!==hit)]};
+  const zt = K ? znaTarget(id, K) : null;
+  const more = K && !zt?.mine ? K.routes.slice(1) : [];
   const lat=zt?.lat??p[3], lon=zt?.lon??p[4];
   const d=o ? km(o.lat,o.lon,lat,lon) : null;
   S.detailId=id;
@@ -273,29 +288,30 @@ function openDetail(id){
     <h2>${esc(p[2])}</h2>
     ${d!=null?`<div class="distance"><strong>${fmtKm(d)} ${d<0.005?'':bearing(o.lat,o.lon,lat,lon)}</strong> Luftlinie${S.ref?' ab Bezugspunkt':''}</div>`:''}
     ${p[6]?`<div class="kv">${esc(p[6])}</div>`:''}
-    ${K?`<p class="destination">${zt?esc(zt.label)+(zt.mine?' · eigene Markierung':' · laut OpenStreetMap'):'Klinikgelände · keine Zufahrt zur Notaufnahme verzeichnet'}${zt&&!zt.mine&&id==='w23411134'?'<br><b class="err">Zufahrt über Hohenthalplatz unsicher. Vor Ort prüfen.</b>':''}</p>`:''}
-    <div class="row"><button class="btn nav" id="dNav">${icon('nav',true)}${zt || p[1]==='zna' ? 'Navigation zur Notaufnahme' : 'Navigation (Google Maps)'}</button></div>
-    <div class="row" style="margin-top:8px">
+    ${K?`<div class="destination">${zt
+      ? `<b>${esc(zt.label)}</b>${zt.mine?'Eigene Markierung':`Einfahrt über ${esc(zt.street)}, ${esc(zt.side)}seite`}`
+      : '<b>Keine Zufahrt zur Notaufnahme verzeichnet</b>Navigation führt zum Klinikgelände'}</div>
+      ${zt&&!zt.mine&&id==='w23411134'?'<p class="caution">Zufahrt über Hohenthalplatz unsicher. Vor Ort prüfen.</p>':''}`:''}
+    <button class="btn nav" id="dNav">${icon('nav',true)}${zt || p[1]==='zna' ? 'Navigation zur Notaufnahme' : 'Navigation starten'}</button>
+    ${more.length?`<div class="routes" role="group" aria-label="Weitere Eingänge"><p class="hint">Weitere Eingänge</p>${more.map(r=>`<button class="btn" data-route="${K.routes.indexOf(r)}">${icon('nav',true)}<span><b>${esc(r.zna)}</b><small>über ${esc(r.street)}</small></span></button>`).join('')}</div>`:''}
+    <div class="row">
       <button class="btn big" id="dApple">Apple Karten</button>
       ${zt?'<button class="btn big" id="dNavMain">Zum Klinikgelände</button>':''}
       <button class="btn big" id="dCheck">Baustellen prüfen</button>
     </div>
-    ${multi.length?`<div class="routes">${multi.map((r,i)=>i?`<button class="btn big" data-route="${i}">${icon('nav',true)}${esc(r.zna)}</button>`:'').join('')}</div>`:''}
     <div id="dResult" aria-live="polite"></div>
     ${note?`<div class="note">${esc(note)}</div>`:''}
     <div class="kv"><span>Art</span> ${esc(own ? 'Eigener Punkt · '+(CATS[p[8]]?.n||'Sonstiges') : cat.n)}${p[5]?' · '+esc(p[5]):''}</div>
     ${p[7]&&!own?`<div class="kv"><span>Info</span> ${esc(p[7])}</div>`:''}
     <div class="kv"><span>Ziel</span> ${lat.toFixed(5)}, ${lon.toFixed(5)}</div>
-    <div class="row" style="margin-top:8px">
-      <button class="btn big" id="dFav">${favs().includes(id)?'★ Favorit':'☆ Favorit'}</button>
+    <div class="row pair">
+      <button class="btn big${favs().includes(id)?' fav':''}" id="dFav" aria-pressed="${favs().includes(id)}">${icon('star',favs().includes(id))}Favorit</button>
       <button class="btn big" id="dRef">Von hier sortieren</button>
-    </div>
-    <div class="row" style="margin-top:8px">
       ${own ? '<button class="btn big" id="dEdit">Bearbeiten</button>' : (S.locked ? '' : '<button class="btn big" id="dNote">Notiz</button>')}
       <button class="btn big" id="dCopy">Koordinaten kopieren</button>
     </div>
     ${K ? '<div id="dPlan"></div>' : ''}
-    ${!own?'<p class="hint">Daten aus OpenStreetMap – vor Ort Zufahrt prüfen. Fehler? Eigenen Punkt mit Notiz anlegen.</p>':''}`;
+    ${!own?'<p class="hint">Daten aus OpenStreetMap. Zufahrt vor Ort prüfen.</p>':''}`;
   $('#sheet').classList.remove('hidden'); $('#sheet .sheet-inner').scrollTop=0;
   const L = zt ? mapsLinks(zt.lat, zt.lon) : mapsLinks(p[3], p[4]);
   $('#dNav').onclick = () => { if (settings.auto) runCheck(p, {silent:true}); openExternal(L.gapp, L.g); };
@@ -334,9 +350,10 @@ function topSheet(){ return [...document.querySelectorAll('.sheet:not(.hidden)')
 const observeSheets = new MutationObserver(()=>{
   const top=topSheet();
   for(const el of document.querySelectorAll('header,main,.sheet')) el.inert=!!top && el!==top;
-  if (top && !top.contains(document.activeElement)) top.querySelector('.close').focus({preventScroll:true});
+  if (top && !top.contains(document.activeElement)) top.querySelector('.sheet-inner').focus({preventScroll:true});
   if ($('#pinSheet').classList.contains('hidden')) $('#pinIn').value=$('#pinIn2').value='';
 });
+document.querySelectorAll('.sheet-inner').forEach(el=>{ el.tabIndex=-1; });
 document.querySelectorAll('.sheet').forEach(el=>observeSheets.observe(el,{attributeFilter:['class']}));
 document.addEventListener('keydown',e=>{ if (e.key==='Escape') topSheet()?.querySelector('.close').click(); });
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $('#'+b.dataset.close).classList.add('hidden'));
@@ -347,9 +364,9 @@ function n2ll(K, q){ const b = K.bbox; return {lon: b[0]+q[0]*(b[2]-b[0]), lat: 
 function znaTarget(id, K){
   const mine = S.secure?.zna?.[id];
   if (mine){ const ll = n2ll(K, mine); return {...ll, label:'Notaufnahme', mine:true}; }
-  const r = K.routes[0]; return r ? {lat:r.lat, lon:r.lon, label:r.zna} : null;
+  const r = K.routes[0]; return r ? {lat:r.lat, lon:r.lon, label:r.zna, street:r.street, side:r.side} : null;
 }
-function planSvg(id, K){
+function planSvg(id, K, big=1){ // big: Schriftfaktor für die kleine Ansicht
   const W = K.iw, H = K.ih, X = q => (q[0]*W).toFixed(1), Y = q => (q[1]*H).toFixed(1);
   const pts = a => a.map(q => X(q)+','+Y(q)).join(' ');
   const u = W/1100; // Strichstärken relativ zur Bildgröße
@@ -357,10 +374,21 @@ function planSvg(id, K){
   g += K.outline.map(r => `<polyline points="${pts(r)}" fill="none" stroke="#fff" stroke-width="${3*u}" stroke-dasharray="${10*u} ${7*u}" opacity=".85"/>`).join('');
   K.routes.slice().reverse().forEach((r,i,arr) => { const main = i===arr.length-1;
     g += `<polyline points="${pts(r.pts)}" fill="none" stroke="${main?'#ff1744':'#ff9100'}" stroke-width="${(main?9:5)*u}" stroke-linejoin="round" stroke-linecap="round" opacity=".95"/>`; });
-  for (const l of K.labels) g += `<text x="${X(l.p)}" y="${Y(l.p)}" transform="rotate(${l.a} ${X(l.p)} ${Y(l.p)})" class="pl-lbl" font-size="${20*u}">${esc(l.n)}</text>`;
+  // Straßen der Zufahrten zuerst; in der kleinen Ansicht entfällt, was überlappt oder abgeschnitten wäre
+  const fs = 20*u*big, used = new Set(K.routes.map(r=>r.street)), placed = [];
+  for (const l of K.labels.slice().sort((a,b)=>used.has(b.n)-used.has(a.n))){
+    const a = l.a*Math.PI/180, half = l.n.length*fs*.29, m = fs*.6;
+    // Entlang der Straße verschieben, bis der Name ganz im Bild steht und nichts verdeckt
+    const at = [0,-.5,.5,-1,1,-1.5,1.5].map(k => [-1,-.5,0,.5,1].map(t=>[l.p[0]*W+Math.cos(a)*half*(t+k), l.p[1]*H+Math.sin(a)*half*(t+k)]))
+      .find(dots => !dots.some(d => d[0]<m||d[1]<m||d[0]>W-m||d[1]>H-m || placed.some(q=>Math.hypot(q[0]-d[0],q[1]-d[1])<fs*1.5)));
+    if (big>1 && !at) continue;
+    if (at) placed.push(...at);
+    const [x,y] = (at?.[2] || [l.p[0]*W, l.p[1]*H]).map(v=>v.toFixed(1));
+    g += `<text x="${x}" y="${y}" transform="rotate(${l.a} ${x} ${y})" class="pl-lbl" font-size="${fs}">${esc(l.n)}</text>`;
+  }
   for (const q of K.gates) g += `<circle cx="${X(q.p)}" cy="${Y(q.p)}" r="${10*u}" fill="#1a73e8" stroke="#fff" stroke-width="${3*u}"/>`;
   for (const q of K.heli) g += `<g><circle cx="${X(q)}" cy="${Y(q)}" r="${16*u}" fill="#6a1b9a" stroke="#fff" stroke-width="${3*u}"/><text x="${X(q)}" y="${Y(q)}" class="pl-sym" font-size="${18*u}">H</text></g>`;
-  for (const q of K.limits) g += `<text x="${X(q.p)}" y="${Y(q.p)}" class="pl-lbl warn" font-size="${18*u}">⚠ ${q.h?q.h.toFixed(1)+' m':''}${q.w?' ↔'+q.w.toFixed(1)+' m':''}</text>`;
+  for (const q of K.limits) g += `<text x="${X(q.p)}" y="${Y(q.p)}" class="pl-lbl warn" font-size="${17*u*big}">${[q.h&&'max. '+q.h.toFixed(1)+' m hoch',q.w&&'max. '+q.w.toFixed(1)+' m breit'].filter(Boolean).join(', ').replaceAll('.',',').replaceAll('max,','max.')}</text>`;
   K.routes.forEach((r,i) => { const z = r.pts[r.pts.length-1]; const main = i===0;
     g += `<circle cx="${X(r.entry)}" cy="${Y(r.entry)}" r="${(main?13:9)*u}" fill="#00c853" stroke="#fff" stroke-width="${3*u}"/>`;
     g += `<g><circle cx="${X(z)}" cy="${Y(z)}" r="${(main?20:13)*u}" fill="${main?'#ff1744':'#ff9100'}" stroke="#fff" stroke-width="${4*u}"/><text x="${X(z)}" y="${Y(z)}" class="pl-sym" font-size="${(main?24:16)*u}">+</text></g>`; });
@@ -368,21 +396,21 @@ function planSvg(id, K){
   if (mine) g += `<g><circle cx="${X(mine)}" cy="${Y(mine)}" r="${22*u}" fill="#d500f9" stroke="#fff" stroke-width="${4*u}"/><text x="${X(mine)}" y="${Y(mine)}" class="pl-sym" font-size="${24*u}">+</text></g>`;
   // Nordpfeil, Maßstab, Quelle
   const sb = 50 / K.m_per_img * W;
-  g += `<g transform="translate(${40*u} ${55*u})"><path d="M0 ${-30*u} L${14*u} ${12*u} L0 ${4*u} L${-14*u} ${12*u}Z" fill="#fff" stroke="#000" stroke-width="${2*u}"/><text y="${40*u}" class="pl-sym" font-size="${20*u}" fill="#fff">N</text></g>`;
-  g += `<g transform="translate(${20*u} ${H-24*u})"><rect width="${sb}" height="${7*u}" fill="#fff" stroke="#000" stroke-width="${1.5*u}"/><text x="${sb+8*u}" y="${8*u}" class="pl-lbl" font-size="${18*u}" text-anchor="start">50 m</text></g>`;
-  g += `<text x="${W-10*u}" y="${H-10*u}" class="pl-lbl" font-size="${13*u}" text-anchor="end">Luftbild © GeoSN, dl-de/by-2-0 · Karte © OSM</text>`;
+  g += `<g transform="translate(${40*u} ${55*u})"><path d="M0 ${-30*u} L${14*u} ${12*u} L0 ${4*u} L${-14*u} ${12*u}Z" fill="#fff" stroke="#000" stroke-width="${2*u}"/><text y="${40*u}" class="pl-sym" font-size="${20*u*Math.min(big,1.4)}" fill="#fff">N</text></g>`;
+  g += `<g transform="translate(${20*u} ${H-24*u})"><rect width="${sb}" height="${7*u}" fill="#fff" stroke="#000" stroke-width="${1.5*u}"/><text x="${sb+8*u}" y="${8*u}" class="pl-lbl" font-size="${18*u*big}" text-anchor="start">50 m</text></g>`;
   return `<svg viewBox="0 0 ${W} ${H}" class="plan-svg" role="img" aria-label="Luftbild ${esc(K.name)} mit Notaufnahme-Zufahrt">${g}</svg>`;
 }
 function renderPlan(id, K){
   const el = $('#dPlan'); if (!el) return;
   const mine = S.secure?.zna?.[id];
-  const src = mine ? 'Deine Markierung.' : K.src==='osm' ? 'Quelle: OpenStreetMap-Eintrag – beim ersten Besuch bestätigen.' : 'Nicht verzeichnet – bitte vor Ort prüfen und markieren.';
+  const src = mine ? 'Deine Markierung.' : K.src==='osm' ? 'Zufahrt laut OpenStreetMap, beim ersten Besuch bestätigen.' : 'Straßen und Zufahrten laut OpenStreetMap.';
+  const dot = (c,t) => `<span><i style="background:${c}"></i>${t}</span>`;
   el.innerHTML = `<h3>Klinik-Plan</h3>
-    <button class="plan-btn" id="planOpen" aria-label="Plan vergrößern">${planSvg(id, K)}</button>
-    <div class="legend"><span><i style="background:#ff1744"></i>Notaufnahme</span><span><i style="background:#00c853"></i>Einfahrt</span><span><i style="background:#1a73e8"></i>Zufahrt Gelände</span>${mine?'<span><i style="background:#d500f9"></i>Deine Markierung</span>':''}</div>
+    <button class="plan-btn" id="planOpen" aria-label="Plan vergrößern">${planSvg(id, K, 1.75)}<span class="zoom">${icon('zoom')}Vergrößern</span></button>
+    <div class="legend">${K.routes.length?dot('#ff1744','Notaufnahme'):''}${K.routes.length>1?dot('#ff9100','Weiterer Eingang'):''}${K.routes.length?dot('#00c853','Einfahrt'):''}${K.gates.length?dot('#1a73e8','Zufahrt Gelände'):''}${K.heli.length?dot('#6a1b9a','Landeplatz'):''}${mine?dot('#d500f9','Deine Markierung'):''}</div>
     ${K.text.map(t=>`<p class="kv">${esc(t)}</p>`).join('')}
-    <p class="kv"><span>Straßen ringsum:</span> ${Object.entries(K.adj).map(([d,a])=>`<b>${d}:</b> ${esc(a.join(', '))}`).join(' · ')}</p>
-    <p class="hint">${src} Einbahnstraßen und Schranken sind nicht berücksichtigt.</p>`;
+    <dl class="streets">${Object.entries(K.adj).map(([d,a])=>`<dt>${d}</dt><dd>${esc(a.join(', '))}</dd>`).join('')}</dl>
+    <p class="hint">${src} Einbahnstraßen und Schranken sind nicht berücksichtigt.<br>Luftbild © GeoSN, dl-de/by-2-0. Karte © OpenStreetMap.</p>`;
   $('#planOpen').onclick = () => openPlanFull(id, K);
 }
 let markMode = false;
@@ -391,8 +419,17 @@ function openPlanFull(id, K){
   $('#planFullBody').innerHTML = planSvg(id, K);
   $('#planMark').textContent = S.secure?.zna?.[id] ? 'Markierung ändern' : 'Notaufnahme markieren';
   $('#planUnmark').classList.toggle('hidden', !S.secure?.zna?.[id]);
-  $('#planHint').textContent = 'Zum Zoomen mit zwei Fingern ziehen.';
+  $('#planHint').textContent = 'Zum Verschieben wischen.';
   $('#planFull').classList.remove('hidden');
+  // Groß starten und auf die Notaufnahme (sonst die Mitte) ausrichten
+  const box = $('#planFullBody'), svg = box.firstElementChild, at = S.secure?.zna?.[id] || K.routes[0]?.pts.at(-1) || [.5,.5];
+  const zoom = near => {
+    svg.style.width = near ? '240%' : '100%';
+    box.scrollTo(at[0]*svg.clientWidth-box.clientWidth/2, at[1]*svg.clientHeight-box.clientHeight/2);
+    $('#planZoom').textContent = near ? 'Ganzes Gelände' : 'Näher ran';
+    $('#planZoom').onclick = () => zoom(!near);
+  };
+  zoom(true);
   $('#planMark').onclick = () => {
     if (needPin()) return;
     markMode = true; $('#planHint').textContent = 'Tippe jetzt auf die Stelle, an der der RTW zur Notaufnahme hält.';
@@ -403,7 +440,7 @@ function openPlanFull(id, K){
     const r = $('#planFullBody svg').getBoundingClientRect();
     const q = [+(((e.clientX-r.left)/r.width).toFixed(4)), +(((e.clientY-r.top)/r.height).toFixed(4))];
     if (q.some(v=>v<0||v>1)) return;
-    S.secure.zna[id] = q; if (!await persistSecure()) return; toast('Notaufnahme markiert – Navigation führt jetzt dorthin');
+    S.secure.zna[id] = q; if (!await persistSecure()) return; toast('Notaufnahme markiert. Die Navigation führt jetzt dorthin.');
     openPlanFull(id, K); openDetail(id);
   };
 }
@@ -423,7 +460,7 @@ function openEdit(id){
   closeSheets(); editing = id || null;
   const o = id ? S.secure.own.find(x=>x.id===id) : null;
   $('#editTitle').textContent = o ? 'Standort bearbeiten' : 'Eigener Standort';
-  $('#eCat').innerHTML = Object.entries(CATS).filter(([k])=>k!=='own').map(([k,c])=>`<option value="${k}">${c.i} ${c.n}</option>`).join('') + '<option value="sonst">📍 Sonstiges</option>';
+  $('#eCat').innerHTML = Object.entries(CATS).filter(([k])=>k!=='own').map(([k,c])=>`<option value="${k}">${c.n}</option>`).join('') + '<option value="sonst">Sonstiges</option>';
   $('#eName').value = o?.name || ''; $('#eCat').value = o?.cat || 'sonst';
   $('#eCoord').value = o ? o.lat.toFixed(6)+', '+o.lon.toFixed(6) : '';
   $('#eAddr').value = o?.addr || ''; $('#eNote').value = o?.note || '';
@@ -690,7 +727,8 @@ async function runCheck(p, {silent=false, force=false, main=false}={}){
       rec.state='done';
     }catch(e){
       rec.state='error';
-      rec.error=safeText(e.message,S.secure?.apiKey);
+      // Safari meldet „Load failed“, wenn die App im Hintergrund angehalten wurde oder kein Netz da ist
+      rec.error=/^(Load failed|Failed to fetch|NetworkError)/.test(e.message) ? 'Verbindung unterbrochen. Entweder kein Netz oder die App lag im Hintergrund.' : safeText(e.message,S.secure?.apiKey);
       diag.log.push(['Fehler',rec.error]);
     }
     rec.t = Date.now();
@@ -698,7 +736,7 @@ async function runCheck(p, {silent=false, force=false, main=false}={}){
     delete S.checks[key];
     renderCheckBanner(); renderDiagnosis();
     if (S.detailId===rec.destId && !$('#sheet').classList.contains('hidden')) { const cur = findPoint(rec.destId); if (cur) showCheckResult(cur); }
-    if (!silent && rec.state==='done') toast(rec.warnings.length?'Prüfung unvollständig':'Baustellen-Check fertig');
+    if (!silent && rec.state==='done') toast({sperrung:'Sperrung gemeldet',partial:'Prüfung unvollständig',hinweise:'Hinweise gefunden',frei:'Keine Hinweise gefunden'}[checkLevel(rec)]);
   })();
 }
 function checkLevel(rec){
@@ -710,23 +748,23 @@ function checkLevel(rec){
 }
 function resultHtml(rec){
   if (!rec) return '';
-  if (rec.state==='running') return `<div class="result"><h4><span class="spin">⏳</span> Prüfe Strecke ab ${esc(rec.start)} …</h4><p class="hint">Dauert ca. 20–60 s. Du kannst schon losfahren – Ergebnis erscheint hier und oben in der Liste, sobald du zurück in die App wechselst.</p></div>`;
+  if (rec.state==='running') return `<div class="result"><h4><span class="spin"></span>Prüfe Strecke ab ${esc(rec.start)} …</h4><p class="hint">Dauert etwa 20 bis 60 Sekunden. Das Ergebnis erscheint hier und oben in der Liste.</p></div>`;
   let h = '';
   const r = rec.result; const ab = rec.autobahn || [];
   const lvl = checkLevel(rec);
   const title = {frei:'Keine Hinweise gefunden', hinweise:'Hinweise im Korridor', sperrung:'Sperrung gemeldet',partial:'Prüfung unvollständig'}[lvl];
-  h += `<div class="result ${lvl}"><h4>${title}</h4><p class="hint">${esc(rec.start)} → ${esc(rec.dest)}${rec.main?' (Gelände)':''} · ${new Date(rec.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</p>`;
+  h += `<div class="result ${lvl}"><h4><i class="dot ${lvl}"></i>${title}</h4><p class="hint">${esc(rec.start)} → ${esc(rec.dest)}${rec.main?' (Gelände)':''} · ${new Date(rec.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</p>`;
   if(rec.error) h+='<div class="err">'+esc(rec.error)+'</div>';
   for(const w of rec.warnings) h+='<p>'+esc(w)+'</p>';
-  if (rec.eng?.length) h += `<b>Engstellen bis 300 m neben der Luftlinie (Fahrzeug ${esc(rec.veh)}):</b><ul>${rec.eng.map(x=>`<li>${x.bad?'⛔':'⚠️'} <b>${esc(x.t)}</b> ${esc(x.k)}${x.n?' – '+esc(x.n):''} <a href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lon}" target="_blank" rel="noopener">Karte</a></li>`).join('')}</ul><p class="hint">Liegt sie auf deiner Route? Google Maps kennt keine Fahrzeughöhe.</p>`;
-  if (ab.length) h += `<b>Autobahn GmbH (amtlich):</b><ul>${ab.map(w=>`<li>${w.blocked?'🔴':'🟡'} <b>${esc(w.road)} ${esc(w.title)}</b> ${esc(w.sub)}<br><span class="hint">${esc(w.desc)}</span></li>`).join('')}</ul>`;
+  if (ab.length) h += `<b>Autobahn GmbH (amtlich):</b><ul>${ab.map(w=>`<li class="${w.blocked?'bad':''}">${w.blocked?'Gesperrt: ':''}<b>${w.title.startsWith(w.road)?'':esc(w.road)+' '}${esc(w.title)}</b> ${esc(w.sub)}<br><span class="hint">${esc(w.desc)}</span></li>`).join('')}</ul>`;
   const m = (r?.meldungen||[]).slice().sort((x,y)=>(y.auf_strecke===true)-(x.auf_strecke===true));
-  if (m.length) h += `<b>Lokale Berichte (Claude):</b><ul>${m.map(x=>`<li>${x.art==='Vollsperrung'?'🔴':'🟡'} <b>${esc(x.art||'')}</b> ${esc(x.ort||'')}${x.strasse?', '+esc(x.strasse):''}${x.auf_strecke===false?' <i>(nur Umgebung)</i>':''}<br>${x.zeitraum?`<span class="hint">${esc(x.zeitraum)}</span><br>`:''}${rec.citations?.includes(sourceURL(x.quelle))?`<a href="${esc(sourceURL(x.quelle))}" target="_blank" rel="noopener noreferrer">${esc(x.quelle.replace(/^https?:\/\/(www\.)?/,'').slice(0,60))}</a>`:''}</li>`).join('')}</ul>`;
+  if (m.length) h += `<b>Lokale Berichte (Claude):</b><ul>${m.map(x=>`<li class="${x.art==='Vollsperrung'?'bad':''}"><b>${esc(x.art||'')}</b> ${esc(x.ort||'')}${x.strasse?', '+esc(x.strasse):''}${x.auf_strecke===false?' <i>(nur Umgebung)</i>':''}<br>${x.zeitraum?`<span class="hint">${esc(x.zeitraum)}</span><br>`:''}${rec.citations?.includes(sourceURL(x.quelle))?`<a href="${esc(sourceURL(x.quelle))}" target="_blank" rel="noopener noreferrer">${esc(x.quelle.replace(/^https?:\/\/(www\.)?/,'').slice(0,60))}</a>`:''}</li>`).join('')}</ul>`;
   else if (rec.result && !rec.warnings.length) h += `<p class="hint">Lokale Berichte: nichts Aktuelles gefunden.</p>`;
+  if (rec.eng?.length) h += `<b>Engstellen bis 300 m neben der Luftlinie (Fahrzeug ${esc(rec.veh)}):</b><ul>${rec.eng.map(x=>`<li><b>${esc(x.t)}</b>${x.bad?' (passt nicht)':' (knapp)'} ${esc(x.k)}${x.n?' – '+esc(x.n):''} <a href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lon}" target="_blank" rel="noopener">Karte</a></li>`).join('')}</ul><p class="hint">Nur wichtig, wenn deine Route dort entlangführt. Google Maps kennt keine Fahrzeughöhe.</p>`;
   if (rec.raw) h += `<p class="hint">Antwort nicht im erwarteten Format:</p><div class="note">${esc(rec.raw)}</div>`;
   if (rec.cost) h += `<p class="hint">${summary(rec.cost)}</p>`;
   if (rec.citations?.length) h+=`<details><summary>Quellen (${rec.citations.length})</summary>${rec.citations.map(url=>`<p><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a></p>`).join('')}</details>`;
-  h += `<p class="hint">Ohne Gewähr – Hinweise können fehlen oder veraltet sein.</p></div>`;
+  h += `<p class="hint">Ohne Gewähr. Hinweise können fehlen oder veraltet sein.</p></div>`;
   return h;
 }
 function showCheckResult(p){
@@ -745,9 +783,8 @@ function renderCheckBanner(){
   const point=rec && findPoint(rec.destId);
   if (!point || S.locked || !origin() || key!==checkKey(origin(),point) || Date.now()-rec.t > CHECK_TTL){ el.classList.add('hidden'); return; }
   const lvl=checkLevel(rec);
-  const icon = {running:'⏳', partial:'⚠️', frei:'🟢', hinweise:'🟡', sperrung:'🔴'}[lvl];
   const txt = {running:'wird geprüft …', partial:'unvollständig', frei:'keine Hinweise', hinweise:'Hinweise', sperrung:'Sperrung gemeldet'}[lvl];
-  el.innerHTML = `<span class="grow">${icon} Baustellen → <b>${esc(rec.destName||rec.dest)}</b>: ${txt}</span><button class="btn" id="cbOpen">Zeigen</button><button class="btn" id="cbX">✕</button>`;
+  el.innerHTML = `<i class="${lvl==='running'?'spin':'dot '+lvl}"></i><span class="grow"><b>Baustellen: ${txt}</b> ${esc(point[2])}</span><button class="btn" id="cbOpen">Zeigen</button><button class="icon" id="cbX" aria-label="Hinweis ausblenden"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>`;
   el.classList.remove('hidden');
   $('#cbOpen').onclick = () => { if (findPoint(rec.destId)) openDetail(rec.destId); };
   $('#cbX').onclick = () => { LS.del('lastCheck'); el.classList.add('hidden'); };
@@ -822,9 +859,9 @@ function fillSettings(){
   $('#sLegacy').classList.toggle('hidden', !legacyAvailable() || LS.get('transferred',false));
   $('#sKey').placeholder = S.locked ? 'Gesperrt' : S.cryptoKey?'sk-ant-…':'Zuerst PIN festlegen';
   $('#sModel').value = settings.model; $('#sAuto').checked = settings.auto; $('#sRestrict').checked = settings.restrict;
-  $('#sDomains').value = settings.domains; $('#sVh').value = settings.vh; $('#sVw').value = settings.vw;
+  $('#sDomains').value = settings.domains; for (const k of ['vh','vw']) $(k==='vh'?'#sVh':'#sVw').value = settings[k].toFixed(2).replace('.',',');
   const hasPin = !!LS.get('enc', null);
-  $('#pinState').textContent = hasPin ? '🔒 PIN aktiv – API-Key, eigene Punkte und Notizen sind verschlüsselt (AES-256). Automatische Sperre nach 30 min im Hintergrund.' : 'Für API-Key, eigene Punkte, Notizen und Markierungen zuerst eine PIN festlegen.';
+  $('#pinState').textContent = hasPin ? 'PIN aktiv. API-Key, eigene Punkte und Notizen sind verschlüsselt (AES-256). Die App sperrt sich nach 30 Minuten im Hintergrund.' : 'Für API-Key, eigene Punkte, Notizen und Markierungen zuerst eine PIN festlegen.';
   $('#sPin').textContent = S.locked?'Entsperren':hasPin ? 'PIN ändern' : 'PIN festlegen';
   $('#sPinOff').classList.toggle('hidden', !S.cryptoKey || hasPrivateData());
   $('#sLock').classList.toggle('hidden', !S.cryptoKey);
@@ -863,7 +900,7 @@ $('#sTest').onclick = async () => {
     const raw=await res.text();
     if(S.locked) return;
     $('#sTestOut').textContent = res.ok ? 'Key funktioniert. Die Webfreigaben prüft erst ein Check.' : 'HTTP '+res.status+' · '+safeText(raw,key);
-  }catch(e){ $('#sTestOut').textContent='❌ Keine Verbindung: '+e.message; }
+  }catch(e){ $('#sTestOut').textContent='Keine Verbindung: '+e.message; }
 };
 $('#sExport').onclick = () => {
   if (S.locked) return askPin('unlock');
@@ -918,6 +955,7 @@ $('#sUpdate').onclick = async () => {
 // ---------- Start ----------
 async function init(){
   S.cats = Object.assign(Object.fromEntries(Object.entries(CATS).map(([k,c])=>[k,c.on])), LS.get('cats', {}));
+  S.onlyKh = LS.get('onlyKh', false);
   renderChips();
   if (LS.get('enc', null)){ S.locked = true; S.secure = null; }
   else S.secure = {apiKey:'', own:[], notes:{}, zna:{}};
