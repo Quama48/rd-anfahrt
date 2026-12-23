@@ -33,6 +33,9 @@ DOUBT = {"w23411134": "Unsicher: Laut Kartendaten geht es über den Hohenthalpla
 KEEP = {"w364588888": {"Notfallzentrum": "", "Kindernotaufnahme": ""}, "w478312798": {"Notaufnahme": " Unterwegs eine Schranke."}}
 BOTH = {"w478312798"}  # hier widersprechen sich die Kartendaten: beide Möglichkeiten nennen, doubt
 
+# Geprüfte Angaben, ob es (noch) eine Notaufnahme gibt
+ER = {e["id"]: e for e in json.loads(Path(__file__).with_name("er.json").read_text())}
+
 
 def bearing(dx, dy): return DIRS[round((math.degrees(math.atan2(dx, dy)) + 360) % 360 / 45) % 8]
 def seglen(a, b): return math.hypot(a[0] - b[0], a[1] - b[1])
@@ -132,6 +135,13 @@ def build(p, znas, limits, old):
             if "highway" not in t and ids and ZNA_NAME.search(n) and not ZNA_NOT.search(n):
                 q = [XY[i] for i in ids]
                 add(n, (sum(a for a, _ in q) / len(q), sum(b for _, b in q) / len(q)), "gebaeude")
+
+    er = ER.get(hid, {})
+    note_er = er.get("note", "") if er.get("er") is False else ""
+    closed_er = bool(re.search(r"geschlossen|keine Notaufnahme|eingestellt", note_er))
+    if closed_er: zna = []  # keine Route zu einer Notaufnahme, die es nicht mehr gibt
+    elif note_er:  # Einschränkung steht im Eingangsnamen, sonst sieht es im Plan nach allgemeiner Notaufnahme aus
+        zna = [(f"{n} ({note_er.split(' (')[0]})", xy, kind) for n, xy, kind in zna]
 
     # --- Wegenetz, rückwärts (Kanten zeigen vom Ziel weg); free = ohne Einbahnregeln ---
     rev, free, nstreet, streets = {}, {}, {}, []
@@ -275,7 +285,7 @@ def build(p, znas, limits, old):
             s += " Der genaue Eingang ist nicht verzeichnet, Ziel ist " + ("das so benannte Gebäude." if r["kind"] == "gebaeude" else "der so benannte Punkt.")
             doubt = True
         text.append(s)
-    if not routes:
+    if not routes and not closed_er:
         text.append("Zufahrt zur Notaufnahme nicht verzeichnet. Beim ersten Besuch auf dem Luftbild markieren.")
     g = dict.fromkeys(f"im {IM[x['side']]}" + (f" über {x['street']}" if x["street"] else "")
                       for x in sorted(gates_out, key=lambda x: DIRS.index(x["side"])))

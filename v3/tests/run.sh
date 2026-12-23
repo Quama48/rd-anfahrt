@@ -2,9 +2,9 @@
 # Alle Tests in v3/tests nacheinander (nie mehrere Browser gleichzeitig), am Ende eine Übersicht.
 # bash v3/tests/run.sh      Startet bei Bedarf selbst einen Server auf :8765 (BASE=… für einen anderen).
 cd "$(dirname "$0")" || exit 2
-export BASE="${BASE:-http://localhost:8765}"
+# BASE nur weiterreichen, wenn gesetzt: jeder Test hat seinen eigenen Standard
 server=
-if [ "$BASE" = http://localhost:8765 ] && ! curl -s -o /dev/null "$BASE/v3/"; then
+if [ -z "$BASE" ] && ! curl -s -o /dev/null http://localhost:8765/v3/; then
   python3 -m http.server 8765 -d ../.. >/dev/null 2>&1 & server=$!
   trap 'kill "$server" 2>/dev/null' EXIT
   sleep 1

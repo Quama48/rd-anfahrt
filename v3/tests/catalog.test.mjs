@@ -102,3 +102,15 @@ test('in Sachsen keine Notaufnahme ohne Beleg', () => {
   // auch kein Eingang an geschlossenen oder unklaren Häusern (Zwickau Werdauer Str., Grünau, Rabenstein)
   for (const id of ['n3826163670', 'n11610224390', 'n367050929']) assert.notEqual(catalog.get(id)?.er, true, id);
 });
+
+test('keine Notaufnahme ohne Beleg auf Karte, in Suche oder als Ziel', () => {
+  for (const id of ['n3826163670', 'n11610224390', 'n367050929']) assert.equal(catalog.get(id)?.cat, 'kh', id);
+  for (const p of catalog.points.filter(p => p.cat === 'kh' && p.er === false && catalog.target(p.id)))
+    assert.doesNotMatch(catalog.target(p.id).label, /^(?!.*\(nur ).*(notaufnahme|notfall)/i, p.name);
+});
+
+test('Uniklinikum Leipzig: Ziel ist die Zentrale Notfallaufnahme, nicht Kopfklinik oder Riebeckstraße', () => {
+  assert.equal(catalog.target('w402967441').street, 'Paul-List-Straße');
+  assert.equal(catalog.nextErs({ lat: 51.32451, lon: 12.40209 }, null, 1)[0].point.id, 'w402967441');
+  assert.match(catalog.target('w402967441', 'Kindernotaufnahme').label, /Kinder/);
+});

@@ -13,6 +13,9 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 #griff { flex: none; position: relative; width: 100%; }
 /* Tippfläche größer als die sichtbare Zone, ohne Platz zu kosten */
 #griff::after { content: ""; position: absolute; left: 25%; right: 25%; top: -20px; height: 48px; }
+/* Voll offen liegt über dem Griff nur 12 px Rand: sonst blieben von 48 px Tippfläche 40 */
+#app[data-snap="full"] #griff { height: 32px; }
+#app[data-snap="full"] #griff::after { top: -12px; height: 44px; }
 
 #views { flex: 1; min-height: 0; position: relative; }
 .view { position: absolute; inset: 0; display: flex; flex-direction: column; }

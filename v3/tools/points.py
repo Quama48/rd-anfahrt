@@ -257,6 +257,16 @@ def main(pbf, full=None):
             p[7] = " · ".join(x for x in p[7].split(" · ") if x != "Notaufnahme")
             print("ohne Beleg:", pid, p[2])
 
+    # Ein Eingang an einem Haus ohne belegte Notaufnahme stünde rot auf der Karte: auf das Haus umleiten
+    for pid, p in list(out.items()):
+        if p[1] != "zna" or outside[pid][0]: continue
+        by = [q for q in out.values() if q[1] == "kh" and meters(p[3], p[4], q[3], q[4]) < 400]
+        proven_near = any(q[1] == "kh" and outside[q[0]][1] == 1 and meters(p[3], p[4], q[3], q[4]) < 600 for q in out.values())
+        if by and not proven_near:
+            alias[pid] = min(by, key=lambda q: meters(p[3], p[4], q[3], q[4]))[0]
+            del out[pid]
+            print("Eingang ohne Notaufnahme entfernt:", pid, p[2])
+
     # Ersetzte Objekte (Knoten → Fläche usw.): alte ID auf den Nachfolger legen
     was = {p[0]: p for p in old}
     for pid in list(gone):

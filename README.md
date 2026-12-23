@@ -1,5 +1,18 @@
 # RD Anfahrt Sachsen
 
+**Aktuell ist Version 3:** https://quama48.github.io/rd-anfahrt/v3/ (Code in `v3/`).
+Version 1 (Wurzel) und Version 2 (`v2/`) bleiben unverändert online. Der Text ab „Inhalt“ beschreibt Version 1.
+
+## Version 3
+- Eigene Offline-Karte und eigener Offline-Router: ungefähre Fahrzeiten auf der Straße statt Luftlinie.
+- Klinikpläne für ganz Sachsen, belegte Zufahrten zur Notaufnahme eingezeichnet, unsichere als solche markiert.
+- Private Daten (eigene Orte, Notizen, Markierungen, API-Key) verschlüsselt auf dem Gerät, auf Wunsch mit PIN oder Face ID.
+- Baustellen-Check aus Autobahn GmbH, amtlichen Sperrungen des Freistaats und optional Claude.
+- Die amtlichen Sperrungen holt `.github/workflows/sperrungen.yml` täglich.
+- Bauplan `v3/ARCHITEKTUR.md`, Gestaltung `v3/DESIGN.md`, Daten neu bauen `v3/tools/README.md`,
+  Tests `bash v3/tests/run.sh`, Sicherheit `v3/tests/SICHERHEIT.md`.
+- Nach jeder Änderung an Dateien der App: `python3 v3/tools/sw_manifest.py`.
+
 Offline-Web-App (PWA) für das iPhone: Anfahrtspunkte für den Rettungsdienst in ganz Sachsen.
 Favoriten oben, danach die nächsten Punkte zum aktuellen Standort. Navigation per Google Maps,
 optionaler Baustellen-Check mit Claude.

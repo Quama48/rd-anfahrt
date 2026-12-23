@@ -32,4 +32,4 @@
 
 .d-notiztext { white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 .d-mehr .fein { margin-top: var(--s4); }
-.view-detail .view-title { hyphens: auto; }
+.view-detail .view-title { hyphens: manual; }   /* Trennstellen setzt detail.js, sonst „Klini-kum“ */

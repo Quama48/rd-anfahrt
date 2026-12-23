@@ -215,7 +215,7 @@ export function level(rec) {
   return rec.autobahn.length || rec.land.length || rec.limits.length || r.meldungen.length || r.ergebnis !== 'frei' ? 'hinweise' : 'frei';
 }
 /**
- * Amtlich vollständig geprüft, nur die Websuche fehlt (kein API-Key). Das sagen wir genauer als „unvollständig“.
+ * Amtlich vollständig geprüft, nur die Websuche fehlt (kein API-Key). Die Überschrift nennt beides, das Zeichen ist nie ein Haken.
  * @returns {null|'leer'|'hinweise'} leer = nichts gemeldet
  */
 export function officialOnly(rec) {
@@ -223,7 +223,7 @@ export function officialOnly(rec) {
   return rec.autobahn.length || rec.land.length || rec.limits.length ? 'hinweise' : 'leer';
 }
 /** Überschrift zum Urteil */
-export const title = rec => ({ leer: 'Amtlich nichts gemeldet', hinweise: 'Amtliche Hinweise auf der Strecke' }[officialOnly(rec)] || {
+export const title = rec => ({ leer: 'Amtlich nichts gemeldet, Prüfung unvollständig', hinweise: 'Amtliche Hinweise, Prüfung unvollständig' }[officialOnly(rec)] || {
   running: 'Strecke wird geprüft', frei: 'Keine Hinweise gefunden', hinweise: 'Hinweise auf der Strecke', partial: 'Prüfung unvollständig',
   sperrung: rec && closed(rec) ? 'Sperrung gemeldet' : 'Fahrzeug passt nicht durch',
 }[level(rec)] || '');

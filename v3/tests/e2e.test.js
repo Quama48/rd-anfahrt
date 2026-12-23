@@ -142,7 +142,8 @@ const audit = page => page.evaluate(() => {
     const n = label(e), id = n || e.outerHTML.slice(0, 80);
     if (!n) bad.push('ohne Namen: ' + id);
     const hits = (dx, dy) => e.contains(document.elementFromPoint(r.x + r.width / 2 + dx, r.y + r.height / 2 + dy));
-    const wide = r.width >= 44 || hits(-21, 0) && hits(21, 0), high = r.height >= 44 || hits(0, -21) && hits(0, 21);
+    const span = (x, y) => { let n = 1; for (const d of [-1, 1]) for (let i = 1; i < 44 && hits(x * d * i, y * d * i); i++) n++; return n; };
+    const wide = r.width >= 44 || span(1, 0) >= 44, high = r.height >= 44 || span(0, 1) >= 44;
     if (!wide || !high) bad.push(`Tippfläche ${Math.round(r.width)}×${Math.round(r.height)}: „${id.slice(0, 40)}“`);
   }
   const rgb = s => { const c = document.createElement('canvas').getContext('2d'); c.canvas.width = c.canvas.height = 1; c.fillStyle = s; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
@@ -150,7 +151,7 @@ const audit = page => page.evaluate(() => {
   const ground = e => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c[3] > .9) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
   for (const e of document.querySelectorAll('#app *, dialog *')) {
     const own = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join('');
-    if (own.length < 2 || !visible(e) || e.closest('button:disabled') || seen.size > 150) continue;
+    if (e instanceof SVGElement || own.length < 2 || !visible(e) || e.closest('button:disabled') || seen.size > 150) continue;
     const c = getComputedStyle(e), a = lum(rgb(c.color)), b = lum(ground(e)), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
     const big = parseFloat(c.fontSize) >= 24 || parseFloat(c.fontSize) >= 18.6 && +c.fontWeight >= 700;
     const key = c.color + ground(e); if (k < (big ? 3 : 4.5) && !seen.has(key)) { seen.add(key); bad.push(`Kontrast ${k.toFixed(1)}: „${own.slice(0, 30)}“`); }
@@ -429,7 +430,7 @@ section('check', 'Baustellen-Check: ohne Key unvollständig, mit Key vorgetäusc
   await start(s); await addOwn(p); await sign(p).waitFor({ timeout: 20000 });
   await go(p, 'detail', { id: 'ue2e1' });
   await checkButton(p).click();
-  await see(p, /unvollständig|Amtlich nichts gemeldet|Amtliche Hinweise/i, 10000);
+  await see(p, /unvollständig/i, 10000);
   if (!/unvollständig/i.test(await text(p))) s.errors.push('ABNAHME 25: Ergebnis ohne API-Key heißt nicht „unvollständig“ (Titel: „Amtlich nichts gemeldet/Amtliche Hinweise“)');
   await button(p, /In Claude fragen/).waitFor();
   assert.equal(s.api.filter(a => a.host === 'api.anthropic.com').length, 0, 'ohne Key darf nichts an Claude gehen');
@@ -578,7 +579,7 @@ section('bedienung', 'Tippflächen ≥ 44 px, Namen für alle Knöpfe, Kontrast 
     try {
       s = await session(opt); s.name = name;
       await Promise.race([fn(s, s.page), new Promise((_, no) => { timer = setTimeout(() => no(new Error('Abschnitt dauert länger als 60 s')), 60000); })]);
-    } catch (e) { err = e.message.split('\n').slice(0, 6).join('\n     '); if (s) await shot(s, 'FEHLER-' + name); }
+    } catch (e) { err = e.message.split('\n').slice(0, 30).join('\n     '); if (s) await shot(s, 'FEHLER-' + name); }
     clearTimeout(timer);
     const logs = s ? [...new Set(s.errors)].slice(0, 6) : [];
     if (err || logs.length) failed.push(name);

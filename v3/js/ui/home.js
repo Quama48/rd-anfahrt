@@ -95,7 +95,7 @@ function drawEr() {
     else {
       const t = r.target, name = r.point.name;
       const label = r.unsure ? 'Notaufnahme nicht belegt' : t.mine ? 'Deine Markierung' : t.label === name || t.label === 'Notaufnahme' ? '' : t.label;
-      const way = t.street ? `über ${t.street}${t.side ? `, ${t.side}seite` : ''}` : t.mine ? '' : 'Zufahrt unbekannt';
+      const way = t.street ? `über ${t.street}${t.doubt ? ', unsicher' : t.side ? `, ${t.side}seite` : ''}` : t.mine ? '' : 'Zufahrt unbekannt';
       const lines = [label, way].filter(Boolean);
       main = html`<button type="button" class="wegweiser gross" data-nav="${r.point.id}" aria-label="Navigieren: ${[name, ...lines, spoken(r)].join(', ')}">
           <span class="ziel"><b>${soft(name)}</b><small>${lines.map((l, n) => html`${n ? raw('<br>') : ''}${l}`)}</small></span>${zeit(r, 'xl')}</button>
@@ -113,7 +113,9 @@ const LEVEL_ICON = { running: 'works', frei: 'check', hinweise: 'works', sperrun
 function drawHints() {
   const last = loaded && check.latest(), lv = last && check.level(last.rec), key = last && `${last.point.id}/${last.rec.t}/${lv}`;
   const urgent = lv === 'sperrung';
-  const c = LEVEL_ICON[lv] && key !== LS.get('checkGone', '') && html`<div class="banner pruefung ${urgent ? 'sperrung' : lv === 'frei' ? 'ok' : ''}" role="status">${icon(LEVEL_ICON[lv])}
+  // Ohne API-Key gleiche Symbole wie in der Prüfansicht
+  const sign = { leer: 'info', hinweise: 'works' }[last && check.officialOnly(last.rec)] || LEVEL_ICON[lv];
+  const c = sign && key !== LS.get('checkGone', '') && html`<div class="banner pruefung ${urgent ? 'sperrung' : lv === 'frei' ? 'ok' : ''}" role="status">${icon(sign)}
     <button type="button" class="mehr" data-check="${last.point.id}"><b>${check.title(last.rec)}</b><small>${last.point.name}</small></button>
     <button type="button" class="btn icon" data-gone="${key}" aria-label="Hinweis schließen">${icon('close')}</button></div>`;
   // Eine Sperrung gehört über den Wegweiser, alles andere stört dort nur

@@ -44,8 +44,8 @@ const group = (name, items) => items?.length ? html`<h3>${name}</h3><ul class="m
 function result(rec) {
   const lvl = check.level(rec), res = rec.result;
   const found = [...(res?.meldungen || [])].sort((a, b) => b.auf_strecke - a.auf_strecke);
-  const only = check.officialOnly(rec), quiet = only === 'leer';
-  const sign = { sperrung: 'closed', frei: 'check', hinweise: 'works', partial: only ? (quiet ? 'check' : 'works') : 'warning' }[lvl];
+  const only = check.officialOnly(rec);
+  const sign = { sperrung: 'closed', frei: 'check', hinweise: 'works', partial: only ? (only === 'leer' ? 'info' : 'works') : 'warning' }[lvl];
   return html`<div class="banner${lvl === 'sperrung' ? ' sperrung' : lvl === 'frei' ? ' ok' : ''}">${lvl === 'running' ? html`<span class="dreher"></span>` : ico(sign)}<div><b>${check.title(rec)}</b>
       ${rec.start && html`<p>${rec.start} → ${rec.dest}, ${new Date(rec.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</p>`}
       ${rec.state === 'running' && html`<p>${lvl === 'running' ? 'Das dauert bis zu einer Minute. Du kannst schon losfahren.' : 'Die Suche läuft noch weiter.'}</p>`}

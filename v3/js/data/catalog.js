@@ -53,7 +53,7 @@ const SYN = {
 function index(p) {
   const n = ' ' + clean(p.name) + ' ';
   const k = kliniken[p.id];
-  const extra = (k?.routes || []).map(r => r.zna).join(' ');
+  const extra = routesOf(p).map(r => r.zna).join(' ');
   const h = n + clean([p.town, p.addr, p.info, CATS[p.cat]?.n, p.cat === 'kh' ? 'Krankenhaus' : '', p.sub, extra].join(' ')) + ' ';
   Object.defineProperty(p, '_s', { value: { n, h }, enumerable: false, configurable: true });
   for (const w of h.split(' ')) if (w.length > 2 && !/\d/.test(w)) vocab.add(w);
@@ -90,6 +90,8 @@ function load() {
       const key = cell(lat, lon); if (!placeGrid.has(key)) placeGrid.set(key, []);
       placeGrid.get(key).push({ name: name.split(' - ')[0], type, lat, lon });
     }
+    // Die erste Zufahrt ist das Navigationsziel: allgemeine Notaufnahme vor Kinder-, Kopfklinik- und Nachteingang
+    for (const k of Object.values(kliniken)) k.routes?.sort((a, b) => SPECIAL.test(norm(a.zna)) - SPECIAL.test(norm(b.zna)));
     points = pts.map(make); byId = new Map(points.map(p => [p.id, p]));
     for (const id in kliniken) { const p = byId.get(id); if (p) { p.plan = true; if (kliniken[id].routes?.length && p.er === null && p.outside) p.er = true; } }
     // Eingang auf dem Gelände belegt die Notaufnahme, wo der Klinik selbst das Merkmal fehlt
@@ -112,10 +114,12 @@ const near = (a, b, max) => Math.abs(a.lat - b.lat) < 0.02 && Math.abs(a.lon - b
 const get = id => byId.get(id) || own.find(p => p.id === id) || byId.get(alias[id]);
 
 // ---------- Ziel ----------
+// Ohne Notaufnahme zählen nur Zufahrten, deren Name die Einschränkung selbst nennt („nur Kinder …“)
+const routesOf = p => (kliniken[p.id]?.routes || []).filter(r => p.er !== false || /\(nur /.test(r.zna));
 /** Zufahrt, die zum Suchtext passt (z. B. „Kindernotaufnahme“): nur wenn der Text nicht schon den Kliniknamen meint */
 function entrance(p, words) {
-  const routes = kliniken[p.id]?.routes;
-  if (!routes?.length || !words.length) return null;
+  const routes = routesOf(p);
+  if (!routes.length || !words.length) return null;
   const rest = words.filter(w => !(p._s.n + clean(p.town)).includes(w.w));
   if (!rest.length) return null;
   const r = routes.find(r => { const t = clean(r.zna); return rest.every(w => w.alts.some(a => t.includes(a))); });
@@ -133,8 +137,8 @@ function target(id, q = '') {
   }
   const hit = entrance(p, parse(q));
   if (hit) return hit;
-  const r = k?.routes?.[0];
-  if (r) return { lat: r.lat, lon: r.lon, label: r.zna, street: r.street, side: r.side };
+  const r = routesOf(p)[0];
+  if (r) return { lat: r.lat, lon: r.lon, label: r.zna, street: r.street, side: r.side, ...(k?.doubt && { doubt: true }) };
   if (p.cat === 'kh' && p.er) {
     const z = points.filter(z => z.cat === 'zna' && !SPECIAL.test(norm(z.name)) && near(p, z, 0.3))
       .sort((a, b) => km(p.lat, p.lon, a.lat, a.lon) - km(p.lat, p.lon, b.lat, b.lon))[0];

@@ -28,7 +28,7 @@ function signs(refs) {
 }
 
 /** Weiche Trennstellen für lange Wörter, sonst steht ein einzelnes „s“ in der nächsten Zeile */
-const soft = s => s.replace(/\p{L}{16,}/gu, w => w.replace(/(\p{L}{4,}?)(?=(?:krankenhaus|klinik|zentrum|wache|heim|station|stift|schule|feuerwehr|pflege)\p{L}*$)/giu, '$1\u00ad'));
+const soft = s => s.replace(/\p{L}{14,}/gu, w => w.replace(/(\p{L}{4,}?)(?=(?:krankenhaus|klinik|zentrum|wache|heim|station|stift|schule|feuerwehr|pflege)\p{L}*$)/giu, '$1\u00ad'));
 
 async function editNote(p) {
   if (vault.status !== 'open' && !await askUnlock()) return;
@@ -77,8 +77,9 @@ view('detail', {
     function access() {
       const t = target, clinic = KLINIK.includes(p.cat), lines = [];
       if (t.mine) lines.push('Zu deiner Markierung', 'Von dir im Klinikplan gesetzt');
+      // Zuerst: Der Klinikplan kennt manchmal noch den Eingang einer geschlossenen Notaufnahme
+      else if (clinic && p.er === false) lines.push('Keine allgemeine Notaufnahme verzeichnet', t.street ? 'Zufahrt ' + via(t) : 'Navigation führt zum Klinikgelände.');
       else if (t.street) { if (K?.routes.length > 1) lines.push(t.label); lines.push('Zufahrt ' + via(t)); }
-      else if (clinic && p.er === false) lines.push('Keine Notaufnahme verzeichnet', 'Navigation führt zum Klinikgelände.');
       else if (clinic) lines.push('Zufahrt unbekannt', p.cat === 'zna' || t.label === 'Notaufnahme' ? 'Navigation führt zur Notaufnahme, wie sie auf der Karte steht.' : 'Navigation führt zum Klinikgelände.');
       if (p.addr || p.town) lines.push(p.addr || p.town);
       if (!clinic) lines.push(p.own ? [CATS.own.n, p.sub].filter(Boolean).join(', ') : CATS[p.cat]?.n);

@@ -251,6 +251,8 @@ view('settings', {
       data() {
         const l = vault.status === 'open' ? vault.legacy() : null;
         const olds = l ? ['v2', 'v1'].filter(k => l[k] && !l.done[k]) : [];
+        // Nur bei Änderung neu zeichnen: Eine offene Dateiauswahl verlöre sonst ihr Feld und die Datei käme nie an
+        const key = olds.join(); if (sec('data').dataset.olds === key) return; sec('data').dataset.olds = key;
         render(sec('data'), html`<h2>Sichern und Übernehmen</h2>
           <div class="btns">
             <button type="button" class="btn linie" data-act="export">${icon('share')}Exportieren</button>
