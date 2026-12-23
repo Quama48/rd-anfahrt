@@ -31,7 +31,7 @@ DOUBT = {"w23411134": "Unsicher: Laut Kartendaten geht es über den Hohenthalpla
 # v2-Zufahrten, die bleiben, weil der Kartengrund für eine Änderung nicht eindeutig ist (Begründung in plans_auswahl.txt).
 # Wert: Straßen auf dem Weg, die zusätzlich im Text stehen
 KEEP = {"w364588888": {"Notfallzentrum": "", "Kindernotaufnahme": ""}, "w478312798": {"Notaufnahme": " Unterwegs eine Schranke."}}
-BOTH = {"w478312798"}  # hier widersprechen sich die Kartendaten: beide Möglichkeiten nennen, doubt
+BOTH = {"w478312798"}  # Kartendaten widersprüchlich, am 23.12.2026 vor Ort bestätigt: Zufahrt stimmt, die andere geht auch
 
 # Geprüfte Angaben, ob es (noch) eine Notaufnahme gibt
 ER = {e["id"]: e for e in json.loads(Path(__file__).with_name("er.json").read_text())}
@@ -295,9 +295,7 @@ def build(p, znas, limits, old):
     if len(p) > 9 and p[9] != 1 and note: text.insert(0, "Achtung: " + "; ".join(note) + ".")
     if hid in BOTH and alt:
         for r in alt:
-            text.insert(0, f"Unsicher: {r['zna']} über die Zufahrt oben oder über {r['street']} im {IM[r['side']]} (ca. {r['m']}\u00a0m), "
-                           "die Kartendaten sind hier widersprüchlich. Vor Ort der Beschilderung folgen.")
-        doubt = True
+            text.insert(len(found), f"Alternative: {r['zna']} auch über {r['street']} im {IM[r['side']]} erreichbar (ca. {r['m']}\u00a0m).")
     if hid in DOUBT and routes: text.insert(0, DOUBT[hid]); doubt = True
 
     px = 1100 / max(W, H)

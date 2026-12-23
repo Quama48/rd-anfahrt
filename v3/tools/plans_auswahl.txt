@@ -43,7 +43,7 @@
 # NICHT ÜBERNOMMEN (v2 bleibt, plans.py KEEP):
 #   Radebeul: neu wäre Borstraße/Süd (261 m). v2 Heinrich-Zille-Straße/Nord führt über einen Poller mit motor_vehicle=no
 #     (Knoten 9457546765), aber auf einem Weg service=emergency_access; Klinikadresse ist Heinrich-Zille-Straße.
-#     Nicht eindeutig -> alte Zufahrt, doubt, beide Möglichkeiten im Text.
+#     Am 23.12.2026 vor Ort bestätigt: alte Zufahrt stimmt, Borstraße geht auch -> kein doubt, beide im Text.
 #   Dresden-Neustadt, Notfallzentrum: gleiche Stelle an der Ecke, neu nur anders benannt (Dopplerstraße) -> Kopernikusstraße.
 #   Dresden-Neustadt, Kindernotaufnahme: neu wäre Industriestraße/Südost (159 m statt 169 m). Weder Einbahn noch Sperre
 #     auf dem v2-Weg -> Kopernikusstraße bleibt.
