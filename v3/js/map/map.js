@@ -40,7 +40,7 @@ export function createMap(el, { theme = 'dark' } = {}) {
 
   const s = { theme, points: [], byId: new Map(), favs: new Set(), times: null, sel: null, limits: [], works: [], pad: { top: 0, bottom: 0, left: 0, right: 0 } };
   const data = { user: FC([]), points: FC([]), route: FC([]), limits: FC([]), works: FC([]) };
-  let lib, map, tiles = null, archive, live = false, cam = null, view = null;
+  let lib, map, tiles = null, archive, rev = 0, live = false, cam = null, view = null;
 
   const credit = Object.assign(document.createElement('a'), { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener', textContent: '© OpenStreetMap', className: 'map-credit' });
   credit.style.cssText = 'position:absolute;z-index:1;font:500 11px/1 var(--schrift,system-ui,sans-serif);padding:3px 5px;border-radius:5px;text-decoration:none';
@@ -64,7 +64,7 @@ export function createMap(el, { theme = 'dark' } = {}) {
       // Klinik und ihr Notaufnahme-Eingang sind eine Marke; der Eingang erscheint erst nah dran
       const twin = cat === 'zna' && reds.some(q => Math.abs(q.lat - p.lat) < .006 && Math.abs(q.lon - p.lon) < .0095);
       if (cat === 'zna') reds.push(p);
-      out.push(pt(p, { id: p.id, cat, twin, name: p.name || '', fav: s.favs.has(p.id), sel, prio: PRIO[cat], time: cat === 'zna' && Number.isFinite(t) ? Math.max(1, Math.round(t)) + ' min' : '' }));
+      out.push(pt(p, { id: p.id, cat, twin, name: p.name || '', fav: s.favs.has(p.id), sel, prio: PRIO[cat], time: cat === 'zna' && Number.isFinite(t) ? 'ca. ' + Math.max(1, Math.round(t)) + ' min' : '' }));
     };
     if (s.sel) add(s.sel, true);
     for (const p of s.points) if (p.cat !== 'zna') add(p, false);
@@ -128,7 +128,8 @@ export function createMap(el, { theme = 'dark' } = {}) {
     try {
       const { PMTiles } = await import('../../vendor/pmtiles.mjs');
       const a = new PMTiles(new MapSource()), h = await a.getHeader();
-      archive = a; tiles = { minzoom: h.minZoom, maxzoom: h.maxZoom, bounds: [h.minLon, h.minLat, h.maxLon, h.maxLat] };
+      // rev in der Adresse: Nach einem Update dürfen keine Kacheln der alten Fassung stehen bleiben
+      archive = a; tiles = { tiles: [`rdmap://${++rev}/{z}/{x}/{y}`], minzoom: h.minZoom, maxzoom: h.maxZoom, bounds: [h.minLon, h.minLat, h.maxLon, h.maxLat] };
     } catch { tiles = null; }           // offline ohne geladene Karte: Ziele und Route gehen trotzdem
   }
   const restyle = () => map.setStyle(buildStyle(s.theme, tiles, data), { diff: true });
@@ -201,7 +202,7 @@ export function createMap(el, { theme = 'dark' } = {}) {
       [lib] = await Promise.all([import('../../vendor/maplibre-gl.mjs'), openTiles(), styled]);
       box.style.position = 'absolute';   // .maplibregl-map setzt sonst relative
       lib.addProtocol('rdmap', async ({ url }, abort) => {
-        const [z, x, y] = url.slice(8).split('/').map(Number), t = await archive.getZxy(z, x, y, abort.signal);
+        const [, z, x, y] = url.slice(8).split('/').map(Number), t = await archive.getZxy(z, x, y, abort.signal);
         return { data: t?.data || new ArrayBuffer(0) };
       });
       await boot(); return true;

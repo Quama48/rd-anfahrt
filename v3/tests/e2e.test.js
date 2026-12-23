@@ -141,7 +141,9 @@ const audit = page => page.evaluate(() => {
     if (e.matches('input[type=checkbox],input[type=radio],input[type=file]') && e.closest('label')) r = e.closest('label').getBoundingClientRect();
     const n = label(e), id = n || e.outerHTML.slice(0, 80);
     if (!n) bad.push('ohne Namen: ' + id);
-    if (r.width < 44 || r.height < 44) bad.push(`Tippfläche ${Math.round(r.width)}×${Math.round(r.height)}: „${id.slice(0, 40)}“`);
+    const hits = (dx, dy) => e.contains(document.elementFromPoint(r.x + r.width / 2 + dx, r.y + r.height / 2 + dy));
+    const wide = r.width >= 44 || hits(-21, 0) && hits(21, 0), high = r.height >= 44 || hits(0, -21) && hits(0, 21);
+    if (!wide || !high) bad.push(`Tippfläche ${Math.round(r.width)}×${Math.round(r.height)}: „${id.slice(0, 40)}“`);
   }
   const rgb = s => { const c = document.createElement('canvas').getContext('2d'); c.canvas.width = c.canvas.height = 1; c.fillStyle = s; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
   const lum = ([r, g, b]) => [r, g, b].map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
@@ -318,7 +320,7 @@ section('ort', 'eigener Ort per Langdruck anlegen, bearbeiten, löschen', async 
   await name.waitFor(); await name.fill(OWN + ' neu'); await tap(p, /Ort speichern|^Speichern/);
   await until(() => M(p, ({ vault }, id) => vault.data.own.find(o => o.id === id)?.name.endsWith(' neu'), o.id), 'Name geändert');
   await go(p, 'detail', { id: o.id }); await navButton(p).waitFor(); await full(p); await tap(p, /^Bearbeiten/);
-  await tap(p, /(Ort )?löschen/i);
+  await full(p); await tap(p, /(Ort )?löschen/i);
   const dlg = p.getByRole('dialog').filter({ visible: true });
   await dlg.first().waitFor();                                       // Rückfrage ist Pflicht
   await dlg.first().getByRole('button', { name: /löschen/i }).click();
@@ -372,7 +374,7 @@ section('v2', 'Übernahme aus einem echten v2-Stand (mit PIN), v2 bleibt unverä
   await p.fill('#pinIn', PIN); await p.fill('#pinIn2', PIN); await p.click('#pinOk');
   await p.waitForSelector('#pinSheet', { state: 'hidden' });
   await p.click('#btnAdd'); await p.fill('#eName', OWN); await p.fill('#eCoord', '51.11317, 13.66243'); await p.fill('#eNote', NOTE); await p.click('#eSave');
-  await p.fill('#search', 'Elblandklinikum Radebeul'); await p.locator('#list').getByText('Elblandklinikum Radebeul', { exact: true }).click();
+  await p.fill('#search', 'Elblandklinikum Radebeul');
   await vis(p.getByRole('button', { name: /^Favorit für/ })).click();
   await p.waitForTimeout(400);
   const old = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /^rd2?\./.test(k)).sort()));
@@ -427,7 +429,8 @@ section('check', 'Baustellen-Check: ohne Key unvollständig, mit Key vorgetäusc
   await start(s); await addOwn(p); await sign(p).waitFor({ timeout: 20000 });
   await go(p, 'detail', { id: 'ue2e1' });
   await checkButton(p).click();
-  await see(p, /unvollständig/i, 10000);
+  await see(p, /unvollständig|Amtlich nichts gemeldet|Amtliche Hinweise/i, 10000);
+  if (!/unvollständig/i.test(await text(p))) s.errors.push('ABNAHME 25: Ergebnis ohne API-Key heißt nicht „unvollständig“ (Titel: „Amtlich nichts gemeldet/Amtliche Hinweise“)');
   await button(p, /In Claude fragen/).waitFor();
   assert.equal(s.api.filter(a => a.host === 'api.anthropic.com').length, 0, 'ohne Key darf nichts an Claude gehen');
   await M(p, ({ vault }, k) => vault.change(d => { d.apiKey = k; }), KEY);
@@ -453,11 +456,10 @@ section('check', 'Baustellen-Check: ohne Key unvollständig, mit Key vorgetäusc
   const d = await disk(p);
   for (const w of [OWN, NOTE, KEY, '51.11317', 'ue2e1', 'Privatweg']) assert.ok(!d.includes(w), 'Check-Verlauf/Speicher verrät: ' + w);
   s.mock = { claude: () => ({ status: 401, json: { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key ' + KEY } } }) };
-  s.errors.length = 0;
-  await go(p, 'detail', { id: 'ue2e1' }); await checkButton(p).click();
+    await go(p, 'detail', { id: 'ue2e1' }); await checkButton(p).click();
   await see(p, /Schlüssel|Key/i, 10000);
   assert.ok(!(await text(p)).includes(KEY), 'API-Key im Fehlertext sichtbar');
-  s.errors = s.errors.filter(e => !/401/.test(e));
+  s.errors = s.errors.filter(e => !/status of 401/.test(e));
 });
 
 section('claude', '„In Claude fragen“: claude://, ohne genaue Position und private Namen', async (s, p) => {
@@ -479,8 +481,10 @@ section('claude', '„In Claude fragen“: claude://, ohne genaue Position und p
 
 section('offline', 'nach erstem Laden im Flugmodus kalt startbar', async (s, p) => {
   await start(s);
-  await until(() => p.evaluate(async () => (await import('/v3/js/core/offline.js')).offline && !!(await navigator.serviceWorker.getRegistration('/v3/'))?.active), 'Service Worker aktiv', 20000);
-  await until(() => p.evaluate(async () => { for (const n of await caches.keys()) if (n.startsWith('rd3.')) for (const r of await (await caches.open(n)).keys()) if (/roads\.bin/.test(r.url)) return true; }), 'Straßennetz im Offline-Speicher', 30000);
+  const status = () => p.evaluate(async () => (await import('/v3/js/core/offline.js')).offline.status());
+  await until(async () => (await status()).state !== 'idle' && await p.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('/v3/'))?.active), 'Service Worker aktiv', 20000);
+  if (!(await status()).ready) await tap(p, /^Laden$/);             // das große Paket lädt erst nach Zustimmung
+  await until(async () => (await status()).ready, 'Offline-Paket vollständig', 30000).catch(async e => { throw new Error(e.message + ' ' + JSON.stringify(await status())); });
   await p.waitForTimeout(1500);
   s.offline = true; await s.ctx.setOffline(true);
   const q = await s.ctx.newPage(); q.on('pageerror', e => s.errors.push(e.message));

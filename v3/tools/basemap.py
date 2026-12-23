@@ -2,7 +2,8 @@
 """Teilt den OSM-Export in Kachel-Layer: filtern, zusammenfassen, generalisieren.
 
 Aufruf: basemap.py <auszug.osm.pbf> <arbeitsordner>   (siehe basemap.sh)
-Ergebnis: <arbeit>/{low,high}/<layer>.geojsonseq
+Ergebnis: <arbeit>/z/<von>-<bis>/<layer>.geojsonseq (ein Ordner je Zoombereich:
+tippecanoe 2.49 verwirft Objekte, wenn minzoom am einzelnen Objekt steht)
 """
 import json
 import math
@@ -102,11 +103,11 @@ class Out:
             p = dict(props)
             if run == "low" and layer == "roads":
                 p.pop("name", None)
-            f = self.files.get((run, layer))
+            f = self.files.get((a, z, layer))
             if not f:
-                os.makedirs(f"{WORK}/{run}", exist_ok=True)
-                f = self.files[run, layer] = open(f"{WORK}/{run}/{layer}.geojsonseq", "w")
-            f.write(json.dumps({"type": "Feature", "tippecanoe": {"minzoom": a, "maxzoom": z},
+                os.makedirs(f"{WORK}/z/{a}-{z}", exist_ok=True)
+                f = self.files[a, z, layer] = open(f"{WORK}/z/{a}-{z}/{layer}.geojsonseq", "w")
+            f.write(json.dumps({"type": "Feature",
                                 "properties": p, "geometry": gj}, ensure_ascii=False,
                                separators=(",", ":")) + "\n")
             self.n[layer] += 1

@@ -316,6 +316,8 @@ function parseHash() {
   try { return { name: m[1], params: m[2] ? { id: decodeURIComponent(m[2]) } : {} }; } catch { return null; }
 }
 const idx = () => history.state?.i ?? 0;
+// Koordinaten und Namen nur im Arbeitsspeicher: Der Browser sichert history.state auf der Platte.
+const full = new Map(), publicOnly = p => ({ ...(p?.id != null && { id: p.id }), ...(p?.q && { q: p.q }) });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 export function go(name, params = {}, { replace = false } = {}) {
@@ -324,8 +326,9 @@ export function go(name, params = {}, { replace = false } = {}) {
   if (app.view.name === name && same(app.view.params, params) && !replace) { if (name !== ROOT) sheet.snap(cur?.def.snap || 'half'); return; }
   remember();
   const rep = replace || name === ROOT, i = rep ? idx() : idx() + 1;
-  for (const k of memory.keys()) if (k >= i) memory.delete(k);
-  history[rep ? 'replaceState' : 'pushState']({ rd3: 1, name, params, i }, '', hashOf(name, params));
+  for (const m of [memory, full]) for (const k of m.keys()) if (k >= i) m.delete(k);
+  full.set(i, params);
+  history[rep ? 'replaceState' : 'pushState']({ rd3: 1, name, params: publicOnly(params), i }, '', hashOf(name, params));
   return open(name, params, i);
 }
 export function back() { if (idx() > 0) history.back(); else go(ROOT); }
@@ -336,7 +339,7 @@ addEventListener('popstate', e => {
   if (!s?.rd3) { s = { rd3: 1, ...(parseHash() || { name: ROOT, params: {} }), i: (cur?.i ?? 0) + 1 }; history.replaceState(s, '', hashOf(s.name, s.params)); }
   if (s.name === ROOT && rootParams) { s = { ...s, params: rootParams }; history.replaceState(s, '', hashOf(ROOT, {})); }
   rootParams = null;
-  open(s.name, s.params, s.i, true);
+  open(s.name, full.get(s.i) || s.params, s.i, true);
 });
 
 function remember() {
@@ -367,7 +370,7 @@ async function open(name, params, i, isBack = false) {
   const top = m?.top ?? 0;
   v.body.scrollTop = top;
   if (top) requestAnimationFrame(() => { if (cur === v && !touching) v.body.scrollTop = top; });
-  document.title = name === ROOT ? 'RD Anfahrt' : v.title.textContent + ' – RD Anfahrt';
+  document.title = name === ROOT ? 'RD Anfahrt' : (v.tab || v.title.textContent) + ' – RD Anfahrt';
   if (started && !v.el.contains(document.activeElement)) {
     const f = m?.focus?.isConnected && v.el.contains(m.focus) && !typing(m.focus) ? m.focus : v.title.isConnected ? v.title : v.body;
     f.focus({ preventScroll: true });
@@ -387,7 +390,8 @@ function build(name, def) {
   v.ctx = {
     head: v.head, foot, actions: $('.view-actions', el), signal: ctl.signal,
     get active() { return cur === v; },
-    setTitle(t) { v.title.textContent = t; if (cur === v) document.title = t + ' – RD Anfahrt'; },
+    /** geheim: Name eines eigenen Orts. Der Fenstertitel landet sonst im Verlauf des Browsers. */
+    setTitle(t, geheim) { v.title.textContent = t; v.tab = geheim ? 'Eigener Ort' : t; if (cur === v) document.title = v.tab + ' – RD Anfahrt'; },
     on(keys, fn) {
       let acc = new Set();
       const run = () => { if (v.gone) return; if (!v.shown) { v.missed.set(fn, run); return; } const c = acc; acc = new Set(); fn(c); };
@@ -430,7 +434,8 @@ export function startRouter() {
 
 // ---------- Dialoge ----------
 const openDialogs = new Set();
-function closeModals() { [...openDialogs].forEach(c => c(null)); }
+/** Alle Dialoge abbrechen, z. B. beim Sperren */
+export function closeModals() { [...openDialogs].forEach(c => c(null)); }
 
 export function modal({ title, body, actions = [{ label: 'OK', value: true, kind: 'stark' }] }) {
   return new Promise(resolve => {

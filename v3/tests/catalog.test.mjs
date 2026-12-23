@@ -99,4 +99,6 @@ test('in Sachsen keine Notaufnahme ohne Beleg', () => {
   const yes = new Set(proof.filter(e => e.er === true).map(e => e.id));
   const bad = catalog.points.filter(p => p.cat === 'kh' && !p.outside && p.er === true && !yes.has(p.id));
   assert.deepEqual(bad.map(p => p.name), []);
+  // auch kein Eingang an geschlossenen oder unklaren Häusern (Zwickau Werdauer Str., Grünau, Rabenstein)
+  for (const id of ['n3826163670', 'n11610224390', 'n367050929']) assert.notEqual(catalog.get(id)?.er, true, id);
 });

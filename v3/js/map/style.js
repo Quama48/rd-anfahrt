@@ -2,7 +2,7 @@
 const PALETTE = {
   dark: {
     bg: '#0B1A1C', green: '#12241F', urban: '#17262B', water: '#0C313D', building: '#1F3238', border: '#7D9399',
-    road: '#2E444B', 'road-2': '#3D565E', 'road-3': '#56727B', casing: '#0A1316', rail: '#33454B',
+    road: '#2E444B', 'road-2': '#456069', 'road-3': '#64828B', casing: '#0A1316', rail: '#33454B',
     b: '#C9A33A', a: '#3F83DE', 'a-casing': '#08182C', text: '#E9F0F0', 'text-2': '#A9BABD', halo: '#0B1A1C',
     route: '#FFC800', 'route-casing': '#05090A', user: '#FFFFFF', 'user-edge': '#05090A',
   },
@@ -32,6 +32,9 @@ const cls = (...c) => ['in', ['get', 'cls'], ['literal', c]];
 const isLine = ['==', ['geometry-type'], 'LineString'], isPoly = ['==', ['geometry-type'], 'Polygon'];
 const has = k => ['==', ['coalesce', ['get', k], 0], 1];
 
+// Schild und Farbe nach der Nummer, nicht nach der Klasse: Auch Staatsstraßen sind in OSM teils „primary“
+const kind = ['slice', ['coalesce', ['get', 'ref'], ' '], 0, 1];
+
 // Straßen von unten nach oben: [id, Klassen, Farbe, minzoom, Breiten]
 const ROADS = [
   ['service', [7], 'road', 14, [0, 0, 1, 5]],
@@ -40,7 +43,7 @@ const ROADS = [
   ['secondary', [3], 'road-3', 8, [.4, 1.1, 3, 16]],
   ['primary', [2], 'b', 6, [.7, 1.7, 4, 18]],
   ['trunk', [1], 'b', 5, [.9, 2.2, 5, 20]],
-  ['motorway', [0], 'a', 5, [1.4, 3, 6, 22]],
+  ['motorway', [0], 'a', 5, [1.4, 2.6, 6, 22]],
 ];
 
 function base(p, theme) {
@@ -52,11 +55,11 @@ function base(p, theme) {
   add('river', 'line', 'water', { 'line-color': p.water, 'line-width': w(.6, 1.2, 2.2, 8) }, { filter: isLine, layout: { 'line-cap': 'round' } });
   add('building', 'fill', 'buildings', { 'fill-color': p.building }, { minzoom: 13.5 });
   add('rail', 'line', 'rail', { 'line-color': p.rail, 'line-width': w(.5, .7, 1.2, 3), 'line-dasharray': [6, 2] }, { minzoom: 10 });
-  add('border', 'line', 'border', { 'line-color': p.border, 'line-width': 1.2, 'line-opacity': .7, 'line-dasharray': [4, 2, 1, 2] });
+  add('border', 'line', 'border', { 'line-color': p.border, 'line-width': 1.4, 'line-opacity': .85, 'line-dasharray': [4, 2, 1, 2] });
   const road = ([id, c, color, minzoom, wd], cased) => {
     const edge = id === 'motorway' ? 1.6 : 1;
     add(`road-${id}${cased ? '-casing' : ''}`, 'line', 'roads', {
-      'line-color': cased ? (id === 'motorway' ? p['a-casing'] : p.casing) : p[color],
+      'line-color': cased ? (id === 'motorway' ? p['a-casing'] : p.casing) : color === 'b' ? ['match', kind, ['S', 'K'], p['road-3'], p.b] : p[color],
       'line-width': cased ? w(...wd.map(v => v + edge * (v > 3 ? 2 : 1.2))) : w(...wd),
       'line-opacity': cased ? 1 : ['case', has('tunnel'), .5, 1],
     }, { minzoom: cased ? Math.max(minzoom, theme === 'light' ? 8 : 10) : minzoom, filter: cls(...c), layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': ['case', has('bridge'), 1, 0] } });
@@ -67,11 +70,14 @@ function base(p, theme) {
 
 const firstRef = ['let', 'r', ['get', 'ref'], ['case', ['in', ';', ['var', 'r']], ['slice', ['var', 'r'], 0, ['index-of', ';', ['var', 'r']]], ['var', 'r']]];
 
+// Ortsname weicht Marken aus: erst Mitte, dann rundherum (k = Abstand in em; Großstädte weiter, dort steht oft der eigene Standort)
+const around = k => ['center', [0, 0], 'bottom', [0, -k], 'top', [0, k], 'left', [k, 0], 'right', [-k, 0], 'bottom-left', [k, -k], 'bottom-right', [-k, -k], 'top-left', [k, k], 'top-right', [-k, k]];
+
 function labels(p) {
   const src = { source: 'tiles' };
   const halo = { 'text-color': p.text, 'text-halo-color': p.halo, 'text-halo-width': 1.6 };
   const shield = (id, c, img, color, minzoom, size) => ({
-    id: 'shield-' + id, type: 'symbol', ...src, 'source-layer': 'roads', minzoom, filter: ['all', cls(...c), ['!=', ['coalesce', ['get', 'ref'], ''], '']],
+    id: 'shield-' + id, type: 'symbol', ...src, 'source-layer': 'roads', minzoom, filter: ['all', ['<=', ['get', 'cls'], 4], ['in', kind, ['literal', c]]],
     layout: {
       'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 7, 220, 13, 340], 'text-field': firstRef, 'text-font': BOLD, 'text-size': size,
       'text-rotation-alignment': 'viewport', 'icon-rotation-alignment': 'viewport', 'icon-image': img, 'icon-text-fit': 'both', 'icon-text-fit-padding': [1.5, 5, 1.5, 5],
@@ -81,23 +87,21 @@ function labels(p) {
   });
   const place = (rank, minzoom, maxzoom, sizes, x = {}) => ({
     id: 'place-' + rank, type: 'symbol', ...src, 'source-layer': 'places', minzoom, maxzoom, filter: ['==', ['get', 'rank'], rank],
-    layout: { 'text-field': ['get', 'name'], 'text-font': rank < 3 ? BOLD : SEMI, 'text-size': ['interpolate', ['linear'], ['zoom'], ...sizes], 'text-max-width': 8, 'text-padding': 4, 'text-line-height': 1.05 },
+    layout: { 'text-field': ['get', 'name'], 'text-font': rank < 3 ? BOLD : SEMI, 'text-size': ['interpolate', ['linear'], ['zoom'], ...sizes], 'text-max-width': 8, 'text-padding': 4, ...(rank < 4 && { 'text-variable-anchor-offset': around(rank === 1 ? 1.9 : 1.1), 'text-justify': 'auto' }), 'text-line-height': 1.05 },
     paint: { ...halo, ...x },
   });
-  // Reihenfolge = Vorrang: was weiter hinten steht, verdrängt das davor
-  return [
+  // Reihenfolge = Vorrang: was weiter hinten steht, verdrängt das davor. Große Orte gehen auch vor Wachen und Kliniken, sonst fehlt die Orientierung.
+  return { towns: [place(2, 6.8, 15, [7, 12.5, 13, 21]), place(1, 5, 14.5, [6, 14, 12, 25])], rest: [
     { id: 'road-name', type: 'symbol', ...src, 'source-layer': 'roads', minzoom: 13, filter: ['all', ['<=', ['get', 'cls'], 6], ['has', 'name']],
-      layout: { 'symbol-placement': 'line', 'symbol-spacing': 320, 'text-field': ['get', 'name'], 'text-font': SEMI, 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 11.5, 17, 15], 'text-max-angle': 35, 'symbol-sort-key': ['get', 'cls'] },
+      layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-field': ['get', 'name'], 'text-font': SEMI, 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 11.5, 17, 15], 'text-max-angle': 35, 'symbol-sort-key': ['get', 'cls'] },
       paint: { ...halo, 'text-color': p['text-2'] } },
     place(5, 12, 17, [12, 12, 16, 15], { 'text-color': p['text-2'] }),
     place(4, 10.5, 17, [10.5, 12, 15, 17], { 'text-color': p['text-2'] }),
-    shield('s', [3, 4], 'shield-s', '#101A1B', 11.5, 11),
-    shield('b', [1, 2], 'shield-b', '#101A1B', 9, 11.5),
+    shield('s', ['S', 'K'], 'shield-s', '#101A1B', 11.5, 11),
+    shield('b', ['B'], 'shield-b', '#101A1B', 9, 11.5),
     place(3, 8.6, 16, [8, 12.5, 14, 19]),
-    shield('a', [0], 'shield-a', '#FFFFFF', 7, 12),
-    place(2, 6.8, 15, [7, 12.5, 13, 21]),
-    place(1, 5, 14.5, [6, 14, 12, 25]),
-  ];
+    shield('a', ['A'], 'shield-a', '#FFFFFF', 7, 12),
+  ] };
 }
 
 const isCat = (...c) => ['in', ['get', 'cat'], ['literal', c]];
@@ -116,8 +120,9 @@ function overlay(p, theme) {
   });
   const nameFrom = z => ['step', ['zoom'], '', z, ['get', 'name']];
   const plain = ['all', ['!', ['get', 'fav']], ['!', ['get', 'sel']]];
-  const zna = {
-    'icon-size': size(7, .7, 11, 1, 15, 1.15), 'icon-allow-overlap': true, 'text-font': BOLD, 'text-size': 13.5, 'text-offset': [0, 1.3],
+  const znaIcon = { 'icon-size': size(7, .7, 11, 1, 15, 1.15), 'icon-allow-overlap': true, 'icon-padding': 0 };
+  const znaText = {
+    'icon-image': '', 'text-optional': false, 'text-font': BOLD, 'text-size': 13.5, 'text-offset': size(8.8, ['literal', [0, 1.5]], 11, ['literal', [0, 1.7]], 15, ['literal', [0, 1.95]]), 'text-padding': 0,
     'text-field': ['step', ['zoom'], '', 8.8, ['get', 'time'], 11.5, ['concat', ['get', 'time'], ['case', ['!=', ['get', 'time'], ''], '\n', ''], ['get', 'name']]],
   };
   const line = (id, source, paint, x) => ({ id, type: 'line', source, ...x, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint });
@@ -128,44 +133,48 @@ function overlay(p, theme) {
       line('works-line', 'works', { 'line-color': ['case', ['get', 'closed'], '#D3202B', '#E8771A'], 'line-width': w(2, 3, 4, 8), 'line-dasharray': [1, 1.6] }, { filter: isLine }),
       { id: 'user-acc', type: 'fill', source: 'user', filter: isPoly, paint: { 'fill-color': p.user, 'fill-opacity': .13 } },
     ],
-    symbols: [
+    places: [
       pts('pts-other', ['all', plain, isCat('hub', 'rp', 'fw', 'pol', 'sch', 'bhf', 'az', 'pfl')], 8.5, { 'icon-padding': size(9, 10, 13, 2), 'text-field': nameFrom(14.5) }),
-      pts('pts-mid', ['all', plain, isCat('rw', 'own')], 8, { 'icon-padding': size(9, 5, 13, 1), 'text-field': nameFrom(13) }),
-      pts('pts-kh', ['all', plain, isCat('kh')], 7.6, { 'icon-padding': 1, 'text-field': nameFrom(11.5) }),
+      pts('pts-mid', ['all', plain, isCat('rw', 'own')], 9, { 'icon-padding': size(9, 5, 13, 1), 'text-field': nameFrom(13) }),
+      pts('pts-kh', ['all', plain, isCat('kh')], 8.3, { 'icon-padding': 1, 'text-field': nameFrom(11.5) }),
+      pts('pts-zna-2-text', ['all', plain, isCat('zna'), ['get', 'twin']], 13.5, znaText),
+      pts('pts-zna-text', ['all', plain, isCat('zna'), ['!', ['get', 'twin']]], 8.8, znaText),
+    ],
+    symbols: [
       { id: 'limits', type: 'symbol', source: 'limits', minzoom: 9, filter: ['!', ['get', 'bad']],
         layout: { 'icon-image': 'limit-ok', 'icon-text-fit': 'both', 'icon-text-fit-padding': [2, 6, 2, 6], 'text-field': ['get', 'label'], 'text-font': BOLD, 'text-size': 12 }, paint: { 'text-color': '#101A1B' } },
       { id: 'works', type: 'symbol', source: 'works', filter: ['==', ['geometry-type'], 'Point'], minzoom: 7,
         layout: { 'icon-image': ['case', ['get', 'closed'], 'closed', 'works'], 'icon-size': size(7, .65, 12, 1), 'icon-allow-overlap': ['step', ['zoom'], false, 11, true], 'symbol-sort-key': ['case', ['get', 'closed'], 0, 1] } },
       pts('pts-fav', ['all', ['get', 'fav'], ['!', ['get', 'sel']]], 5, { 'icon-size': size(7, .75, 11, .95, 15, 1.1), 'icon-allow-overlap': true, 'text-field': nameFrom(10.5) }),
-      pts('pts-zna-2', ['all', plain, isCat('zna'), ['get', 'twin']], 13.5, zna),
-      pts('pts-zna', ['all', plain, isCat('zna'), ['!', ['get', 'twin']]], 5, zna),
+      pts('pts-zna-2', ['all', plain, isCat('zna'), ['get', 'twin']], 13.5, znaIcon),
+      pts('pts-zna', ['all', plain, isCat('zna'), ['!', ['get', 'twin']]], 5, znaIcon),
       { id: 'limits-bad', type: 'symbol', source: 'limits', filter: ['get', 'bad'],
         layout: { 'icon-image': 'limit-bad', 'icon-allow-overlap': true, 'text-allow-overlap': true, 'text-field': ['get', 'num'], 'text-font': BOLD, 'text-size': 13 }, paint: { 'text-color': '#101A1B' } },
       { id: 'user', type: 'symbol', source: 'user', filter: ['==', ['geometry-type'], 'Point'],
-        layout: { 'icon-image': ['case', ['get', 'dir'], 'user-dir-' + theme, 'user-' + theme], 'icon-rotate': ['get', 'heading'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
+        layout: { 'icon-image': ['case', ['get', 'dir'], 'user-dir-' + theme, 'user-' + theme], 'icon-rotate': ['get', 'heading'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true } },
       pts('pts-sel', ['get', 'sel'], 0, { 'icon-image': icon(theme, true), 'icon-size': 1, 'icon-allow-overlap': true, 'text-allow-overlap': true, 'text-font': BOLD, 'text-size': 14, 'text-offset': [0, 1.7], 'text-field': ['get', 'name'] }),
     ],
   };
 }
 
 /** Ebenen mit antippbaren Zielen */
-export const HIT_LAYERS = ['pts-sel', 'pts-zna', 'pts-zna-2', 'pts-fav', 'pts-kh', 'pts-mid', 'pts-other', 'works', 'limits-bad', 'limits'];
+export const HIT_LAYERS = ['pts-sel', 'pts-zna', 'pts-zna-2', 'pts-zna-text', 'pts-zna-2-text', 'pts-fav', 'pts-kh', 'pts-mid', 'pts-other', 'works', 'limits-bad', 'limits'];
 
 /**
  * @param {'light'|'dark'} theme
- * @param {{minzoom:number,maxzoom:number,bounds:number[]}|null} tiles  null = keine Kacheln (nur eigene Ebenen)
+ * @param {{tiles:string[],minzoom:number,maxzoom:number,bounds:number[]}|null} tiles  null = keine Kacheln (nur eigene Ebenen)
  * @param {Object<string, object>} data  GeoJSON je Quelle
  */
 export function buildStyle(theme, tiles, data) {
-  const p = palette(theme), o = overlay(p, theme);
+  const p = palette(theme), o = overlay(p, theme), l = labels(p);
   const sources = Object.fromEntries(Object.entries(data).map(([k, d]) => [k, { type: 'geojson', data: d }]));
-  if (tiles) sources.tiles = { type: 'vector', tiles: ['rdmap://{z}/{x}/{y}'], ...tiles };
+  if (tiles) sources.tiles = { type: 'vector', ...tiles };
   return {
     version: 8, sources, transition: { duration: 0 },
     'font-faces': { 'Barlow 600': face(600), 'Barlow 700': face(700) },
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': p.bg } },
-      ...(tiles ? base(p, theme) : []), ...o.lines, ...(tiles ? labels(p) : []), ...o.symbols,
+      ...(tiles ? base(p, theme) : []), ...o.lines, ...(tiles ? l.rest : []), ...o.places, ...(tiles ? l.towns : []), ...o.symbols,
     ],
   };
 }

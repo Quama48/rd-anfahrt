@@ -3,7 +3,7 @@ import { $, toast } from './core/dom.js';
 import { dist } from './core/geo.js';
 import { LS, emit, on, origin, set, state } from './core/state.js';
 import { icon } from './ui/icons.js';
-import { app, attachMap, go, lazy, notice, preload, startRouter } from './ui/shell.js';
+import { app, attachMap, closeModals, go, lazy, notice, preload, startRouter } from './ui/shell.js';
 
 const load = (path, pick) => import(path).then(m => pick ? m[pick] ?? m.default ?? m : m, e => { console.warn(path + ' fehlt:', e.message); return null; });
 const step = async (name, fn) => { try { return await fn(); } catch (e) { console.error(name, e); return null; } };
@@ -78,6 +78,7 @@ on('settings', () => { if (size() !== lastSize) { lastSize = size(); times(); } 
   on('vault', async () => {
     const v = await mods.vault, k = JSON.stringify([v?.data?.own, v?.data?.marks]);
     vaultMod = v; drawPoints();
+    if (v?.status === 'locked') { closeModals(); if (state.ref?.own) set({ ref: null }); }   // offene Dialoge und der Startpunkt nennen eigene Orte
     if (k !== ownKey) { ownKey = k; goals = null; times(); }
   });
 

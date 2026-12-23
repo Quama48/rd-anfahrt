@@ -83,6 +83,9 @@ async function routeFor(key, start, point) {
 // ---------- Verlauf ----------
 // Prüfungen zu eigenen Orten bleiben im Arbeitsspeicher, damit localStorage nichts über sie verrät.
 const recs = new Map(Object.entries(LS.get('checks', {})));
+// Abgelaufene Prüfungen gleich beim Start vergessen: Sie verraten sonst grob, wo man wann war
+for (const [k, r] of recs) if (!(Date.now() - r?.t < TTL)) recs.delete(k);
+LS.set('checks', Object.fromEntries(recs));
 const live = new Map(); // Schlüssel → laufende Prüfung
 const logs = new Map(); // Schlüssel → Diagnose, nur im Speicher
 let last = null;
@@ -211,8 +214,16 @@ export function level(rec) {
   if (rec.state !== 'done' || rec.warnings.length || !r || !rec.exact) return 'partial';
   return rec.autobahn.length || rec.land.length || rec.limits.length || r.meldungen.length || r.ergebnis !== 'frei' ? 'hinweise' : 'frei';
 }
+/**
+ * Amtlich vollständig geprüft, nur die Websuche fehlt (kein API-Key). Das sagen wir genauer als „unvollständig“.
+ * @returns {null|'leer'|'hinweise'} leer = nichts gemeldet
+ */
+export function officialOnly(rec) {
+  if (rec?.state !== 'done' || rec.result || !rec.exact || rec.warnings.length !== 1 || level(rec) !== 'partial' || vault.data.apiKey) return null;
+  return rec.autobahn.length || rec.land.length || rec.limits.length ? 'hinweise' : 'leer';
+}
 /** Überschrift zum Urteil */
-export const title = rec => ({
+export const title = rec => ({ leer: 'Amtlich nichts gemeldet', hinweise: 'Amtliche Hinweise auf der Strecke' }[officialOnly(rec)] || {
   running: 'Strecke wird geprüft', frei: 'Keine Hinweise gefunden', hinweise: 'Hinweise auf der Strecke', partial: 'Prüfung unvollständig',
   sperrung: rec && closed(rec) ? 'Sperrung gemeldet' : 'Fahrzeug passt nicht durch',
 }[level(rec)] || '');
@@ -268,5 +279,5 @@ export function works() {
 /** Zuletzt gestartete Prüfung mit Rohverlauf, nur aus dieser Sitzung → {rec, log:[[Titel, Text]]}|null */
 export const diagnosis = () => last && recs.has(last) ? { rec: recs.get(last), log: logs.get(last) || [] } : null;
 
-export const check = { run, get, latest, level, title, question, prepare, openInClaude, canShare, share, works, diagnosis, usage, testKey, MODELS, HINT, QUELLE: land.QUELLE, QUELLE_URL: land.QUELLE_URL };
+export const check = { run, get, latest, level, officialOnly, title, question, prepare, openInClaude, canShare, share, works, diagnosis, usage, testKey, MODELS, HINT, QUELLE: land.QUELLE, QUELLE_URL: land.QUELLE_URL };
 export default check;

@@ -34,6 +34,6 @@ export function navigate(app, { lat, lon }) {
   location.href = 'comgooglemaps://?daddr=' + ll + '&directionsmode=driving';
   setTimeout(() => {
     document.removeEventListener('visibilitychange', gone);
-    if (!left && !document.hidden) window.open('https://www.google.com/maps/dir/?api=1&destination=' + ll + '&travelmode=driving', '_blank');
+    if (!left && !document.hidden) window.open('https://www.google.com/maps/dir/?api=1&destination=' + ll + '&travelmode=driving', '_blank', 'noopener');
   }, 1200);
 }

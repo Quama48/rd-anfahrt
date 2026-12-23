@@ -25,7 +25,7 @@
 
 .set-file { cursor: pointer; }
 .set-file:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
-.set-gap { margin-top: var(--s1); }
+.set-gap { margin-top: var(--s3); }
 .set-more summary { min-height: var(--tap); display: flex; align-items: center; font-weight: 600; text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 4px; cursor: pointer; }
 .set-more summary::-webkit-details-marker { display: none; }
 .set-more p { margin-bottom: var(--s3); font: var(--f-klein); line-height: 1.45; }

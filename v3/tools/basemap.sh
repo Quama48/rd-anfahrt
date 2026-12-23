@@ -18,13 +18,17 @@ osmium tags-filter "$PBF" \
 osmium export "$WORK/layers.osm.pbf" -f geojsonseq -x print_record_separator=false \
   -o "$WORK/layers.geojsonseq" --overwrite
 
+rm -rf "$WORK/z"
 python3 "$HERE/basemap.py" "$PBF" "$WORK"
 
-# Zwei Läufe, weil Straßennamen erst ab z12 in die Kacheln sollen.
-tc() { tippecanoe -q -f -P --no-tile-stats --detect-shared-borders --drop-densest-as-needed \
-  --maximum-tile-bytes=250000 --no-tiny-polygon-reduction-at-maximum-zoom --buffer=6 "$@"; }
-args() { for f in "$WORK/$1"/*.geojsonseq; do n=${f##*/}; printf ' -L %s:%s' "${n%.geojsonseq}" "$f"; done; }
-tc -Z5 -z11 -o "$WORK/low.pmtiles" $(args low)
-tc -Z12 -z13 --simplification=4 -o "$WORK/high.pmtiles" $(args high)
-tile-join -q -f -pk -n "RD Anfahrt" -A "© OpenStreetMap-Mitwirkende (ODbL)" -o "$OUT" "$WORK/low.pmtiles" "$WORK/high.pmtiles"
+# Ein Lauf je Zoombereich, danach zusammenfügen (Grund: siehe basemap.py). -r1: Orte nicht ausdünnen.
+mkdir -p "$WORK/t"; rm -f "$WORK"/t/*
+for d in "$WORK"/z/*/; do
+  r=$(basename "$d"); a=${r%-*}; z=${r#*-}; set --
+  for f in "$d"*.geojsonseq; do n=${f##*/}; set -- "$@" -L "${n%.geojsonseq}:$f"; done
+  tippecanoe -q -f -P -r1 -Z"$a" -z"$z" --no-tile-stats --detect-shared-borders --drop-densest-as-needed \
+    --maximum-tile-bytes=250000 --no-tiny-polygon-reduction-at-maximum-zoom --buffer=6 --simplification=4 \
+    -o "$WORK/t/$r.mbtiles" "$@"
+done
+tile-join -q -f -pk -n "RD Anfahrt" -A "© OpenStreetMap-Mitwirkende (ODbL)" -o "$OUT" "$WORK"/t/*.mbtiles
 ls -l "$OUT"

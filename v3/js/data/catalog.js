@@ -95,6 +95,11 @@ function load() {
     // Eingang auf dem Gelände belegt die Notaufnahme, wo der Klinik selbst das Merkmal fehlt
     const entries = points.filter(p => p.cat === 'zna' && !SPECIAL.test(norm(p.name)));
     for (const p of points) if (p.cat === 'kh' && p.er === null && p.outside && entries.some(z => near(p, z, 0.3))) p.er = true;
+    // Ein Eingang an einem Haus ohne belegte Notaufnahme (geschlossen, unklar) belegt selbst nichts
+    for (const z of entries) if (!z.outside) {
+      const by = points.filter(p => p.cat === 'kh' && near(p, z, 0.3));
+      if (by.length && !by.some(p => p.er === true)) z.er = by.some(p => p.er === null) ? null : false;
+    }
     vocab = new Set(Object.keys(SYN).filter(w => w.length > 3)); points.forEach(index);
     try { const m = await import('./vault.js'); vault = m.vault || m.default; } catch { /* Tresor noch nicht da */ }
     if (vault) readVault();
@@ -123,7 +128,8 @@ function target(id, q = '') {
   if (k && m) {
     const b = k.bbox;
     const ll = Array.isArray(m) ? { lon: b[0] + m[0] * (b[2] - b[0]), lat: b[3] - m[1] * (b[3] - b[1]) } : { lat: m.lat, lon: m.lon };
-    return { ...ll, label: 'Notaufnahme', mine: true };
+    // Nur auf dem Gelände: Eine fremde oder beschädigte Sicherung darf die Navigation nicht woandershin lenken
+    if (ll.lon >= b[0] && ll.lon <= b[2] && ll.lat >= b[1] && ll.lat <= b[3]) return { ...ll, label: 'Notaufnahme', mine: true };
   }
   const hit = entrance(p, parse(q));
   if (hit) return hit;
@@ -244,9 +250,7 @@ function nextErs(origin, times, n = 5) {
   if (!origin) return [];
   const usable = p => (p.cat === 'kh' || p.cat === 'zna') && !p.cc && !SPECIAL.test(clean(p.name)) && !/^(Psychiatrie|Neurologie)/.test(p.info);
   const clinics = points.filter(p => p.cat === 'kh' && p.er === true && usable(p));
-  // Verwaiste Eingänge zählen, außer direkt daneben steht ein Haus ohne Notaufnahme
-  const closedKh = points.filter(p => p.cat === 'kh' && p.er === false);
-  const sure = clinics.concat(points.filter(z => z.cat === 'zna' && usable(z) && !clinics.some(c => near(c, z, 0.6)) && !closedKh.some(c => near(c, z, 0.3))));
+  const sure = clinics.concat(points.filter(z => z.cat === 'zna' && z.er === true && usable(z) && !clinics.some(c => near(c, z, 0.6))));
   const unknown = points.filter(p => p.cat === 'kh' && p.er === null && usable(p));
   const rank = list => list.map(p => measure(p, origin, times)).sort((a, b) => cost(a, times) - cost(b, times));
   const ranked = rank(sure.length ? sure : unknown), found = [];

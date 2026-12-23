@@ -19,3 +19,31 @@
 - w50280094    Sächsisches Krankenhaus Großschweidnitz: psychiatrisch/neurologisches Fachkrankenhaus, keine Notaufnahme erfasst
 - w656871513   Asklepios Fachklinikum Wiesen: psychiatrisches Fachklinikum
 - w402966423   Universitätsklinikum Leipzig, Psychiatrie-Teilfläche: keine Notaufnahme (Hauptgelände ist aufgenommen)
+- n12041109815 Klinik Bavaria Kreischa: Rehaklinik
+- w208987689   MediClin Klinik "Am Brunnenberg": Rehaklinik
+- n1197225482  Helios Gesundheitszentrum Dippoldiswalde: ambulantes Zentrum, keine Notaufnahme erfasst
+- n4774412743  Diakonie Kliniken Zschadraß: psychiatrisch
+- w1382275066  Fachkrankenhaus Bethanien Hochweitzschen: psychosoziale Medizin
+- r12256066    Sächsisches Krankenhaus Altscherbitz: psychiatrisch
+- w422279813   Sächsisches Krankenhaus Arnsdorf: psychiatrisch/neurologisch, keine Notaufnahme erfasst
+- r8145155     Sächsisches Krankenhaus Rodewisch: psychiatrisch/neurologisch, keine Notaufnahme erfasst
+- w241893728   Klinik für Kinder und Jugendliche, Haus 10 (Bad Gottleuba): laut Zielliste kein Akutkrankenhaus
+- w193501128   Sachsenklinik Bad Lausick: Rehaklinik
+- w230194637   Soteria Klinik Leipzig: Suchtrehabilitation
+- w32965747    Haftkrankenhaus Leipzig: nicht öffentlich
+
+# Zufahrten der 10 v2-Pläne mit Route: Änderungen gegenüber v2 (Stand OSM 12/2026)
+# Unverändert (Straße und Seite): Diakonissen Dresden, Pirna, St. Joseph-Stift, Friedrichstadt (bleibt doubt), Freital, Freiberg, Meißen;
+#   Uniklinik Dresden: Notaufnahme, Chirurgische (nur in OSM umbenannt), Herzzentrum, Kinder.
+#
+# GEÄNDERT, Grund belegt:
+#   Uniklinik Dresden, DINZ: Fiedlerstraße/Süd -> Fetscherstraße/West. v2-Weg lief gegen Einbahnen
+#     (OSM-Wege 881577397, 244756172, 244756183: oneway=yes).
+#   Uniklinik Dresden, Urologie: Pfotenhauerstraße/Nord -> Fetscherstraße/West. v2-Weg lief gegen Einbahn (Weg 193866134).
+# NICHT ÜBERNOMMEN (v2 bleibt, plans.py KEEP):
+#   Radebeul: neu wäre Borstraße/Süd (261 m). v2 Heinrich-Zille-Straße/Nord führt über einen Poller mit motor_vehicle=no
+#     (Knoten 9457546765), aber auf einem Weg service=emergency_access; Klinikadresse ist Heinrich-Zille-Straße.
+#     Nicht eindeutig -> alte Zufahrt, doubt, beide Möglichkeiten im Text.
+#   Dresden-Neustadt, Notfallzentrum: gleiche Stelle an der Ecke, neu nur anders benannt (Dopplerstraße) -> Kopernikusstraße.
+#   Dresden-Neustadt, Kindernotaufnahme: neu wäre Industriestraße/Südost (159 m statt 169 m). Weder Einbahn noch Sperre
+#     auf dem v2-Weg -> Kopernikusstraße bleibt.

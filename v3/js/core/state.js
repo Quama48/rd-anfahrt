@@ -15,7 +15,8 @@ export const DEFAULTS = {
 export const state = {
   pos: null,                          // {lat, lon, acc, heading, t}
   gps: 'wait',                        // wait | ok | denied | off
-  ref: null,                          // {lat, lon, name}: „Von hier starten“
+  stale: false,                       // pos stammt von früher (Hintergrund, GPS weg), die neue Messung fehlt noch
+  ref: null,                          // {lat, lon, name, own}: „Von hier starten“; own = eigener Ort, fällt beim Sperren weg
   times: null,                        // Map id → {km, min} ab origin()
   online: globalThis.navigator?.onLine ?? true,
   settings: { ...DEFAULTS, ...LS.get('settings', {}) },
@@ -38,12 +39,32 @@ export function setSettings(patch) {
 /** Startpunkt für Sortierung, Route und Check */
 export const origin = () => state.ref || state.pos;
 
+const OLD = 2 * 60e3;
+let watch = null, hiddenAt = 0;
 export function startGps() {
   if (!('geolocation' in navigator)) { set({ gps: 'off' }); return; }
-  navigator.geolocation.watchPosition(
-    p => set({ gps: 'ok', pos: { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, heading: p.coords.heading, t: Date.now() } }),
-    e => { if (e.code === 1) set({ gps: 'denied' }); else if (!state.pos) set({ gps: 'wait' }); },
+  if (watch != null) navigator.geolocation.clearWatch(watch);
+  watch = navigator.geolocation.watchPosition(
+    p => set({ gps: 'ok', stale: false, pos: { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, heading: p.coords.heading, t: Date.now() } }),
+    e => {
+      if (e.code === 1) set({ gps: 'denied', stale: !!state.pos });
+      else if (!state.pos) set({ gps: 'wait' });
+      else if (Date.now() - state.pos.t > OLD) set({ stale: true });
+    },
     { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
+}
+// Zurück aus Google Maps steht das Auto woanders. Bis zur neuen Messung nicht so tun, als gälte der alte Standort noch.
+globalThis.document?.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (watch == null || Date.now() - hiddenAt < OLD) return;
+  if (state.pos) set({ stale: true });
+  startGps();
+});
+/** Einschränkung zum Standort, die neben jeder Fahrzeit stehen muss; '' = alles gut */
+export function posNote() {
+  const p = state.pos; if (state.ref || !p) return '';
+  if (state.stale) return `Standort von ${new Date(p.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr, ${state.gps === 'denied' ? 'Zugriff ist gesperrt' : 'wird aktualisiert …'}`;
+  return p.acc > 500 ? `Standort nur ungefähr (±${(p.acc / 1000).toFixed(1).replace('.', ',')} km)` : '';
 }
 globalThis.addEventListener?.('online', () => set({ online: true }));
 globalThis.addEventListener?.('offline', () => set({ online: false }));

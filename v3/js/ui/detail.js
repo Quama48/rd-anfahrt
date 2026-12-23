@@ -1,7 +1,7 @@
 // Ziel: Fahrzeit, Zufahrt, Route auf der Karte, Navigieren. Darunter alles, was man beim Hinfahren noch braucht.
 import { $, html, raw, render, toast, navigate, on as delegate } from '../core/dom.js';
 import { bearing, dist, fmtKm, fmtM, fmtMin } from '../core/geo.js';
-import { on, origin, set, state } from '../core/state.js';
+import { on, origin, posNote, set, state } from '../core/state.js';
 import { CATS } from '../data/cats.js';
 import { catalog } from '../data/catalog.js';
 import { vault } from '../data/vault.js';
@@ -67,7 +67,7 @@ view('detail', {
         render(box, html`<p class="d-ohne">${state.gps === 'denied' ? 'Standort ist gesperrt. Navigieren geht trotzdem.' : state.gps === 'off' ? 'Kein Standort auf diesem Gerät. Navigieren geht trotzdem.' : 'Standort wird gesucht …'}</p>`);
         return;
       }
-      const t = route || (route === undefined && state.times?.get(p.id)), from = state.ref ? html`<span>ab ${state.ref.name || 'Startpunkt'}</span>` : '';
+      const t = route || (route === undefined && state.times?.get(p.id)), note = posNote(), from = state.ref ? html`<span>ab ${state.ref.name || 'Startpunkt'}</span>` : note && html`<span>${note}</span>`;
       if (t) {
         const [n, unit] = fmtMin(t.min);
         render(box, html`<span class="zeit xl"><i>ca.</i><b>${n}</b><i>${unit}</i></span><div class="d-strecke"><b>${fmtKm(t.km)}</b>${from}${route?.refs.length > 0 && html`<div class="schilder">${signs(route.refs).map(schild)}</div>`}</div>`);
@@ -87,7 +87,9 @@ view('detail', {
     function hints() {
       const out = [], s = state.settings, limits = route?.limits || [], bad = limits.find(l => l.bad), near = limits.filter(l => !l.bad);
       const add = (sign, head, text, red) => out.push(html`<div class="banner${red ? ' sperrung' : ''}">${ico(sign)}<div><b>${head}</b><p>${text}</p></div></div>`);
-      for (const w of closures.slice(0, 2)) add('closed', 'Gesperrt: ' + w.title, [w.text, w.zeitraum].filter(Boolean).join(' · '), true);
+      // „Eine Fahrtrichtung“ kann die eigene sein: nennen, aber nicht als Vollsperrung ausgeben
+      for (const w of closures.slice(0, 2)) add('closed', (w.blocked ? 'Gesperrt: ' : 'Eine Richtung gesperrt: ') + w.title, [w.text, w.zeitraum].filter(Boolean).join(' · '), w.blocked);
+      if (closures.length > 2) add('closed', closures.length === 3 ? '1 weitere Sperrung' : `${closures.length - 2} weitere Sperrungen`, closures.slice(2, 6).map(w => w.title).join(' · ') + (closures.length > 6 ? ' …' : ''), closures.slice(2).some(w => w.blocked));
       if (bad) {
         const high = bad.h && s.vh + .05 >= bad.h;
         add(high ? 'height' : 'width', 'Fahrzeug passt nicht durch', `${limitText(bad)}${bad.name && ' (' + bad.name + ')'}. Dein Fahrzeug ist ${high ? fmtM(s.vh) + ' hoch' : fmtM(s.vw) + ' breit'}. Eine andere Route wurde nicht gefunden.`, true);
@@ -112,7 +114,7 @@ view('detail', {
       if (!r) return;
       const { items } = await land.load();   // eigene Kopie der amtlichen Sperrungen, geht auch offline
       if (my !== seq || ctx.signal.aborted) return;
-      closures = land.onRoute(items, r.coords).filter(w => w.blocked); if (closures.length) hints();
+      closures = land.onRoute(items, r.coords).filter(w => w.blocked || 'FG'.includes(w.art)).sort((a, b) => b.blocked - a.blocked); if (closures.length) hints();
     }
     ctx.on(['pos', 'ref'], c => {
       if (!p) return;
@@ -125,6 +127,7 @@ view('detail', {
       const t = state.times?.get(p.id);
       if (!route) time(); else if (c.has('times') && t && !q && Math.round(t.min) !== Math.round(route.min)) drive(false);
     });
+    let said = posNote(); ctx.on(['pos', 'stale', 'gps'], () => { const n = posNote(); if (p && n !== said) { said = n; time(); } });
     let size = state.settings.vh + '/' + state.settings.vw;
     ctx.on('settings', () => { const now = state.settings.vh + '/' + state.settings.vw; if (p && now !== size) { size = now; drive(false); } });
 
@@ -171,7 +174,7 @@ view('detail', {
       const old = target; p = catalog.get(id);
       if (!p) return gone();
       target = catalog.target(id, q);
-      ctx.setTitle(soft(p.name)); star(); access(); entrances(); note(); more(); part('check').hidden = false;
+      ctx.setTitle(soft(p.name), p.own); star(); access(); entrances(); note(); more(); part('check').hidden = false;
       if (!old || old.lat !== target.lat || old.lon !== target.lon || !old.mine !== !target.mine) {
         render(ctx.foot, html`<button type="button" class="wegweiser" data-a="nav">${ico('navigate')}<span>Navigieren</span></button>`);
         planBox(); app.map.select(p); route = undefined; closures = []; time(); hints(); drive(true);
@@ -204,7 +207,7 @@ view('detail', {
       home: () => go('home'),
       unlock: () => askUnlock(),
       copy: () => copy(`${target.lat.toFixed(5)}, ${target.lon.toFixed(5)}`, 'Koordinaten kopiert'),
-      ref: () => { set({ ref: { lat: target.lat, lon: target.lon, name: p.name } }); go('home'); },
+      ref: () => { set({ ref: { lat: target.lat, lon: target.lon, name: p.name, own: p.own } }); go('home'); },
       fav: async () => {
         if (vault.status !== 'open' && !await askUnlock()) return;
         const had = vault.data.favs.includes(id);

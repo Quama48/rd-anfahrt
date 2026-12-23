@@ -2,7 +2,7 @@
 // Jeder Bereich wird nur neu geschrieben, wenn sich sein Markup wirklich ändert; Zeilen werden nach id abgeglichen. So flackert nichts.
 import { $, html, navigate, on as delegate, raw, toast } from '../core/dom.js';
 import { dist, fmtKm, fmtMin, norm, parseCoords } from '../core/geo.js';
-import { LS, emit, on, origin, set, state } from '../core/state.js';
+import { LS, emit, on, origin, posNote, set, state } from '../core/state.js';
 import { offline } from '../core/offline.js';
 import { check } from '../check/check.js';
 import { CATS } from '../data/cats.js';
@@ -18,7 +18,7 @@ const PLACEHOLDER = 'Klinik, Ort, Straße …';
 let ui = null, loaded = false, broken = false;
 let q = '', searching = false, picking = false, before = 'peek', limit = STEP, hits = [];
 let cat = LS.get('cat', 'kh'); if (!ORDER.includes(cat)) cat = 'kh';
-let pick = null, ers = [], lastPos = null, waited = false, hiddenAt = 0;
+let pick = null, ers = [], lastPos = null, posNoteNow = '', waited = false, hiddenAt = 0;
 
 // ---------- Schreiben ohne Flackern ----------
 const put = (el, tpl) => { const s = [].concat(tpl || '').join(''); if (el._s !== s) { el._s = s; el.innerHTML = s; } };
@@ -79,7 +79,8 @@ const hint = (ic, title, text, actions) => html`<div class="hinweis">${icon(ic)}
 // ---------- Nächste Notaufnahme ----------
 function drawEr() {
   const o = origin(), choose = act('pick', 'Startpunkt wählen');
-  put(ui.start, state.ref && html`<div class="startpunkt">${icon('own')}<span>Start: <b>${state.ref.name || 'gewählter Punkt'}</b></span><button type="button" class="btn icon" data-act="unref" aria-label="Startpunkt entfernen">${icon('close')}</button></div>`);
+  put(ui.start, state.ref && html`<div class="startpunkt">${icon('own')}<span>Start: <b>${state.ref.name || 'gewählter Punkt'}</b></span><button type="button" class="btn icon" data-act="unref" aria-label="Startpunkt entfernen">${icon('close')}</button></div>`
+    || (posNoteNow = posNote()) && html`<div class="startpunkt" role="status">${icon('warning')}<span>${posNoteNow}</span></div>`);
   let main, near = null;
   if (broken) main = banner('warning', 'Ziele lassen sich nicht laden', 'Prüfe die Verbindung und versuch es noch einmal.', act('reload', 'Neu laden'));
   else if (!o && state.gps === 'denied') main = banner('locate', 'Standort fehlt', 'Erlaube ihn in den Einstellungen deines Geräts und lade die App neu.', html`<div class="btns">${choose}${act('reload', 'Neu laden')}</div>`);
@@ -201,7 +202,7 @@ function drive(id) {
   remember(id);
   if (state.settings.autoCheck) Promise.resolve().then(() => check.run(p)).catch(e => console.warn('Prüfung', e.message));
 }
-function setRef(p) { pick = null; set({ ref: { ...ll(p), name: p.name } }); app.map.fly({ ...ll(p), zoom: 11 }); endSearch('peek'); }
+function setRef(p) { pick = null; set({ ref: { ...ll(p), name: p.name, own: !!p.own } }); app.map.fly({ ...ll(p), zoom: 11 }); endSearch('peek'); }
 
 function startSearch() {
   if (searching) return;
@@ -291,11 +292,13 @@ view('home', {
     });
 
     // Zustand
-    ctx.on(['pos', 'ref', 'gps', 'times', 'vault'], ch => {
+    ctx.on(['pos', 'ref', 'gps', 'stale', 'times', 'vault'], ch => {
       // Reine Standortmeldungen kommen im Sekundentakt; erst ab 50 m ändert sich etwas Sichtbares
-      if (ch.size === 1 && ch.has('pos') && lastPos && (state.ref || dist(lastPos, state.pos) < .05)) return;
+      if (ch.size === 1 && ch.has('pos') && lastPos && posNote() === posNoteNow && (state.ref || dist(lastPos, state.pos) < .05)) return;
       lastPos = state.pos; draw();
     });
+    // Beim Sperren sofort, auch wenn die Startliste gerade verdeckt im DOM liegt
+    on('vault', () => { if (vault.status !== 'locked') return; q = ui.input.value = ''; ui.clear.hidden = true; hits = []; draw(); });
     ctx.on(['check', 'offline'], drawHints);
     ctx.on('sheet', () => { if (searching && !sheet.wide && (sheet.pos === 'peek' || sheet.pos === 'half' && !q)) endSearch(sheet.pos); });
     on('view', () => { const { name, params } = app.view; if (name === 'detail' && params.id && loaded) remember(params.id); });

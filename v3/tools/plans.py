@@ -28,6 +28,11 @@ BLOCK = {"bollard", "block", "chain", "jersey_barrier", "fence", "wall"}
 DOUBT = {"w23411134": "Unsicher: Laut Kartendaten geht es über den Hohenthalplatz, möglich ist auch die Zufahrt über die "
                       "Friedrichstraße. Vor Ort der Beschilderung folgen."}
 
+# v2-Zufahrten, die bleiben, weil der Kartengrund für eine Änderung nicht eindeutig ist (Begründung in plans_auswahl.txt).
+# Wert: Straßen auf dem Weg, die zusätzlich im Text stehen
+KEEP = {"w364588888": {"Notfallzentrum": "", "Kindernotaufnahme": ""}, "w478312798": {"Notaufnahme": " Unterwegs eine Schranke."}}
+BOTH = {"w478312798"}  # hier widersprechen sich die Kartendaten: beide Möglichkeiten nennen, doubt
+
 
 def bearing(dx, dy): return DIRS[round((math.degrees(math.atan2(dx, dy)) + 360) % 360 / 45) % 8]
 def seglen(a, b): return math.hypot(a[0] - b[0], a[1] - b[1])
@@ -89,7 +94,7 @@ def campus(p, areas):
     return []
 
 
-def build(p, znas, limits):
+def build(p, znas, limits, old):
     hid = p[0]
     nodes, ways, areas = read(CACHE / "ex" / f"{hid}.osm.pbf")
     raw = campus(p, areas)
@@ -123,6 +128,7 @@ def build(p, znas, limits):
             if ZNA_NAME.search(n) and not ZNA_NOT.search(n) and "highway" not in t: add(n, XY[i], "punkt")
         for ids, t in ways.values():
             n = t.get("name", "")
+            if re.match("Notaufnahme", t.get("description", "") or t.get("note", "")): n = "Notaufnahme"
             if "highway" not in t and ids and ZNA_NAME.search(n) and not ZNA_NOT.search(n):
                 q = [XY[i] for i in ids]
                 add(n, (sum(a for a, _ in q) / len(q), sum(b for _, b in q) / len(q)), "gebaeude")
@@ -189,6 +195,15 @@ def build(p, znas, limits):
                       "side": bearing(line[0][0] - cx, line[0][1] - cy), "line": line, "xy": xy, "kind": kind, "wrong": wrong,
                       "m": round(sum(seglen(a, b) for a, b in zip(line, line[1:]))),
                       "gates": sorted({GATE[b] for n in path if (b := barrier(n)) in GATE})})
+    alt = []
+    for o in old["routes"] if old and hid in KEEP else []:
+        if o["zna"] not in KEEP[hid]: continue
+        b = old["bbox"]
+        line = [P(b[3] - y * (b[3] - b[1]), b[0] + x * (b[2] - b[0])) for x, y in o["pts"]]
+        for r in found:
+            if seglen(r["xy"], line[-1]) < 30:
+                if r["street"] != o["street"]: alt.append(dict(r))
+                r.update(street=o["street"], side=o["side"], m=o["m"], line=line, wrong=False, gates=[], extra=KEEP[hid][o["zna"]])
     found.sort(key=lambda r: (0 if "liegend" in r["zna"].lower() else 2 if SPECIAL.search(r["zna"]) else 1, r["m"]))
 
     # --- Ausschnitt: Gelände + Routen + 70 m, mindestens 320 m; riesige Flächen um die Notaufnahme kappen ---
@@ -254,6 +269,7 @@ def build(p, znas, limits):
     for r in found:
         s = f"{r['zna']}: Einfahrt über {r['street']} im {IM[r['side']]}, dann etwa {r['m']}\u00a0m über das Gelände."
         if r["gates"]: s += f" Unterwegs {' und '.join(r['gates'])}."
+        s += r.get("extra", "")
         if r["wrong"]: s += " Achtung: Laut Karte führt dieser Weg gegen eine Einbahnstraße."; doubt = True
         if r["kind"] != "eingang":
             s += " Der genaue Eingang ist nicht verzeichnet, Ziel ist " + ("das so benannte Gebäude." if r["kind"] == "gebaeude" else "der so benannte Punkt.")
@@ -261,10 +277,17 @@ def build(p, znas, limits):
         text.append(s)
     if not routes:
         text.append("Zufahrt zur Notaufnahme nicht verzeichnet. Beim ersten Besuch auf dem Luftbild markieren.")
-        if len(p) > 9 and p[9] == 0: text.append("Laut Kartendaten gibt es hier keine Notaufnahme.")
     g = dict.fromkeys(f"im {IM[x['side']]}" + (f" über {x['street']}" if x["street"] else "")
                       for x in sorted(gates_out, key=lambda x: DIRS.index(x["side"])))
     if g: text.append("Zufahrten zum Gelände: " + ", ".join(g) + ".")
+    # Einschränkungen aus der Zielliste (Krankenhausplan) gehören ganz nach oben
+    note = [t for t in p[7].split(" · ") if re.search(r"Krankenhausplan|Notfälle|Notfall-|Notfallmodul|Notfallversorgung|Notaufnahme|Akutbetrieb|Spezialversorgung", t)]
+    if len(p) > 9 and p[9] != 1 and note: text.insert(0, "Achtung: " + "; ".join(note) + ".")
+    if hid in BOTH and alt:
+        for r in alt:
+            text.insert(0, f"Unsicher: {r['zna']} über die Zufahrt oben oder über {r['street']} im {IM[r['side']]} (ca. {r['m']}\u00a0m), "
+                           "die Kartendaten sind hier widersprüchlich. Vor Ort der Beschilderung folgen.")
+        doubt = True
     if hid in DOUBT and routes: text.insert(0, DOUBT[hid]); doubt = True
 
     px = 1100 / max(W, H)
@@ -325,7 +348,7 @@ def main():
     znas = {p[0]: p for p in v2points + points if p[1] == "zna"}.values()
     built = {}
     for p in hosp:
-        built[p[0]] = build(p, [z for z in znas if abs(z[3] - p[3]) < .007 and abs(z[4] - p[4]) < .011], limits)
+        built[p[0]] = build(p, [z for z in znas if abs(z[3] - p[3]) < .007 and abs(z[4] - p[4]) < .011], limits, old.get(p[0]))
     # Doppelte Häuser auf einem Gelände: v2-Plan, dann mit Zufahrt, dann größter Ausschnitt gewinnt
     order = sorted(hosp, key=lambda p: (p[0] not in old, not built[p[0]][0]["routes"],
                                         -built[p[0]][0]["m_per_img"] if built[p[0]][0]["outline"] else 0, p[0]))

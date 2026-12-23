@@ -72,7 +72,7 @@ export function createPlan(el, K, { stops: list, sel = 0, live = false, pad = { 
     for (const [n, q] of [...(main ? [[main.street, main.entry]] : []), ...K.gates.map(g => [g.street, g.p])]) if (n)
       labels.push(Object.assign(node(names, html`<text class="wichtig">${n}</text>`, q), { tag: n, len: n.length * 7.6 + 8, off: 0 }));
     if (list[0]?.kind !== 'gate') for (const g of K.gates) if (!K.routes.some(r => Math.hypot(r.entry[0] - g.p[0], r.entry[1] - g.p[1]) < .012)) node(dots, html`<circle r="6" class="tor"/>`, g.p).tor = true;
-    for (const q of K.heli || []) node(dots, html`<circle r="13" class="heli"/><text class="heli-h" y="6">H</text>`, q);
+    for (const q of K.heli || []) node(dots, html`<circle r="13" class="heli"/><text class="heli-h" y="6">H</text>`, q).tor = true;
     // Wie Verkehrszeichen 265 / 264, so steht es auch vor Ort
     for (const l of K.limits || []) {
       const v = l.h || l.w; if (!v) continue;
@@ -111,14 +111,14 @@ export function createPlan(el, K, { stops: list, sel = 0, live = false, pad = { 
     const taken = items.filter(i => i.stop != null).map(i => [i.x * s + tx, i.y * s + ty, 22]), shown = new Set();
     // Knopf oben rechts, Nordpfeil und Maßstab unten links
     for (let x = 0; x <= 150; x += 25) taken.push([vw - x, live ? pad.top + 36 : 28, 20], [x, vh - pad.bottom - (live ? 44 : 24), 18]);
-    for (const i of items) if (i.tor) taken.push([i.x * s + tx, i.y * s + ty, 8]);
+    for (const i of items) if (i.tor) taken.push([i.x * s + tx, i.y * s + ty, 11]);
     const free = at => at.every(p => taken.every(t => Math.hypot(t[0] - p[0], t[1] - p[1]) > t[2] + p[2]));
     const visible = at => at.every(([x, y]) => x > 6 && x < vw - 6 && y > pad.top + 8 && y < vh - pad.bottom - 8);
     for (const l of labels) {
       const cx = l.x * s + tx, cy = l.y * s + ty, n = Math.max(2, Math.ceil(l.len / 14)), dots = (x, y, c, z) => Array.from({ length: n + 1 }, (_, i) => [x + c * (i / n - .5) * l.len, y + z * (i / n - .5) * l.len, 9]);
       let hit;
       if (l.tag) {
-        const w = l.len / 2, spots = shown.has(l.tag) || !visible([[cx, cy]]) ? [] : [[0, -22], [w + 20, 0], [-w - 20, 0], [0, 22], [w * .7, -22], [-w * .7, -22], [w * .7, 22], [-w * .7, 22]];
+        const w = l.len / 2, spots = shown.has(l.tag) || !visible([[cx, cy]]) ? [] : [[0, -22], [w + 22, 0], [-w - 22, 0], [0, 22], [w * .7, -22], [-w * .7, -22], [w * .7, 22], [-w * .7, 22]];
         hit = spots.map(([dx, dy]) => ({ dx, dy, at: dots(cx + dx, cy + dy, 1, 0) })).find(o => visible(o.at) && free(o.at));
         if (hit) { l.dx = hit.dx; l.dy = hit.dy; }
       } else {

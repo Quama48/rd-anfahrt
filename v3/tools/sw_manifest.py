@@ -11,7 +11,7 @@ args = [a for a in sys.argv[1:] if a != '--check']
 ROOT = Path(args[0]) if args else Path(__file__).resolve().parent.parent
 APP = ['index.html', 'manifest.webmanifest', 'css', 'js', 'fonts', 'icons', 'vendor']
 SKIP = re.compile(r'(^\.|^LICEN[CS]E|^OFL|LICENSE\.txt$|\.(md|map|py|part|tmp)$)', re.I)
-CORE = {'points.json', 'places.json', 'meta.json', 'limits.json', 'kliniken.json', 'legacy-bbox.json'}  # immer sofort laden
+CORE = {'points.json', 'places.json', 'meta.json', 'limits.json', 'plans.json', 'legacy-bbox.json'}  # immer sofort laden
 
 
 def files(entry):

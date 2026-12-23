@@ -232,7 +232,8 @@ view('settings', {
         const open = vault.status === 'open', has = !!vault.data.apiKey;
         render(sec('check'), html`<h2>Baustellen-Check</h2>
           <p class="set-hint">Mit API-Key läuft die Prüfung in der App und kostet dein API-Guthaben. „In Claude fragen“ beim Ziel nutzt stattdessen dein Claude-Abo, ohne Key.</p>
-          ${!open ? html`<button type="button" class="btn linie breit" data-act="unlock">Zum Key erst entsperren</button>` : html`
+          ${vault.status === 'broken' ? html`<p class="set-hint">Ein Key lässt sich erst wieder speichern, wenn deine Daten lesbar sind. Siehe „Schutz“.</p>`
+            : !open ? html`<button type="button" class="btn linie breit" data-act="unlock">Zum Key erst entsperren</button>` : html`
           <label class="feld"><span>API-Key${has ? ' (gespeichert)' : ''}</span><input type="password" name="apiKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${has ? 'Neuer Key ersetzt den alten' : 'sk-ant-…'}"></label>
           <div class="btns">
             <button type="button" class="btn stark" data-act="savekey">Key speichern</button>
@@ -285,7 +286,7 @@ view('settings', {
     });
 
     // Beim Sperren wird alles neu gezeichnet, damit nichts Privates stehen bleibt.
-    ctx.on(['vault'], () => { if (vault.status !== 'open') keyMsg = ''; draw.safe(); draw.check(); draw.data(); });
+    ctx.on(['vault'], () => { if (vault.status !== 'open') { keyMsg = ''; diag = []; } draw.safe(); draw.check(); draw.data(); });
     ctx.on(['offline', 'update'], () => draw.offline());
 
     const say = m => { keyMsg = m; const p = $('.set-msg', el); if (p) p.textContent = m; };

@@ -66,8 +66,10 @@ def main():
     for f in data['features']:
         p, g = f['properties'], f.get('geometry') or {}
         stamp = max(stamp, p.get('time_stamp') or '')
-        if p.get('Strassenklasse') == 'A' or p.get('Sperrung_Art') not in ARTEN or g.get('type') != 'LineString':
+        if p.get('Strassenklasse') == 'A' or p.get('Sperrung_Art') not in ARTEN:
             continue
+        if g.get('type') != 'LineString':
+            sys.exit(f'Unbekannte Geometrie {g.get("type")}: {p.get("ID")}')  # nie still weglassen, sonst fehlt eine Sperrung
         line = [[round(c, 5) for c in wgs84(*q)] for q in simplify([tuple(q[:2]) for q in g['coordinates']])]
         if not all(49.9 < a < 52 and 11.5 < b < 15.5 for a, b in line):
             sys.exit(f'Koordinate ausserhalb Sachsens: {p.get("ID")}')
@@ -80,6 +82,8 @@ def main():
             lines.append(line)
     if len(items) < 50:
         sys.exit(f'Nur {len(items)} Einträge, alte Datei bleibt')
+    if not re.match(r'\d{8}', stamp):
+        sys.exit('Stand der Daten fehlt')
     stand = f'{stamp[:4]}-{stamp[4:6]}-{stamp[6:8]}'
     out = {'stand': stand, 'quelle': 'Landesamt für Straßenbau und Verkehr des Landes Sachsen, Baustelleninformationssystem Sachsen (dl-de/by-2-0, Daten bearbeitet)', 'items': list(items.values())}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')

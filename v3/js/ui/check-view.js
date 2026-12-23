@@ -30,7 +30,7 @@ export async function askClaude(p) {
 
 const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x : null; } catch { return null; } };
 const link = (u, text) => { const x = safeUrl(u); return x && html`<a href="${x.href}" target="_blank" rel="noopener noreferrer">${text || x.hostname.replace(/^www\./, '')}</a>`; };
-const row = ({ bad, sign, head, lines = [], url }) => html`<li class="meldung${bad ? ' zu' : ''}">${ico(sign || (bad ? 'closed' : 'works'))}<div><b>${head}</b>${lines.filter(Boolean).map(t => html`<p>${t}</p>`)}${link(url)}</div></li>`;
+const row = ({ bad, sign, head, lines = [], url }) => html`<li class="meldung${bad ? ' zu' : ''}">${ico(sign || (bad ? 'closed' : 'works'))}<div><b>${head}</b>${lines.filter(Boolean).map(t => html`<p>${String(t).replaceAll('->', '→')}</p>`)}${link(url)}</div></li>`;
 const official = w => row({
   bad: w.blocked || w.narrow, sign: w.narrow && !w.blocked ? 'width' : '',
   head: (w.blocked && !/sperr/i.test(w.title + w.sub) ? 'Gesperrt: ' : '') + (w.road && !w.title.startsWith(w.road) ? w.road + ' ' : '') + w.title,
@@ -44,12 +44,9 @@ const group = (name, items) => items?.length ? html`<h3>${name}</h3><ul class="m
 function result(rec) {
   const lvl = check.level(rec), res = rec.result;
   const found = [...(res?.meldungen || [])].sort((a, b) => b.auf_strecke - a.auf_strecke);
-  // Ohne API-Key fehlt nur die Websuche: genauer sagen als „unvollständig“
-  const only = rec.state === 'done' && !res && rec.exact && rec.warnings.length === 1 && lvl === 'partial' && !hasKey();
-  const quiet = !rec.autobahn.length && !rec.land.length && !rec.limits.length;
-  const head = only ? (quiet ? 'Amtlich nichts gemeldet' : 'Amtliche Hinweise auf der Strecke') : check.title(rec);
+  const only = check.officialOnly(rec), quiet = only === 'leer';
   const sign = { sperrung: 'closed', frei: 'check', hinweise: 'works', partial: only ? (quiet ? 'check' : 'works') : 'warning' }[lvl];
-  return html`<div class="banner${lvl === 'sperrung' ? ' sperrung' : lvl === 'frei' ? ' ok' : ''}">${lvl === 'running' ? html`<span class="dreher"></span>` : ico(sign)}<div><b>${head}</b>
+  return html`<div class="banner${lvl === 'sperrung' ? ' sperrung' : lvl === 'frei' ? ' ok' : ''}">${lvl === 'running' ? html`<span class="dreher"></span>` : ico(sign)}<div><b>${check.title(rec)}</b>
       ${rec.start && html`<p>${rec.start} → ${rec.dest}, ${new Date(rec.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</p>`}
       ${rec.state === 'running' && html`<p>${lvl === 'running' ? 'Das dauert bis zu einer Minute. Du kannst schon losfahren.' : 'Die Suche läuft noch weiter.'}</p>`}
       ${only && html`<p>Meldungen von Gemeinden und Medien sind nicht dabei. Danach kannst du Claude fragen.</p>`}</div></div>
