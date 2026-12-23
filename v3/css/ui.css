@@ -1,0 +1,245 @@
+/* Bauteile RD Anfahrt 3 (Vorgaben: DESIGN.md §4). ICON = icon(name) aus js/ui/icons.js, Größe über --icon.
+   Gelb nur .wegweiser, einmal je Ansicht. Rot nur Notaufnahme, Sperrung, Löschen. Aktiv = --ink-Fläche.
+
+   Wegweiser    <button class="wegweiser">ICON<span>Navigieren</span></button>
+     groß       <button class="wegweiser gross"><span class="ziel"><b>Notaufnahme Flemmingstraße</b><small>über Bürgerstraße</small></span>
+                <span class="zeit xl"><i>ca.</i><b>18</b><i>min</i></span></button>   ohne .na davor, sonst bricht der Name
+   Klebeleiste  <div class="leiste">WEGWEISER oder BTN</div>   klebt unten im Sheet, letztes Kind
+   Knopf        <button class="btn">ICON Text</button>   + .linie | .stark (Speichern) | .rot (Löschen) | .icon (48×48, aria-label!) | .karte (auf der Karte) | .breit
+                <div class="btns">BTN BTN</div>   teilen sich die Breite
+   Fahrzeit     <span class="zeit"><i>ca.</i><b>18</b><i>min</i></span>   + .xl ; ohne Straßennetz <span class="zeit luft"><b>12 km</b><i>Luftlinie</i></span>
+   Schild       <span class="schild" data-art="A">A 4</span>   A | B | S | K ;  <div class="schilder">…</div> = Reihe
+   Notaufnahme  <span class="na">ICON zna</span>
+   Zeilen       <ul class="zeilen"><li><button class="zeile"><span class="marke">ICON</span> oder .na
+                <span class="txt"><b>Name</b><small>Ort · 8,4&nbsp;km</small></span><span class="zeit">…</span></button></li></ul>
+   Pillen       <div class="pillen"><button class="pille" aria-pressed="true">ICON Kliniken</button></div>
+   Banner       <div class="banner">ICON<div><b>Titel</b><p>Text</p><button class="btn linie">Aktion</button></div></div>   + .sperrung ; .ok färbt nur das Symbol
+   Feld         <label class="feld"><span>Name</span><input><small>Hilfe</small></label>
+     Fehler     <label class="feld fehler">… <small>ICON Text</small></label>   (aria-invalid am input)
+   Suche        <div class="suche">ICON<input type="search"><button class="btn icon" aria-label="Löschen">ICON</button></div>
+   Schalter     <label class="schalter"><span>Text<small>Erklärung</small></span><input type="checkbox" role="switch"></label>
+   Segment      <div class="segment"><label><input type="radio" name="x" checked>Hell</label>…</div>   oder <button aria-pressed="true">
+   Abschnitt    <div class="abschnitt"><h2>Favoriten</h2><button class="btn linie">Alle</button></div>
+   Werte        <dl class="werte"><dt>Höhe</dt><dd>3,80 m</dd></dl>
+   Toast        <div class="toast" id="toast" role="status" hidden></div>
+   Dialog       <dialog class="modal"><h2>Titel</h2><div class="inhalt">…</div><div class="btns">BTN BTN</div></dialog>
+   Sheet        <section class="sheet"><div class="griff"></div>…</section>   nur Aussehen; Lage und Rasten macht die Shell
+   Laden        <span class="skelett" style="width:60%"></span>   <span class="dreher"></span> nur in Knöpfen und Bannern */
+
+.icon:not(.btn) { width: var(--icon, 24px); height: var(--icon, 24px); flex: none; }
+:is(button, .btn, .banner, .suche, .marke, .na, .feld small) > svg { width: var(--icon, 24px); height: var(--icon, 24px); flex: none; }
+
+/* ---------- Wegweiser (Zeichen 415): Spitze rechts, schwarze Linie 4 px vom Rand ---------- */
+.wegweiser {
+  --spitze: 26px; --icon: 26px; --flaeche: var(--gelb);
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--tap-nav);
+  padding: var(--s3) calc(var(--spitze) + 14px) var(--s3) var(--s5); text-decoration: none;
+  background: var(--flaeche); color: var(--auf-gelb); font: 700 1.375rem/1.1 var(--schrift-sc);
+  border-radius: 10px 0 0 10px; clip-path: polygon(0 0, calc(100% - var(--spitze)) 0, 100% 50%, calc(100% - var(--spitze)) 100%, 0 100%);
+  transition: transform var(--t) var(--kurve);
+}
+.wegweiser::before, .wegweiser::after { content: ''; position: absolute; z-index: -1; clip-path: polygon(0 0, calc(100% - var(--sp)) 0, 100% 50%, calc(100% - var(--sp)) 100%, 0 100%); }
+/* rechter Abstand und --sp sind so gerechnet, dass die Linie auch an der Schräge gleich breit bleibt */
+.wegweiser::before { --sp: 22.8px; inset: 4px 5.2px 4px 4px; border-radius: 7px 0 0 7px; background: var(--auf-gelb); }
+.wegweiser::after { --sp: 21.1px; inset: 6px 7.7px 6px 6px; border-radius: 5px 0 0 5px; background: var(--flaeche); }
+.wegweiser.gross::before { --sp: 24.2px; right: 4.4px; }
+.wegweiser.gross::after { --sp: 23.3px; right: 6.6px; }
+.wegweiser:active { --flaeche: var(--gelb-druck); transform: scale(.98); }
+/* clip-path schneidet einen äußeren Fokusring ab, darum wird die Innenlinie dick */
+.wegweiser:focus-visible { outline: none; }
+.wegweiser:focus-visible::after { --sp: 18.7px; inset: 9px 11.6px 9px 9px; border-radius: 3px 0 0 3px; }
+.wegweiser.gross:focus-visible::after { --sp: 21.8px; right: 10px; }
+.wegweiser:disabled { --flaeche: var(--raised); color: var(--muted); transform: none; }
+.wegweiser:disabled::before { background: var(--line); }
+.wegweiser.gross { min-height: 104px; gap: var(--s2); padding-left: var(--s4); padding-right: calc(var(--spitze) + 10px); }
+.wegweiser .ziel { flex: 1; min-width: 0; display: grid; gap: var(--s1); }
+.wegweiser .ziel b { font-weight: 700; hyphens: auto; }
+.wegweiser .ziel small { font: var(--f-klein); line-height: 1.25; }
+.wegweiser .zeit i { color: inherit; }
+
+.leiste {
+  position: sticky; bottom: 0; z-index: 1; display: flex; gap: var(--s2);
+  padding: var(--s3) var(--rand) max(var(--s3), var(--safe-b)); background: var(--surface); border-top: 1px solid var(--line);
+}
+.leiste > :not(.icon) { flex: 1; }
+
+/* ---------- Knöpfe ---------- */
+.btn {
+  --icon: 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); padding: 6px var(--s4);
+  border-radius: var(--r); background: var(--raised); color: var(--ink); font-weight: 600; line-height: 1.15; text-align: center; text-decoration: none;
+  transition: background-color var(--t);
+}
+.btn.linie { background: transparent; box-shadow: inset 0 0 0 1.5px var(--control); }
+.btn.stark { background: var(--ink); color: var(--surface); }
+.btn.rot { background: transparent; color: var(--rot-text); }
+.btn.icon { --icon: 24px; width: var(--tap); height: var(--tap); padding: 0; flex: none; background: transparent; }
+.btn.karte { background: var(--surface); box-shadow: 0 0 0 1px var(--control); }
+.btn.breit { width: 100%; }
+.btn.karte[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+@media (hover: hover) {
+  .btn:not(.stark, :disabled, [aria-pressed="true"]):hover { background: var(--press); }
+  .btn.stark:not(:disabled):hover { opacity: .9; }
+}
+.btn:not(.stark):active { background: var(--press); color: var(--ink); }
+.btn.stark:active { background: var(--muted); }
+.btn:disabled { background: var(--raised); color: var(--muted); box-shadow: none; }
+.btns { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.btns > .btn { flex: 1 1 auto; }
+
+/* ---------- Fahrzeit ---------- */
+.zeit { display: inline-flex; align-items: baseline; gap: 4px; flex: none; font: var(--f-zeit); white-space: nowrap; }
+.zeit b { font-weight: 700; }
+.zeit i { font: var(--f-klein); line-height: 1; font-style: normal; color: var(--muted); }
+.zeit.xl { font: var(--f-zeit-xl); gap: 5px; }
+.zeit.xl b { letter-spacing: -.01em; }
+.zeit.luft { display: inline-grid; justify-items: end; gap: 3px; }
+.zeit.luft b { font-size: 1.25rem; }
+
+/* ---------- Straßenschilder ---------- */
+.schilder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.schild {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 24px; padding: 0 8px; flex: none;
+  font: 700 .9375rem/1 var(--schrift-sc); white-space: nowrap; vertical-align: middle;
+  border-radius: 4px; background: #fff; color: var(--auf-gelb); box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 2.5px var(--auf-gelb);
+}
+.schild[data-art="B"] { background: var(--gelb); box-shadow: inset 0 0 0 1px var(--gelb), inset 0 0 0 2.5px var(--auf-gelb); }
+/* Zeichen 405: gestrecktes Sechseck, weiße Innenlinie */
+.schild[data-art="A"] {
+  --hex: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%);
+  position: relative; isolation: isolate; min-width: 42px; padding: 0 12px; border-radius: 0; box-shadow: none;
+  background: var(--blau); color: var(--auf-blau); clip-path: var(--hex);
+}
+.schild[data-art="A"]::before, .schild[data-art="A"]::after { content: ''; position: absolute; z-index: -1; clip-path: var(--hex); }
+.schild[data-art="A"]::before { inset: 1.5px 2px; background: var(--auf-blau); }
+.schild[data-art="A"]::after { inset: 3px 4px; background: var(--blau); }
+
+/* ---------- Zeilen ---------- */
+.na, .marke { --icon: 22px; display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: var(--r-s); }
+.na { background: var(--rot); color: var(--auf-rot); }
+.marke { --icon: 26px; color: var(--muted); }
+.zeile {
+  position: relative; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 64px; padding: 10px var(--rand);
+  color: inherit; text-decoration: none; transition: background-color var(--t);
+}
+/* Linie erst ab dem Text; ohne Symbol ab dem Seitenrand */
+.zeilen > li:not(:last-child) > .zeile::after { content: ''; position: absolute; left: var(--rand); right: 0; bottom: 0; border-bottom: 1px solid var(--line); }
+.zeilen > li:not(:last-child) > .zeile:has(> .marke, > .na)::after { left: calc(var(--rand) + 32px + var(--s3)); }
+@media (hover: hover) { :is(button, a).zeile:hover { background: var(--raised); } }
+:is(button, a).zeile:active { background: var(--raised); }
+.zeile:focus-visible { outline-offset: -3px; border-radius: var(--r-s); }
+.zeile .txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.zeile .txt b { line-height: 1.25; hyphens: auto; }
+.zeile .txt small { color: var(--muted); line-height: 1.3; }
+
+.abschnitt { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 24px; margin: var(--s7) var(--rand) var(--s3); }
+.abschnitt > .btn { margin-block: -12px; }
+
+/* ---------- Pillen ---------- */
+.pillen { display: flex; gap: var(--s2); padding: 5px var(--rand); overflow-x: auto; scrollbar-width: none; scroll-padding: var(--rand); }
+.pillen::-webkit-scrollbar { display: none; }
+.pille {
+  --icon: 20px;
+  position: relative; display: inline-flex; align-items: center; gap: 6px; flex: none; height: 44px; padding: 0 var(--s4); border-radius: var(--r-pille);
+  box-shadow: inset 0 0 0 1.5px var(--control); font-weight: 500; line-height: 1; white-space: nowrap; transition: background-color var(--t), color var(--t);
+}
+.pille > svg { margin-left: -4px; }
+.pille::after { content: ''; position: absolute; inset: -2px -4px; } /* 48 px tippbar */
+.pille:active { background: var(--raised); }
+.pille[aria-pressed="true"] { background: var(--ink); color: var(--surface); box-shadow: none; }
+
+/* ---------- Banner ---------- */
+.banner { display: flex; gap: var(--s3); padding: var(--s3) var(--s4) var(--s3) var(--s3); border-radius: var(--r); background: var(--raised); line-height: 1.35; }
+.banner > div { flex: 1; min-width: 0; }
+.banner b { display: block; }
+.banner p { font: var(--f-klein); }
+.banner .btn { margin-top: var(--s3); }
+.banner.ok > svg { color: var(--ok); }
+.banner.sperrung { background: var(--rot); color: var(--auf-rot); }
+.banner.sperrung .btn { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
+.banner.sperrung .btn:active { background: rgb(0 0 0 / .2); }
+.banner.sperrung :focus-visible { outline-color: currentColor; }
+
+/* ---------- Eingaben ---------- */
+.feld { display: grid; gap: 6px; cursor: default; }
+.feld > span { font: var(--f-klein); font-weight: 600; }
+.feld > small { display: flex; gap: 6px; color: var(--muted); --icon: 20px; }
+.feld :is(input, select, textarea) {
+  width: 100%; min-height: 52px; padding: 12px 14px; border-radius: var(--r); border: 1.5px solid var(--control); background-color: var(--raised);
+  -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text;
+}
+.feld select {
+  padding-right: 44px; background-repeat: no-repeat; background-position: right 14px center; background-size: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23708886' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E");
+}
+.feld textarea { min-height: 108px; resize: vertical; line-height: 1.4; }
+.feld.fehler :is(input, select, textarea) { border-color: var(--rot-text); }
+.feld.fehler > small { color: var(--rot-text); }
+
+.suche { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 var(--s1) 0 18px; border-radius: var(--r-pille); background: var(--raised); border: 1.5px solid var(--control); }
+.suche > svg { color: var(--muted); }
+.suche input { flex: 1; min-width: 0; align-self: stretch; padding: 0; border: 0; background: none; outline: none; }
+.suche .btn { border-radius: 50%; }
+.suche:has(input:focus-visible), .feld :is(input, select, textarea):focus-visible { outline: 3px solid var(--ink); outline-offset: -1.5px; }
+
+.schalter { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 56px; padding: var(--s2) 0; }
+.schalter > span { font-weight: 600; line-height: 1.25; }
+.schalter small { display: block; margin-top: 2px; color: var(--muted); line-height: 1.3; }
+.schalter input {
+  -webkit-appearance: none; appearance: none; position: relative; width: 56px; height: 34px; flex: none; cursor: pointer;
+  border-radius: var(--r-pille); border: 2px solid var(--control); background: transparent; transition: background-color var(--t), border-color var(--t);
+}
+.schalter input::after {
+  content: ''; position: absolute; top: 5px; left: 5px; width: 20px; height: 20px; border-radius: 50%; background: var(--control);
+  transition: transform var(--t) var(--kurve), background-color var(--t);
+}
+.schalter input:checked { background: var(--ink); border-color: var(--ink); }
+.schalter input:checked::after { background: var(--surface); transform: translateX(22px) scale(1.2); }
+.schalter input:disabled { opacity: .45; }
+
+.segment { display: flex; padding: 3px; border-radius: var(--r); box-shadow: inset 0 0 0 1.5px var(--control); }
+.segment > * {
+  position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap); padding: 0 var(--s2); --icon: 20px;
+  border-radius: 11px; font-weight: 500; text-align: center; line-height: 1.15; transition: background-color var(--t), color var(--t);
+}
+.segment input { position: absolute; inset: 0; opacity: 0; }
+.segment > :is([aria-pressed="true"], :has(input:checked)) { background: var(--ink); color: var(--surface); font-weight: 600; }
+.segment > :has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* ---------- Flächen über der Karte ---------- */
+.sheet { background: var(--surface); color: var(--ink); border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--schatten); }
+.griff { display: grid; place-items: center; height: 28px; cursor: grab; touch-action: none; }
+.griff::before { content: ''; width: 40px; height: 5px; border-radius: 3px; background: var(--control); }
+@media (min-width: 900px) {
+  .sheet { border-radius: 0; box-shadow: none; border-right: 1px solid var(--line); }
+  .griff { display: none; }
+}
+
+.modal {
+  width: min(420px, calc(100vw - 2 * var(--rand))); max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 2 * var(--s6)); margin: auto; overflow: auto;
+  padding: var(--s6); border: 1px solid var(--line); border-radius: var(--r-sheet); background: var(--surface); color: var(--ink); overscroll-behavior: contain;
+}
+.modal::backdrop { background: rgb(4 12 13 / .62); }
+.modal[open] { animation: hoch var(--t) var(--kurve); }
+.modal > .inhalt { margin: var(--s2) 0 var(--s6); display: grid; gap: var(--s3); }
+@keyframes hoch { from { opacity: 0; transform: translateY(12px); } }
+
+.toast {
+  position: fixed; z-index: var(--z-toast); top: calc(var(--safe-t) + var(--s3)); left: 0; right: 0; margin-inline: auto;
+  width: fit-content; max-width: min(420px, calc(100vw - 2 * var(--rand))); padding: 13px var(--s4); border-radius: var(--r);
+  background: var(--ink); color: var(--surface); font-weight: 500; line-height: 1.3; animation: runter var(--t) var(--kurve);
+}
+@keyframes runter { from { opacity: 0; transform: translateY(-12px); } }
+
+/* ---------- Laden ---------- */
+.skelett { display: block; height: 1em; border-radius: var(--r-s); background: var(--raised); animation: atmen 1s ease-in-out infinite alternate; }
+@keyframes atmen { to { opacity: .5; } }
+.dreher { display: inline-block; width: var(--icon, 22px); height: var(--icon, 22px); flex: none; border-radius: 50%; border: 3px solid currentColor; border-top-color: transparent; animation: dreh .8s linear infinite; }
+@keyframes dreh { to { transform: rotate(1turn); } }
+
+/* ---------- Werte ---------- */
+.werte { display: grid; grid-template-columns: max-content 1fr; }
+.werte > * { padding: 10px 0; border-top: 1px solid var(--line); }
+.werte > :nth-child(-n + 2) { border-top: 0; }
+.werte dt { padding-right: var(--s4); color: var(--muted); }
+.werte dd { font-weight: 600; text-align: right; min-width: 0; -webkit-user-select: text; user-select: text; }

@@ -1,0 +1,10 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Symbole</title>
+<style>body{margin:0;font:11px system-ui}section{padding:12px}.d{background:#0f1c1e;color:#eef3f2}.l{background:#f4f6f5;color:#15211f}
+ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px;padding:0;list-style:none}li{border:1px solid #8886;border-radius:8px;padding:6px 2px;text-align:center}li div{display:flex;gap:8px;justify-content:center;align-items:center}
+.m{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style><body><main></main>
+<script type="module">
+import { icon, markerSvg, ICON_NAMES } from '../js/ui/icons.js';
+import { CATS } from '../js/data/cats.js';
+document.querySelector('main').innerHTML = [['d','dark'],['l','light']].map(([k,theme]) => `<section class="${k}"><ul>${ICON_NAMES.map(n => `<li><div>${icon(n,{size:40})}${icon(n,{size:20})}</div>${n}</li>`).join('')}</ul>
+<div class="m">${Object.keys(CATS).map(c => markerSvg(c,{theme})).join('')}</div><div class="m">${Object.keys(CATS).map(c => markerSvg(c,{theme,fav:true,selected:true})).join('')}</div></section>`).join('');
+</script></body></html>

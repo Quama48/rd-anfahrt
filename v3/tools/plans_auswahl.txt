@@ -1,0 +1,21 @@
+# Auswahl der Klinikpläne (plans.py liest nur die Zeilen "- <id>": Ausschlüsse)
+#
+# Aufgenommen: jede in points.json (OSM amenity=hospital bzw. building=hospital) geführte Klinik in Sachsen
+# mit Notaufnahme oder mindestens einem Akutfach, dazu alle 25 Häuser mit Plan aus v2.
+# Mehrere Einträge auf demselben Gelände werden zu einem Plan zusammengelegt (plans.json "_alias").
+#
+# Ausgeschlossen:
+- n3221701651  Deutsches Rotes Kreuz Mittelsachsen: kein Krankenhaus
+- n390962250   Poliklinik Bergstadt Schneeberg: ambulant, keine Notaufnahme
+- n1816827915  Rehabilitationsklinik Miriquidi: reine Reha
+- r10761727    REHA Fachklinik EUBIOS: reine Reha
+- w141138526   Klinik für Forensische Psychiatrie: Maßregelvollzug
+- w224483704   Tagesklinik Psychiatrie Riesa: Tagesklinik
+- w224483705   Tagesklinik Kinder-/Jugendpsychiatrie Riesa: Tagesklinik
+- w653704690   Tagesklinik Kinder-/Jugendpsychiatrie Plauen: Tagesklinik
+- w1092857813  Ärztehaus Riesa: kein Krankenhaus
+- n11740220453 "Krankenhaus Meißen" (einzelner Punkt ohne Adresse): das Haus ist das Elblandklinikum
+- w105573449   Hautklinik Plauen: keine Akut-/Notfallversorgung erfasst
+- w50280094    Sächsisches Krankenhaus Großschweidnitz: psychiatrisch/neurologisches Fachkrankenhaus, keine Notaufnahme erfasst
+- w656871513   Asklepios Fachklinikum Wiesen: psychiatrisches Fachklinikum
+- w402966423   Universitätsklinikum Leipzig, Psychiatrie-Teilfläche: keine Notaufnahme (Hauptgelände ist aufgenommen)

@@ -1,0 +1,32 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Test: Karte</title><link rel="stylesheet" href="../css/tokens.css">
+<style>html,body{margin:0;height:100%}#map{position:fixed;inset:0}#log{position:fixed;left:8px;top:8px;z-index:2;font:12px/1.3 monospace;background:#fffc;color:#000;padding:4px 6px;max-width:80%}</style>
+<div id="map"></div><div id="log"></div>
+<script type="module">
+// ?theme=light&z=11&lat=…&lon=…&cats=zna,kh&route=1&works=1&sel=1&pad=300
+import { createMap } from '../js/map/map.js';
+const q = new URLSearchParams(location.search), num = (k, d) => +(q.get(k) ?? d);
+const theme = q.get('theme') || 'dark'; document.documentElement.dataset.theme = theme;
+const map = window.map = createMap(document.getElementById('map'), { theme });
+const log = window.log = []; const out = document.getElementById('log');
+for (const t of ['point', 'longpress', 'move', 'work', 'limit', 'tap', 'unavailable']) map.on(t, v => { log.push([t, v]); if (t !== 'move') out.textContent = t + ' ' + (v?.point?.name || JSON.stringify(v)); });
+const cats = (q.get('cats') || 'zna,kh,rw').split(',');
+const { catalog } = await import('../js/data/catalog.js'); await catalog.load();
+const pts = window.pts = catalog.points.filter(p => cats.includes(p.cat)), zna = pts.filter(p => p.er === true);
+map.setPoints(pts, { favs: [pts.find(p => p.cat === 'rw' || p.cat === 'kh')?.id], times: new Map(zna.map((p, i) => [p.id, { km: 5, min: 7 + i }])) });
+const me = { lat: num('lat', 50.8322), lon: num('lon', 12.9197) };
+map.setUser({ ...me, acc: num('acc', 60), heading: 40 });
+if (q.has('pad')) map.setPadding({ bottom: num('pad', 0) });
+map.fly({ ...me, zoom: num('z', 11) });
+if (q.has('sel')) map.select(zna.sort((a, b) => Math.hypot(a.lat - me.lat, a.lon - me.lon) - Math.hypot(b.lat - me.lat, b.lon - me.lon))[0]?.id);
+if (q.has('works')) map.showWorks([{ lat: 50.868, lon: 12.92, title: 'Baustelle' }, { blocked: true, title: 'Sperrung', line: [[50.862, 12.86], [50.864, 12.87], [50.866, 12.885]] }]);
+if (q.has('route')) {
+  const { router } = await import('../js/route/router.js').catch(() => ({}));
+  const to = { lat: num('tlat', 50.8126), lon: num('tlon', 12.8757) };
+  const r = await (async () => await router?.ready && router.route(me, to, { vh: 3.05, vw: 2.7 }))().catch(() => null);
+  const coords = r?.coords || [[me.lat, me.lon], [50.829, 12.905], [50.82, 12.89], [to.lat, to.lon]];
+  const mid = i => ({ lat: coords[i | 0][0], lon: coords[i | 0][1] });
+  map.showRoute(coords, { limits: r?.limits?.length ? r.limits : [{ h: 2.7, ...mid(coords.length / 3), bad: true }, { h: 3.8, ...mid(coords.length / 1.5), bad: false }] });
+}
+window.ok = await map.ready; document.body.dataset.ready = window.ok;
+</script></html>

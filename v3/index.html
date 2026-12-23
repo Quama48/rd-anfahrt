@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' data: blob: https://api.anthropic.com https://verkehr.autobahn.de; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0B1A1C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RD Anfahrt">
+<title>RD Anfahrt</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon.svg">
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/detail.css">
+<link rel="stylesheet" href="css/plan.css">
+<link rel="stylesheet" href="css/place.css">
+<link rel="stylesheet" href="css/settings.css">
+<link rel="stylesheet" href="css/welcome.css">
+<link rel="stylesheet" href="css/check-view.css">
+</head>
+<body>
+<div id="app" data-snap="half">
+  <div id="map" role="region" aria-label="Karte"></div>
+  <div id="fabs"><button type="button" id="btn-settings" class="btn icon karte" aria-label="Einstellungen"></button></div>
+  <div id="hinweise" role="status"></div>
+  <main id="sheet" class="sheet">
+    <button type="button" id="btn-locate" class="btn icon karte" aria-label="Zu meinem Standort"></button>
+    <button type="button" id="griff" class="griff" aria-label="Liste vergrößern" aria-controls="views"></button>
+    <div id="views"></div>
+  </main>
+  <div id="feet"></div>
+  <div id="safe" aria-hidden="true"></div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<noscript>RD Anfahrt braucht JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

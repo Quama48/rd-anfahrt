@@ -1,0 +1,31 @@
+# Holt täglich die amtlichen Sperrungen Sachsens für v3 (Quelle und Lizenz: v3/tools/quellen_sperrungen.md).
+# Abschalten: GitHub > Actions > Sperrungen > "Disable workflow".
+name: Sperrungen
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: sperrungen
+jobs:
+  aktualisieren:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 v3/tools/sperrungen.py
+      - name: Speichern und veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add v3/data/sperrungen.json
+          if git diff --cached --quiet; then echo 'Nichts Neues'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Sperrungen aktualisiert'
+          git pull --rebase
+          git push
+          # Pushes mit dem Actions-Token stoßen Pages nicht sicher an
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

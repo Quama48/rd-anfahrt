@@ -1,0 +1,67 @@
+/* Nur Lage und Verhalten der Shell. Aussehen (Griff, Knöpfe, Wegweiser …) steht in ui.css. */
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+/* clip statt hidden: focus() darf die Shell nicht verschieben (hidden bleibt für iOS < 16) */
+#app { position: fixed; inset: 0; overflow: hidden; overflow: clip; background: var(--bg); --foot: 0px;
+  --st: var(--safe-t); --sb: var(--safe-b); }
+#map { position: absolute; inset: 0; z-index: 0; }   /* eigene Ebene, sonst liegt die Quellenangabe über dem Sheet */
+#safe { position: absolute; bottom: 0; width: 0; height: max(var(--sb), 12px); visibility: hidden; }
+
+#sheet { position: absolute; left: 0; right: 0; top: calc(var(--st) + 12px); bottom: 0; display: flex; flex-direction: column; transform: translate3d(0, 100%, 0); will-change: transform; }
+/* Deckt den Spalt, falls das Sheet durch iOS kurz höher steht */
+#sheet::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 50vh; background: inherit; }
+#sheet.anim { transition: transform var(--t-sheet, 260ms) var(--kurve, ease-out); }
+#griff { flex: none; position: relative; width: 100%; }
+/* Tippfläche größer als die sichtbare Zone, ohne Platz zu kosten */
+#griff::after { content: ""; position: absolute; left: 25%; right: 25%; top: -20px; height: 48px; }
+
+#views { flex: 1; min-height: 0; position: relative; }
+.view { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.view[hidden], .view-foot[hidden] { display: none; }
+.view.enter { animation: view-in 180ms ease-out; }
+@keyframes view-in { from { opacity: 0; } }
+.view-head { flex: none; position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 4px; padding: 0 16px 8px; }
+.view-head:empty { display: none; }
+.view-back { margin-left: -12px; }
+.view-title { flex: 1; min-width: 0; margin: 0; padding: 9px 0; font: var(--f-titel); overflow-wrap: anywhere; }
+.view-title:focus, .view-body:focus { outline: none; }
+.view-actions { display: flex; margin-right: -8px; }
+.view-body { flex: 1; min-height: 0; padding: 4px 16px calc(max(var(--foot), var(--sb), var(--kb, 0px)) + 24px); overflow: hidden;
+  overscroll-behavior: none; scroll-padding-bottom: calc(var(--foot) + 24px); }
+#app[data-snap=full] .view-body { overflow-y: auto; }
+#app .view-body.held { overflow-y: hidden; }
+#sheet.drag, #sheet.drag * { user-select: none; -webkit-user-select: none; }
+
+/* Fuß außerhalb des Sheets: bleibt am Bildschirmrand stehen, während das Sheet darunter wandert */
+#feet { position: absolute; left: 0; right: 0; bottom: 0; }
+.view-foot { padding: 10px 16px max(var(--sb), 12px); background: var(--surface); border-top: 1px solid var(--line); }
+.view-foot:empty { display: none; }
+#app.kb .view-foot { padding-bottom: 10px; transform: translateY(calc(-1 * var(--kb))); }
+
+#btn-settings { position: absolute; right: 12px; top: calc(var(--st) + 12px); }
+/* Unter dem Knopf bleibt Platz für den Hinweis „© OpenStreetMap“ der Karte */
+#btn-locate { position: absolute; right: 12px; bottom: calc(100% + 32px); transition: opacity 160ms, visibility 160ms; }
+#app[data-snap=full] #btn-locate { opacity: 0; visibility: hidden; }
+
+/* Oben über der Karte, damit Sheet und Wegweiser frei bleiben */
+#hinweise { position: absolute; top: calc(var(--st) + 12px); left: 12px; right: 72px; display: grid; gap: 8px; pointer-events: none; }
+#hinweise > .banner { max-width: 420px; background: var(--surface); box-shadow: 0 0 0 1px var(--control); pointer-events: auto; }
+#hinweise .zu { margin: -8px -8px 0 0; }
+
+/* Als Popover in der obersten Ebene (über Dialogen) */
+.toast { bottom: auto; border: 0; pointer-events: none; }
+#app.kb ~ .dlg { max-height: calc(100dvh - var(--kb) - var(--safe-t) - 32px); margin-bottom: calc(var(--kb) + 16px); }
+.dlg h2 { outline: none; }
+.dlg-error { margin: 0 0 var(--s4); color: var(--rot-text); }
+
+@media (min-width: 900px) {
+  #sheet { top: 0; right: auto; box-sizing: border-box; width: 420px; padding-top: var(--st);
+    transform: none !important; transition: none !important; will-change: auto; }
+  #sheet::after { display: none; }
+  .view-head { padding-top: 16px; }
+  #hinweise { left: 432px; }
+  #feet { right: auto; width: 419px; }
+  #app .view-body { overflow-y: auto; }
+  /* ohne transform am Sheet bezieht sich fixed auf das Fenster */
+  #app #btn-locate { position: fixed; bottom: calc(var(--sb) + 40px); opacity: 1; visibility: visible; }
+}
+@media (prefers-reduced-motion: reduce) { #sheet.anim, #btn-locate { transition: none; } .view.enter { animation: none; } }

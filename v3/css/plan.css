@@ -1,0 +1,65 @@
+/* Klinikplan. Farben auf dem Luftbild sind fest: Das Foto ändert sich zwischen Hell und Dunkel nicht, also auch das Overlay nicht. */
+.plan { position: relative; overflow: hidden; background: #16211f; --schwarz: #14120a; --weiss: #fff; --notrot: #d3202b; }
+.plan-bild { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.plan.ohne-bild .plan-bild { visibility: hidden; }
+.plan-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.plan-svg polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.plan-svg .umriss { stroke: var(--weiss); stroke-width: 1.5px; stroke-dasharray: 5 5; opacity: .75; }
+.plan-svg .weg { stroke: var(--weiss); stroke-width: 3px; }
+.plan-svg .weg.kontur { stroke: var(--schwarz); stroke-width: 6px; opacity: .8; }
+.plan-svg .weg.haupt { stroke: var(--gelb); stroke-width: 6px; }
+.plan-svg .weg.haupt.kontur { stroke: var(--schwarz); stroke-width: 10px; opacity: 1; }
+.plan-svg text { text-anchor: middle; font: 600 15px/1 var(--schrift); }
+.namen text { fill: var(--weiss); stroke: var(--schwarz); stroke-width: 4px; paint-order: stroke; stroke-linejoin: round; dominant-baseline: central; }
+.namen .wichtig { font-weight: 700; }
+.punkte .tor { fill: var(--weiss); stroke: var(--schwarz); stroke-width: 2.5px; }
+.punkte .einfahrt { fill: var(--gelb); stroke: var(--schwarz); stroke-width: 3px; }
+.punkte .heli { fill: var(--schwarz); stroke: var(--weiss); stroke-width: 2.5px; }
+.punkte .halt { fill: #0f1f21; stroke: var(--weiss); stroke-width: 2.5px; }
+.punkte .halt.rot { fill: var(--notrot); }
+.punkte .halt.tor { fill: var(--weiss); stroke: var(--schwarz); }
+.punkte .halt.an { stroke-width: 3.5px; }
+.punkte .halt.tor.an { fill: var(--schwarz); stroke: var(--weiss); }
+.punkte :is(.nr, .heli-h) { fill: var(--weiss); font: 700 17px/1 var(--schrift-sc); }
+.punkte .halt.tor:not(.an) ~ .nr { fill: var(--schwarz); }
+.punkte .zeichen { color: var(--weiss); }
+.punkte .schild-rund { fill: var(--weiss); stroke: #c4161f; stroke-width: 4px; }
+.punkte .schild-zahl { fill: var(--schwarz); font: 700 14px/1 var(--schrift-sc); }
+.punkte .schild-pfeil { fill: var(--schwarz); }
+
+.plan-hud { position: absolute; left: 12px; bottom: 10px; display: flex; align-items: flex-end; gap: 10px; pointer-events: none; }
+.plan-hud .nord { width: 28px; height: 40px; }
+.nord path { fill: var(--weiss); stroke: var(--schwarz); stroke-width: 2px; stroke-linejoin: round; }
+.nord text { fill: var(--weiss); stroke: var(--schwarz); stroke-width: 3px; paint-order: stroke; font: 700 13px/1 var(--schrift-sc); text-anchor: middle; }
+.mass { display: grid; gap: 3px; color: var(--weiss); }
+.mass i { order: 1; height: 8px; border: 2px solid var(--weiss); border-top: 0; filter: drop-shadow(0 0 1px var(--schwarz)) drop-shadow(0 0 1px var(--schwarz)); }
+.mass b { font: 700 .875rem/1 var(--schrift-sc); text-shadow: 0 0 3px var(--schwarz), 0 0 3px var(--schwarz), 0 0 2px var(--schwarz); }
+
+/* ---------- Vollbild ---------- */
+.plan-voll { position: absolute; inset: 0; z-index: var(--z-voll); background: #000; animation: view-in 180ms ease-out; }
+.plan-flaeche { position: absolute; inset: 0; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.plan-flaeche:active { cursor: grabbing; }
+.plan-flaeche:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+.plan-kopf { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: var(--s1); padding: calc(var(--safe-t) + 4px) var(--rand) 4px 4px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.plan-kopf h1 { flex: 1; min-width: 0; font: var(--f-abschnitt); outline: none; }
+.plan-zoom { position: absolute; right: 12px; top: calc(var(--oben, 64px) + 12px); }
+.plan-quelle { position: absolute; right: 0; bottom: var(--unten, 0px); padding: 2px 6px; background: rgb(0 0 0 / .65); color: #fff; font: 500 .75rem/1.3 var(--schrift); pointer-events: none; }
+.plan-voll .plan-hud { bottom: calc(var(--unten, 0px) + 28px); }
+.plan-fuss { position: absolute; left: 0; right: 0; bottom: 0; padding: var(--s2) var(--rand) max(var(--safe-b), 12px); background: var(--surface); border-top: 1px solid var(--line); }
+.plan-fuss .pillen { margin: 0 calc(-1 * var(--rand)); }
+.plan-fuss .pille b { font: 700 1.0625rem/1 var(--schrift-sc); }
+.plan-wahl { display: grid; margin: 6px 0 10px; line-height: 1.3; }
+.plan-wahl b { font-weight: 600; }
+.plan-wahl span { font: var(--f-klein); color: var(--muted); }
+.plan-tun { display: flex; align-items: stretch; gap: var(--s2); }
+.plan-tun .btn { min-height: var(--tap-nav); height: auto; }
+.plan-tun .wegweiser { flex: 1; min-width: 0; width: auto; }
+.plan-hinweis { margin: 6px 0 12px; font-weight: 500; line-height: 1.35; }
+.kreuz { position: absolute; left: 50%; top: calc((100% + var(--oben, 0px) - var(--unten, 0px)) / 2); width: 96px; height: 96px; margin: -48px 0 0 -48px; pointer-events: none; fill: #d3202b; }
+.kreuz path { stroke: #d3202b; stroke-width: 4px; }
+.kreuz .rand { stroke: #fff; stroke-width: 9px; }
+.kreuz circle { stroke: #fff; stroke-width: 2px; }
+.plan.markieren .halt { opacity: .55; }
+@media (min-width: 900px) {
+  .plan-fuss { width: 420px; right: auto; border-right: 1px solid var(--line); border-radius: 0 var(--r-sheet) 0 0; }
+}

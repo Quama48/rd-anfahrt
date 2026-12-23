@@ -1,0 +1,34 @@
+.set-sec { display: grid; gap: var(--s3); }
+.set-sec + .set-sec { margin-top: var(--s7); padding-top: var(--s5); border-top: 1px solid var(--line); }
+.set-sec h2 ~ h2 { margin-top: var(--s3); }
+.set-sec h3 { margin-top: var(--s2); font-size: 1.0625rem; }
+.set-hint { color: var(--muted); font: var(--f-klein); line-height: 1.4; }
+.set-msg { font-weight: 600; }
+.set-msg:empty { display: none; }
+
+.set-dims { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); align-items: end; }
+.set-dim { display: flex; align-items: baseline; gap: 6px; }
+.feld .set-dim input { min-width: 0; font: 700 2rem/1 var(--schrift-sc); padding-block: 8px; }
+.set-dim i { font-style: normal; color: var(--muted); }
+.set-err { display: flex; align-items: center; gap: 6px; color: var(--rot-text); font: var(--f-klein); }
+.set-err svg { width: 20px; height: 20px; flex: none; }
+.pillen.set-pills { padding-inline: 0; }
+.set-pills .pille { flex: 1; justify-content: center; }
+
+.set-state { display: flex; align-items: center; gap: var(--s2); }
+.set-state svg { width: 24px; height: 24px; flex: none; }
+.set-state.ok svg { color: var(--ok); }
+.set-sec progress { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--raised); }
+.set-sec progress::-webkit-progress-bar { background: var(--raised); }
+.set-sec progress::-webkit-progress-value { background: var(--ink); }
+.set-sec progress::-moz-progress-bar { background: var(--ink); }
+
+.set-file { cursor: pointer; }
+.set-file:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.set-gap { margin-top: var(--s1); }
+.set-more summary { min-height: var(--tap); display: flex; align-items: center; font-weight: 600; text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 4px; cursor: pointer; }
+.set-more summary::-webkit-details-marker { display: none; }
+.set-more p { margin-bottom: var(--s3); font: var(--f-klein); line-height: 1.45; }
+.set-more h4 { margin: var(--s2) 0 4px; font: var(--f-klein); font-weight: 600; }
+.set-more pre { max-height: 240px; overflow: auto; padding: var(--s3); border-radius: var(--r-s); background: var(--raised); font: 500 .8125rem/1.4 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.set-src { display: grid; gap: 4px; color: var(--muted); font: var(--f-klein); line-height: 1.35; }
