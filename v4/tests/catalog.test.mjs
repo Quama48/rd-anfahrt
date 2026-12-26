@@ -7,6 +7,7 @@ import { catalog } from '../js/data/catalog.js';
 const DD = { lat: 51.0504, lon: 13.7373 };
 const names = o => catalog.query({ origin: DD, ...o }).map(r => r.point.name);
 const UKD = 'r6205279';
+const SHIPPED = JSON.parse(readFileSync(new URL('../data/profile.json', import.meta.url)));
 before(() => catalog.load());
 
 test('Laden und Punkte', () => {
@@ -19,7 +20,7 @@ test('alte IDs werden aufgelöst', () => {
   assert.equal(catalog.get('n10312085617').id, UKD);
   // jede ID aus v2 muss auflösbar oder ausdrücklich gestrichen sein
   const read = f => JSON.parse(readFileSync(new URL(f, import.meta.url)));
-  const gone = new Set(read('../data/meta.json').gone || []);
+  const gone = new Set([...read('../data/meta.json').gone || [], ...SHIPPED.weg || []]);   // weg: laut Recherche kein Krankenhaus
   const v2 = read('../../v2/data/points.json').map(p => p[0]).concat(Object.keys(read('../../v2/data/kliniken.json')._alias));
   assert.deepEqual(v2.filter(id => !catalog.get(id) && !gone.has(id)), []);
 });
@@ -97,10 +98,17 @@ test('nächste Notaufnahme ab Marktplatz', () => {
 test('in Sachsen keine Notaufnahme ohne Beleg', () => {
   const proof = JSON.parse(readFileSync(new URL('../tools/er.json', import.meta.url)));
   const yes = new Set(proof.filter(e => e.er === true).map(e => e.id));
+  // seit v4 belegt auch der Steckbrief (er: 1 kommt nur aus der Recherche)
+  for (const [id, h] of Object.entries(SHIPPED.h)) if (h.er === 1) yes.add(id); else if (h.er === 0) yes.delete(id);
   const bad = catalog.points.filter(p => p.cat === 'kh' && !p.outside && p.er === true && !yes.has(p.id));
   assert.deepEqual(bad.map(p => p.name), []);
-  // auch kein Eingang an geschlossenen oder unklaren Häusern (Zwickau Werdauer Str., Grünau, Rabenstein)
-  for (const id of ['n3826163670', 'n11610224390', 'n367050929']) assert.notEqual(catalog.get(id)?.er, true, id);
+  // auch kein Eingang an geschlossenen oder unklaren Häusern (Zwickau Werdauer Str., Grünau)
+  for (const id of ['n3826163670', 'n11610224390']) assert.notEqual(catalog.get(id)?.er, true, id);
+  // Rabenstein hat laut Krankenhausplan 2026 wieder eine allgemeine Notaufnahme: Dann fällt auch der alte Zusatz am Eingang weg
+  if (SHIPPED.h.w32611814?.er === 1) {
+    const rab = catalog.get('n367050929');
+    assert.equal(rab.er, true); assert.equal(catalog.target(rab.id).label, 'Notaufnahme'); assert.doesNotMatch(rab.info, /nur Kinder/);
+  }
 });
 
 test('keine Notaufnahme ohne Beleg auf Karte, in Suche oder als Ziel', () => {
@@ -113,4 +121,217 @@ test('Uniklinikum Leipzig: Ziel ist die Zentrale Notfallaufnahme, nicht Kopfklin
   assert.equal(catalog.target('w402967441').street, 'Paul-List-Straße');
   assert.equal(catalog.nextErs({ lat: 51.32451, lon: 12.40209 }, null, 1)[0].point.id, 'w402967441');
   assert.match(catalog.target('w402967441', 'Kindernotaufnahme').label, /Kinder/);
+});
+
+// ---------- v4: Bedarf und Steckbrief ----------
+const KHP = 'https://example.org/khp.pdf';
+// Erfundene Angaben, nur für den Test: UKD kann alles, Friedrichstadt einiges, Radeberg Katheter ohne 24 h
+const DEMO = { stand: '26.12.2026', quellen: [['Krankenhausplan', KHP], ['', 'https://www.example.org/dsg']],
+  h: {
+    [UKD]: { er: 1, eq: [0], st: 3, tel: [['zna', '+49 351 4580', 1], ['kinder', '+49 351 458 2267', -1]],
+      caps: { stroke: ['ueberregional', [1], 'tx'], herz: ['pci24', [0], 'cpu', 'chir'], trauma: ['uetz', [0]], kind: ['klinik', [0], 'zna', 'its'], geburt: ['pnz1', [0]], psych: ['ja', [0], 'kjp'] },
+      fach: ['augen', 'hno'], anm: 'Test' },
+    w23411134: { er: 1, st: 3, caps: { stroke: ['regional', [1]], herz: ['pci24', [0]], geburt: ['pnz2', [0]] } },
+    r7128679: { er: 0, caps: { herz: ['pci', [0]], stroke: ['tele', [0]] } },
+    k5068013470: { er: 1, caps: { psych: ['ja', [0]] } },
+  },
+  neu: [['k5068013470', 'kh', 'Testklinik Neuhausen', 50.68, 13.47, 'Neuhausen', 'Testweg 1', 'Notaufnahme', 0, 1]],
+  alias: { w224483705: 'w224483704' } };
+const withDemo = fn => { catalog.setProfile(DEMO); try { return fn(); } finally { catalog.setProfile(SHIPPED); } };
+
+test('Bedarf: Tasten nur, wo es ein Haus gibt', () => {
+  catalog.setProfile(null);
+  assert.deepEqual(catalog.NEEDS.map(n => n.key), ['zna']);
+  assert.equal(catalog.profile(UKD), null);
+  assert.deepEqual(catalog.nextFor('stroke', DD), []);
+  assert.equal(catalog.nextFor('zna', DD, null, 3).length, 3);
+  withDemo(() => {
+    const keys = catalog.NEEDS.map(n => n.key);
+    assert.deepEqual(keys.slice(0, 7), ['zna', 'stroke', 'herz', 'trauma', 'kind', 'geburt', 'psych']);
+    assert.ok(catalog.NEEDS.slice(0, 7).every(n => n.main && n.chip && n.sign.startsWith('Nächste')));
+    assert.deepEqual(keys.slice(7), ['tx', 'kjp', 'herzchir', 'augen', 'hno']);
+    assert.ok(catalog.NEEDS.slice(7).every(n => !n.main));
+  });
+});
+
+test('Bedarf: nächstes Haus mit belegter Fähigkeit, passender Eingang', () => withDemo(() => {
+  const stroke = catalog.nextFor('stroke', DD, null, 4);
+  assert.deepEqual(stroke.map(r => r.point.id), ['w23411134', UKD, 'r7128679']);
+  assert.deepEqual(stroke[1].cap, { label: 'Stroke Unit, überregional', detail: 'Thrombektomie' });
+  assert.equal(stroke[2].cap.label, 'Stroke Unit, telemedizinisch angebunden');
+  assert.ok(stroke.every(r => r.target && r.km > 0 && r.est === true && !r.unsure));
+  // Fahrzeit schlägt Luftlinie
+  assert.equal(catalog.nextFor('stroke', DD, new Map([[UKD, { km: 4, min: 1 }]]))[0].point.id, UKD);
+  // Herz: nur 24-h-Katheter zählt; das nähere Haus ohne belegte 24 h wird gemeldet, nicht gewählt
+  const rad = { lat: 51.1234, lon: 13.9305 }, herz = catalog.nextFor('herz', rad);
+  assert.deepEqual(herz.map(r => r.point.id), [UKD, 'w23411134']);
+  assert.equal(herz[0].nearer.point.id, 'r7128679');
+  assert.deepEqual(herz[0].nearer.cap, { label: 'Herzkatheter', detail: '24 h nicht belegt' });
+  assert.deepEqual(herz[0].cap, { label: 'Herzkatheter rund um die Uhr', detail: 'Chest Pain Unit · Herzchirurgie' });
+  assert.equal(herz[0].target.label, 'Herzzentrum Notaufnahme');
+  assert.equal(catalog.nextFor('kind', DD)[0].target.label, 'Kindernotaufnahme');
+  assert.deepEqual(catalog.nextFor('geburt', DD).map(r => r.cap.label), ['Perinatalzentrum Level 2', 'Perinatalzentrum Level 1']);
+  assert.deepEqual(catalog.nextFor('augen', DD)[0].cap, { label: 'Augenheilkunde', detail: '' });
+  assert.equal(catalog.nextFor('tx', DD)[0].point.id, UKD);
+  assert.equal(catalog.nextFor('trauma', DD, null, 1)[0].cap.label, 'Überregionales Traumazentrum');
+  // unbekannter Bedarf und 'zna' verhalten sich wie nextErs
+  for (const n of ['zna', 'gibtsnicht', undefined])
+    assert.deepEqual(catalog.nextFor(n, DD, null, 3).map(r => r.point.id), catalog.nextErs(DD, null, 3).map(r => r.point.id));
+  assert.equal(catalog.nextFor('zna', DD)[0].cap, null);
+  assert.deepEqual(catalog.nextFor('stroke', null), []);
+}));
+
+test('Bedarf: suits und query({need})', () => withDemo(() => {
+  const p = id => catalog.get(id);
+  assert.equal(catalog.suits(p(UKD), 'stroke'), true);
+  assert.equal(catalog.suits(p('r7128679'), 'herz'), false, 'Katheter ohne belegte 24 h deckt „Herz“ nicht');
+  assert.equal(catalog.suits(p('r7128679'), 'stroke'), true);
+  assert.equal(catalog.suits(p('w23411134'), 'trauma'), false);
+  assert.equal(catalog.suits(p(UKD), 'zna'), true);
+  assert.equal(catalog.suits(p('r7128679'), 'zna'), false, 'Steckbrief sagt: keine Notaufnahme');
+  assert.equal(catalog.suits(p(UKD), 'unsinn'), false); assert.equal(catalog.suits(null, 'zna'), false);
+  assert.deepEqual(catalog.query({ need: 'herz', origin: DD }).map(r => r.point.id), ['w23411134', UKD]);
+  assert.deepEqual(catalog.query({ need: 'stroke', q: 'radeberg', origin: DD }).map(r => r.point.id), ['r7128679']);
+  assert.deepEqual(catalog.query({ need: 'psych', q: 'friedrichstadt' }), []);
+  assert.ok(catalog.query({ need: 'zna', origin: DD, limit: 500 }).every(r => r.point.er === true));
+  assert.equal(catalog.query({ need: 'unsinn' }).length, 0);
+}));
+
+test('Steckbrief: Bezeichnungen, Quellen, Telefon', () => withDemo(() => {
+  const s = catalog.profile('n10312085617');   // alte ID
+  assert.equal(s.er, true); assert.equal(s.stufe, 3); assert.equal(s.stufeLabel, 'Umfassende Notfallversorgung'); assert.equal(s.stand, '26.12.2026'); assert.equal(s.anm, 'Test');
+  assert.deepEqual(s.erSrc, [{ titel: 'Krankenhausplan', url: KHP }]);
+  assert.deepEqual(s.tel.map(t => [t.art, t.label, t.nr]), [['zna', 'Notaufnahme', '+49 351 4580'], ['kinder', 'Kindernotaufnahme', '+49 351 458 2267']]);
+  assert.deepEqual(s.caps.map(c => [c.key, c.label, c.detail]), [
+    ['stroke', 'Stroke Unit, überregional', 'Thrombektomie'], ['herz', 'Herzkatheter rund um die Uhr', 'Chest Pain Unit · Herzchirurgie'],
+    ['trauma', 'Überregionales Traumazentrum', ''], ['kind', 'Kinderklinik', 'Kindernotaufnahme · Kinderintensivstation'],
+    ['geburt', 'Perinatalzentrum Level 1', ''], ['psych', 'Psychiatrie', 'Kinder- und Jugendpsychiatrie']]);
+  assert.deepEqual(s.caps[0].src, [{ titel: 'example.org', url: 'https://www.example.org/dsg' }], 'Quelle ohne Titel zeigt den Rechner');
+  assert.ok(s.caps.every(c => c.src.length));
+  assert.deepEqual(s.fach, [{ key: 'augen', label: 'Augenheilkunde' }, { key: 'hno', label: 'HNO' }]);
+  assert.equal(catalog.profile('w41399504'), null); assert.equal(catalog.profile('gibtsnicht'), null);
+}));
+
+test('Steckbrief ersetzt die Notaufnahme-Angabe, legt Dubletten zusammen, ergänzt neue Häuser', () => {
+  catalog.setProfile(null);
+  const n = catalog.points.length, before = catalog.get('r7128679');
+  assert.equal(before.er, true);
+  withDemo(() => {
+    const rad = catalog.get('r7128679');
+    assert.equal(rad.er, false); assert.match(rad.info, /^keine allgemeine Notaufnahme/); assert.doesNotMatch(rad.info, /(^| · )Notaufnahme( · |$)/);
+    assert.notEqual(catalog.nextEr({ lat: 51.1234, lon: 13.9305 }).point.id, 'r7128679');
+    assert.equal(catalog.target('r7128679').label, rad.name, 'ohne Notaufnahme kein Notaufnahme-Ziel');
+    assert.equal(catalog.get('w224483705').id, 'w224483704', 'alte ID der Dublette löst weiter auf');
+    assert.equal(catalog.points.filter(p => p.id === 'w224483705').length, 0);
+    assert.equal(catalog.points.length, n);     // eine Dublette weg, ein Haus neu
+    const neu = catalog.get('k5068013470');
+    assert.equal(neu.cat, 'kh'); assert.equal(neu.er, true); assert.equal(neu.outside, false);
+    assert.equal(catalog.query({ q: 'testklinik neuhausen' })[0].point.id, neu.id);
+    assert.equal(catalog.nextFor('psych', { lat: 50.68, lon: 13.47 })[0].point.id, neu.id);
+  });
+  assert.equal(catalog.get('r7128679').er, SHIPPED.h.r7128679?.er === 0 ? false : true);
+  assert.equal(catalog.get('k5068013470'), undefined);
+  // „kein Krankenhaus“: aus der Liste, auch über die Suche nicht mehr als Klinik zu finden
+  catalog.setProfile({ ...DEMO, weg: ['w1092857813'] });
+  assert.equal(catalog.get('w1092857813'), undefined); assert.equal(catalog.points.length, n - 1);
+  catalog.setProfile(SHIPPED);
+});
+
+test('Herz: solange kein Haus 24 h belegt, zählen alle Katheterlabore – mit dem Zusatz', () => {
+  const only = { ...DEMO, h: { r7128679: DEMO.h.r7128679, w23411134: { caps: { herz: ['pci', [0], 'cpu'] } } } };
+  catalog.setProfile(only);
+  try {
+    assert.ok(catalog.NEEDS.some(n => n.key === 'herz'));
+    const r = catalog.nextFor('herz', DD);
+    assert.deepEqual(r.map(x => [x.point.id, x.unsure, x.cap.label, x.cap.detail]), [['w23411134', true, 'Herzkatheter', '24 h nicht belegt · Chest Pain Unit'], ['r7128679', true, 'Herzkatheter', '24 h nicht belegt']]);
+    assert.equal(r[0].nearer, undefined);
+    assert.equal(catalog.suits(catalog.get('r7128679'), 'herz'), true);
+    assert.equal(catalog.query({ need: 'herz', origin: DD }).length, 2);
+  } finally { catalog.setProfile(SHIPPED); }
+});
+
+test('Nachbarn auf einem Gelände bleiben getrennte Häuser', () => {
+  const h = { [UKD]: { caps: { herz: ['pci24', [0]] } }, k5105813778: { er: 0, caps: { herz: ['pci24', [0], 'chir'] } } };
+  catalog.setProfile({ ...DEMO, h, neu: [['k5105813778', 'kh', 'Herzzentrum Test', 51.05838, 13.77823, 'Dresden', '', '', 0, 0]] });
+  try { assert.deepEqual(catalog.nextFor('herz', DD).map(r => r.point.id).sort(), ['k5105813778', UKD]); } finally { catalog.setProfile(SHIPPED); }
+});
+
+test('ausgelieferter Steckbrief: jede Angabe mit Quelle, jede ID bekannt', () => {
+  const LVL = { stroke: ['ueberregional', 'regional', 'tele', 'ja'], herz: ['pci24', 'pci'], trauma: ['uetz', 'rtz', 'ltz'], kind: ['klinik'],
+    geburt: ['pnz1', 'pnz2', 'schwerpunkt', 'klinik'], psych: ['ja'], neurochir: ['ja'], brand: ['zentrum'] };
+  const src = i => Number.isInteger(i) && i >= 0 && i < SHIPPED.quellen.length;
+  for (const q of SHIPPED.quellen) assert.match(q[1], /^https?:\/\//);
+  for (const [id, h] of Object.entries(SHIPPED.h)) {
+    const p = catalog.get(id);
+    assert.equal(p?.id, id, id); assert.equal(p.cat, 'kh', id);
+    if (h.er != null) assert.equal(p.er, !!h.er, p.name);
+    for (const [k, c] of Object.entries(h.caps || {})) {
+      assert.ok(LVL[k]?.includes(c[0]), `${p.name}: ${k} ${c[0]}`);
+      assert.ok(c[1].length && c[1].every(src), `${p.name}: ${k} ohne Quelle`);
+    }
+    for (const t of h.tel || []) { assert.match(t[1], /^(\+|0)[\d /()-]{5,24}$/, p.name); assert.ok(t[2] === -1 || src(t[2])); }
+    const s = catalog.profile(id);
+    assert.equal(s.caps.length, Object.keys(h.caps || {}).length, p.name);
+    assert.ok(s.caps.every(c => c.label && c.src.length));
+  }
+  for (const [a, b] of Object.entries(SHIPPED.alias)) { assert.equal(catalog.get(a)?.id, b, a); assert.ok(!catalog.points.some(p => p.id === a)); }
+  for (const id of SHIPPED.weg) assert.equal(catalog.get(id), undefined, id);
+  for (const row of SHIPPED.neu) { assert.match(row[0], /^k\d{10}$/); assert.equal(catalog.get(row[0]).name, row[2]); assert.ok(SHIPPED.h[row[0]], row[2]); }
+  // In Sachsen ist nach der Recherche keine Klinik mehr ohne Aussage zur Notaufnahme
+  if (Object.keys(SHIPPED.h).length) assert.deepEqual(catalog.points.filter(p => p.cat === 'kh' && !p.outside && p.er === null).map(p => p.name), []);
+  // Jeder angebotene Bedarf führt überall in Sachsen zu einem Haus, das ihn deckt
+  for (const n of catalog.NEEDS) for (const o of [DD, { lat: 51.34, lon: 12.37 }, { lat: 50.83, lon: 12.92 }, { lat: 51.15, lon: 14.97 }, { lat: 50.5, lon: 12.14 }]) {
+    const r = catalog.nextFor(n.key, o);
+    assert.ok(r.length, n.key);
+    for (const x of r) { assert.ok(x.unsure || catalog.suits(x.point, n.key), `${n.key}: ${x.point.name}`); assert.ok(x.target?.lat, n.key); if (n.key !== 'zna') assert.ok(x.cap?.label, n.key); }
+  }
+});
+
+test('Steckbriefe zusammenführen: tools/profile.py', async t => {
+  const { execFileSync } = await import('node:child_process'), { mkdtempSync, writeFileSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+  try { execFileSync('python3', ['--version']); } catch { return t.skip('python3 fehlt'); }
+  const dir = mkdtempSync(tmpdir() + '/rd4-profil-'), q = { khp: { titel: 'Plan', url: KHP } };
+  const a = { stand: '2026-12-26', quellen: q, offen: ['offen a'], kliniken: [
+    { id: UKD, name: 'UKD', er: true, stufe: 3, tel: [{ art: 'zna', nr: '+49 351 4580', q: 'https://example.org/t' }],
+      caps: { stroke: { lvl: 'ueberregional', tx: true, q: ['khp'] }, trauma: { lvl: 'uetz', q: 'khp' }, brand: { lvl: 'zentrum' }, herz: { lvl: 'kathet', q: ['khp'] } }, fach: ['augen', 'zahn'] },
+    { id: 'w164779980', name: 'Küchwald', er: false, caps: { herz: { lvl: 'pci', q: ['khp'] } } },
+    { id: 'n10312085617', name: 'UKD (alte ID)', caps: { neurochir: { lvl: 'ja', q: ['khp'] } } },
+    { id: 'w999', name: 'unbekannt', er: true },
+    { id: 'neu:test', name: 'Testklinik', ort: 'Neuhausen', lat: 50.68, lon: 13.47, adresse: 'Testweg 1', er: true, caps: { psych: { lvl: 'ja', q: ['khp'] } } }],
+    dubletten: [{ ids: ['w224483705', 'w224483704'], behalten: 'w224483704', grund: 'ein Haus' }, { ids: ['w573225362', 'w23411134'], behalten: 'w23411134', grund: 'falsch' }] };
+  const b = { stand: '2026-12-27', quellen: { p: { titel: '', url: KHP } }, kliniken: [
+    { id: UKD, name: 'Uniklinikum', er: true, stufe: 2, tel: [{ art: 'zna', nr: '0351 4580', q: 'p' }],
+      caps: { stroke: { lvl: 'regional', tx: false, q: ['p'] }, trauma: { lvl: 'uetz', q: ['https://example.org/dgu'] }, kind: { lvl: 'klinik', its: true, q: ['p'] } }, fach: ['uro'] },
+    { id: 'w164779980', name: 'Küchwald', er: true },
+    { id: 'neu:t2', name: 'Test-Klinik', lat: 50.6805, lon: 13.4705, stufe: 1 }] };
+  try {
+    writeFileSync(dir + '/a.json', JSON.stringify(a)); writeFileSync(dir + '/b.json', JSON.stringify(b));
+    const run = () => execFileSync('python3', ['-I', new URL('../tools/profile.py', import.meta.url).pathname, dir, '--out', dir + '/p.json', '--bericht', dir + '/w.md']);
+    run();
+    const p = JSON.parse(readFileSync(dir + '/p.json')), md = readFileSync(dir + '/w.md', 'utf8'), u = p.h[UKD], url = i => p.quellen[i][1];
+    assert.equal(p.stand, '27.12.2026');
+    assert.equal(u.er, 1); assert.equal(u.st, undefined, 'widersprüchliche Stufe gilt als nicht belegt');
+    assert.deepEqual(u.caps.stroke.slice(0, 1).concat(u.caps.stroke.slice(2)), ['regional'], 'niedrigere Stufe, Thrombektomie entfällt');
+    assert.deepEqual(u.caps.trauma[1].map(url).sort(), ['https://example.org/dgu', KHP], 'Quellen beider Recherchen');
+    assert.equal(u.caps.brand, undefined, 'ohne Quelle keine Fähigkeit'); assert.equal(u.caps.herz, undefined, 'unbekannte Stufe');
+    assert.deepEqual(u.caps.neurochir, ['ja', [p.quellen.findIndex(x => x[1] === KHP)]], 'alte ID zählt zum selben Haus');
+    assert.deepEqual(u.caps.kind.slice(2), ['its']); assert.deepEqual(u.fach, ['augen', 'uro']);
+    assert.equal(u.tel.length, 1, 'gleiche Nummer in zwei Schreibweisen');
+    assert.equal(p.quellen.find(x => x[1] === KHP)[0], 'Plan');
+    assert.equal(p.h.w164779980.er, undefined, 'Widerspruch: bisheriger Stand bleibt');
+    assert.deepEqual(p.alias, { w224483705: 'w224483704' }, 'weit entfernte „Dublette“ bleibt getrennt');
+    assert.equal(p.neu.length, 1); assert.match(p.neu[0][0], /^k\d{10}$/); assert.equal(p.neu[0][8], 0); assert.equal(p.neu[0][9], 1);
+    assert.equal(p.h[p.neu[0][0]].st, 1, 'a und b meinen dasselbe neue Haus');
+    for (const w of [/Notfallstufe \| a: `3` · b: `2` \| nicht belegt/, /stroke \| a: `"ueberregional"` · b: `"regional"` \| `regional`/, /stroke\.tx .* entfällt/, /Küchwald.*Notaufnahme \| a: `false` · b: `true`/,
+      /unbekannte ID `w999`/, /`brand` ohne gültige Quelle/, /`zahn`/, /NICHT zusammengelegt/, /offen a/]) assert.match(md, w);
+    // Entscheidung gewinnt und räumt den Widerspruch ab
+    writeFileSync(dir + '/entscheid.json', JSON.stringify({ quellen: q, kliniken: [{ id: 'w164779980', er: true }, { id: UKD, stufe: 3, caps: { stroke: { lvl: 'ueberregional', tx: true, q: ['khp'] } } }] }));
+    run();
+    const p2 = JSON.parse(readFileSync(dir + '/p.json')), md2 = readFileSync(dir + '/w.md', 'utf8');
+    assert.equal(p2.h.w164779980.er, 1); assert.equal(p2.h[UKD].st, 3); assert.deepEqual(p2.h[UKD].caps.stroke.slice(2), ['tx']); assert.equal(p2.h[UKD].caps.stroke[0], 'ueberregional');
+    assert.match(md2, /Widersprüche zwischen den Recherchen \(0\)/);
+    // und der Katalog kann das Ergebnis lesen
+    catalog.setProfile(p2);
+    assert.equal(catalog.get('w164779980').er, true); assert.equal(catalog.profile(UKD).caps[0].detail, 'Thrombektomie');
+  } finally { catalog.setProfile(SHIPPED); rmSync(dir, { recursive: true, force: true }); }
 });

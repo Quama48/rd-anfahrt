@@ -17,8 +17,11 @@ import { autoCheck, limitText, mountCheck } from './check-view.js';
 const ico = n => raw(icon(n));
 const FAIL = 'Das wurde nicht gespeichert. Versuch es noch einmal.';
 const KLINIK = ['kh', 'zna'];
+const TEL_FOR = { kind: 'kinder', kinderchir: 'kinder', geburt: 'kreisssaal' };   // wer beim Bedarf zuerst abnehmen soll
+const CAP_OF = { tx: 'stroke', herzchir: 'herz', kinderchir: 'kind', kjp: 'psych' };   // Bedarf, der nur ein Zusatz einer Fähigkeit ist
 const copy = (text, ok) => (navigator.clipboard?.writeText(text) ?? Promise.reject()).then(() => toast(ok), () => toast('Kopieren hat nicht geklappt.'));
 
+const day = iso => iso.split('-').reverse().join('.');
 const schild = ref => html`<span class="schild" data-art="${/^[ABSK]/.exec(ref)?.[0] || 'S'}">${ref}</span>`;
 /** Höchstens sechs Schilder: die großen Straßen zuerst auswählen, aber in Fahrtreihenfolge zeigen */
 function signs(refs) {
@@ -49,7 +52,7 @@ view('detail', {
   title: 'Ziel', snap: 'half', peek: '.d-zeit',
   async mount(el, { id, q = '' }, ctx) {
     const isOwn = /^u/.test(id);
-    render(el, html`<div class="d-zeit"></div><div class="d-zufahrt"></div><div class="d-hinweise" aria-live="polite"></div><div class="d-eingaenge"></div><div class="d-plan"></div>
+    render(el, html`<div class="d-zeit"></div><div class="d-zufahrt"></div><div class="d-hinweise" aria-live="polite"></div><div class="d-tel"></div><section class="d-steckbrief"></section><div class="d-eingaenge"></div><div class="d-plan"></div>
       <section class="d-check" hidden><div class="abschnitt"><h2>Baustellen auf der Strecke</h2></div><div class="pruefung"></div></section><section class="d-notiz"></section><section class="d-mehr"></section>`);
     const part = n => $('.d-' + n, el), wait = html`<span class="skelett" style="width:45%;height:56px"></span><span class="sr">Fahrzeit wird berechnet</span>`;
     render(part('zeit'), wait);
@@ -82,7 +85,8 @@ view('detail', {
       else if (t.street) { if (K?.routes.length > 1) lines.push(t.label); lines.push('Zufahrt ' + via(t)); }
       else if (clinic) lines.push('Zufahrt unbekannt', p.cat === 'zna' || t.label === 'Notaufnahme' ? 'Navigation führt zur Notaufnahme, wie sie auf der Karte steht.' : 'Navigation führt zum Klinikgelände.');
       if (p.addr || p.town) lines.push(p.addr || p.town);
-      if (!clinic) lines.push(p.own ? [CATS.own.n, p.sub].filter(Boolean).join(', ') : CATS[p.cat]?.n);
+      if (isBase()) lines.unshift('Deine Wache');
+      if (!clinic) lines.push(p.own ? [...new Set([CATS.own.n, p.sub])].filter(Boolean).join(', ') : CATS[p.cat]?.n);
       render(part('zufahrt'), html`${lines.map((t, i) => html`<p class="${i ? 'd-neben' : 'd-haupt'}">${t}</p>`)}`);
     }
     function hints() {
@@ -98,6 +102,46 @@ view('detail', {
       if (near.length) add(near[0].h ? 'height' : 'width', 'Es wird knapp', near.slice(0, 3).map(l => limitText(l) + (l.name ? ' (' + l.name + ')' : '')).join(' · ') + (near.length > 3 ? ` und ${near.length - 3} weitere` : ''));
       if (K?.doubt && !target.mine) add('warning', 'Zufahrt unsicher', 'Vor Ort prüfen. Kennst du die richtige Stelle, markier sie im Klinikplan.');
       render(part('hinweise'), out);
+    }
+
+    // ---------- Anrufen, Steckbrief ----------
+    const isBase = () => !!p && vault.data.base === p.id;
+    function phones(tel = []) {
+      const first = TEL_FOR[state.need], list = [...tel].sort((a, b) => (b.art === first) - (a.art === first));
+      render(part('tel'), list.map(t => html`<a class="btn linie" href="tel:${t.nr.replace(/[^+\d]/g, '')}">${ico('phone')}<span>${t.label} anrufen</span><span class="d-nr">${t.nr.replace(/^\+49\s*/, '0')}</span></a>`));
+    }
+    /** Was das Haus kann. Zuerst der gewählte Bedarf; nur belegte Angaben, Lücken heißen Lücken. */
+    function brief() {
+      const box = part('steckbrief');
+      if (!KLINIK.includes(p.cat)) { phones(); render(box, ''); return; }
+      const f = catalog.profile(p.id); phones(f?.tel);
+      const row = (name, sub) => html`<li><b>${name}</b>${sub && html`<small>${sub}</small>`}</li>`;
+      const er = row(p.er ? 'Notaufnahme' : p.er === false ? 'Keine allgemeine Notaufnahme' : 'Notaufnahme nicht belegt', f?.stufe && `${f.stufeLabel} (Stufe ${f.stufe})`);
+      const head = html`<div class="abschnitt"><h2>Ausstattung</h2></div>`;
+      if (!f) {
+        // Ein Eingang auf dem Gelände hat keinen eigenen Steckbrief, das Haus dahinter schon
+        const house = p.cat === 'zna' && catalog.points.filter(k => k.cat === 'kh' && dist(k, p) <= .3 && catalog.profile(k.id)).sort((a, b) => dist(a, p) - dist(b, p))[0];
+        render(box, house ? html`${head}<ul class="zeilen randlos"><li><button type="button" class="zeile" data-haus="${house.id}"><span class="marke">${ico('kh')}</span><span class="txt"><b>${house.name}</b><small>Zeigt, was das Haus kann</small></span></button></li></ul>`
+          : html`${head}${p.cat === 'kh' && html`<ul class="d-kann">${er}</ul>`}<p>Keine Angaben zur Ausstattung</p><p class="fein">Die Zuweisung macht die Leitstelle.</p>`);
+        return;
+      }
+      const need = state.need !== 'zna' && catalog.NEEDS.find(n => n.key === state.need);
+      const hit = need && (f.caps.find(c => c.key === need.key) || f.fach.find(c => c.key === need.key) || f.caps.find(c => c.key === CAP_OF[need.key])), ok = need && catalog.suits(p, need.key), extra = need && CAP_OF[need.key];
+      const [sign, name, sub] = !need ? [] : ok ? ['check', extra ? need.chip : hit.label, [extra ? hit.label : hit.detail, `passt zu „${need.chip}“`].filter(Boolean).join(' · ').replace(/^p/, 'P')]
+        : hit && !extra ? ['warning', hit.label, `${need.chip}: nur eingeschränkt, ${hit.detail || 'Einzelheiten nicht belegt'}`]
+        : ['closed', `${need.chip}: in den Quellen nicht belegt`, `${hit ? `Vorhanden: ${hit.label}. ` : ''}Frag vor der Anfahrt die Leitstelle.`];
+      const caps = f.caps.filter(c => c !== hit || extra), fach = f.fach.filter(c => c !== hit);
+      // Je Quelle einmal, dahinter, was sie belegt
+      const src = new Map(), cite = (list, what) => { for (const q of list) { const k = q.url || q.titel; if (!src.has(k)) src.set(k, { ...q, what: [] }); src.get(k).what.push(what); } };
+      cite(f.erSrc, 'Notaufnahme'); for (const c of f.caps) cite(c.src, c.label); cite(f.fachSrc || [], 'Fachabteilungen');
+      const link = q => html`<b>${q.titel}</b><small>Belegt: ${q.what.join(', ')}</small>`;
+      render(box, html`${head}
+        ${need && html`<div class="banner d-bedarf${ok ? ' ok' : ''}">${ico(sign)}<div><b>${name}</b><p>${sub}</p></div></div>`}
+        <ul class="d-kann">${er}${caps.map(c => row(c.label, c.detail))}</ul>
+        ${fach.length > 0 && html`<p class="d-fach"><b>Weitere Fachabteilungen:</b> ${fach.map(c => c.label).join(', ')}</p>`}
+        ${f.anm && html`<p class="d-fach">${f.anm}</p>`}
+        <p class="fein">Übersicht ohne Gewähr${f.stand ? ', Stand ' + day(f.stand) : ''}. Die Zuweisung macht die Leitstelle.</p>
+        ${src.size > 0 && html`<details class="d-quellen"><summary>Quellen (${src.size})</summary><ul>${[...src.values()].map(q => html`<li>${/^https?:/.test(q.url) ? html`<a href="${q.url}" target="_blank" rel="noopener noreferrer" aria-label="Quelle öffnen: ${q.titel}">${link(q)}</a>` : html`<div>${link(q)}</div>`}</li>`)}</ul></details>`}`);
     }
 
     // ---------- Route ----------
@@ -159,11 +203,12 @@ view('detail', {
       render(part('mehr'), html`<div class="abschnitt"><h2>Mehr</h2></div><ul class="zeilen randlos">
         ${line('other', google ? 'apple-maps-neutral' : 'navigate', google ? 'Mit Apple Karten navigieren' : 'Mit Google Maps navigieren')}
         ${!p.own && target.label !== p.name && dist(target, p) > .03 && line('site', 'kh', 'Zum Klinikgelände', 'Statt zur Notaufnahme')}
+        ${(p.cat === 'rw' || p.own) && line('base', 'base', isBase() ? 'Nicht mehr meine Wache' : 'Als meine Wache festlegen', isBase() ? '' : catalog.get(vault.data.base) ? `Ersetzt ${catalog.get(vault.data.base).name}` : 'Steht dann mit Fahrzeit auf dem Start')}
         ${line('ref', 'route', 'Von hier starten', 'Fahrzeiten und Routen ab diesem Ort')}
         ${line('copy', 'copy', 'Koordinaten kopieren', `${target.lat.toFixed(5)}, ${target.lon.toFixed(5)}`)}
         ${line('share', 'share', 'Teilen', p.own ? 'Gibt Name und genaue Lage weiter' : '')}
         ${p.own && line('edit', 'edit', 'Bearbeiten', 'Name, Lage, Kategorie oder löschen')}</ul>
-        ${!p.own && html`<p class="fein">Daten © OpenStreetMap-Mitwirkende${catalog.date ? ', Stand ' + catalog.date.split('-').reverse().join('.') : ''}. Zufahrt vor Ort prüfen.</p>`}`);
+        ${!p.own && html`<p class="fein">Daten © OpenStreetMap-Mitwirkende${catalog.date ? ', Stand ' + day(catalog.date) : ''}. Zufahrt vor Ort prüfen.</p>`}`);
     }
     function star() {
       const on = vault.data.favs.includes(p.id);
@@ -175,7 +220,7 @@ view('detail', {
       const old = target; p = catalog.get(id);
       if (!p) return gone();
       target = catalog.target(id, q);
-      ctx.setTitle(soft(p.name), p.own); star(); access(); entrances(); note(); more(); part('check').hidden = false;
+      ctx.setTitle(soft(p.name), p.own); star(); access(); brief(); entrances(); note(); more(); part('check').hidden = false;
       if (!old || old.lat !== target.lat || old.lon !== target.lon || !old.mine !== !target.mine) {
         render(ctx.foot, html`<button type="button" class="wegweiser" data-a="nav">${ico('navigate')}<span>Navigieren</span></button>`);
         planBox(); app.map.select(p); route = undefined; closures = []; time(); hints(); drive(true);
@@ -192,12 +237,12 @@ view('detail', {
       seq++; target = undefined; plan?.destroy(); plan = null;
       app.map.showRoute(null); app.map.select(null);
       ctx.setTitle(shut ? 'Eigener Ort' : 'Ziel nicht gefunden'); render(ctx.actions, ''); render(ctx.foot, '');
-      for (const n of ['zufahrt', 'hinweise', 'eingaenge', 'plan', 'notiz', 'mehr']) render(part(n), '');
+      for (const n of ['zufahrt', 'hinweise', 'tel', 'steckbrief', 'eingaenge', 'plan', 'notiz', 'mehr']) render(part(n), '');
       part('check').hidden = true;
       render(part('zeit'), html`<div class="banner">${ico(shut ? 'lock' : 'info')}<div><b>${shut ? 'Deine Orte sind gesperrt' : 'Dieses Ziel gibt es nicht mehr'}</b><p>${shut ? 'Entsperr sie, um dieses Ziel zu sehen.' : 'Such es über den Start noch einmal.'}</p><button type="button" class="btn linie" data-a="${shut ? 'unlock' : 'home'}">${shut ? 'Entsperren' : 'Zum Start'}</button></div></div>`);
     }
 
-    const drives = (to, nav = state.settings.navApp) => { navigate(nav, to); autoCheck(p); };
+    const drives = (to, nav = state.settings.navApp) => { navigate(nav, to); autoCheck(p); set({ need: 'zna' }); };
     const acts = {
       nav: () => drives(target),
       other: () => drives(target, state.settings.navApp === 'apple' ? 'google' : 'apple'),
@@ -214,6 +259,12 @@ view('detail', {
         const had = vault.data.favs.includes(id);
         toast(await vault.toggleFav(id) ? (had ? 'Kein Favorit mehr' : 'Als Favorit gespeichert') : FAIL);
       },
+      base: async () => {
+        const off = isBase(), key = p.id;   // Absicht vor dem Entsperren merken, danach kann die Zeile anders heißen
+        if (vault.status !== 'open' && !await askUnlock()) return;
+        const ok = await vault.change(d => { if (!off) d.base = key; else if (d.base === key) d.base = ''; });
+        toast(ok ? (off ? 'Nicht mehr deine Wache' : 'Als deine Wache gespeichert') : FAIL);
+      },
       share: async () => {
         const url = `https://www.google.com/maps/search/?api=1&query=${target.lat.toFixed(6)},${target.lon.toFixed(6)}`, text = p.name + (target.label !== p.name ? ', ' + target.label : '');
         if (!navigator.share) return copy(text + '\n' + url, 'Link kopiert');
@@ -221,6 +272,8 @@ view('detail', {
       },
     };
     for (const x of [el, ctx.foot, ctx.actions]) delegate(x, 'click', '[data-a]', (e, b) => acts[b.dataset.a]());
+    delegate(el, 'click', '[data-haus]', (e, b) => go('detail', { id: b.dataset.haus }));
+    ctx.on('need', () => { if (p) brief(); });
     delegate(el, 'click', '[data-tor]', (e, b) => { const [lat, lon] = b.dataset.tor.split(',').map(Number); drives({ lat, lon }); });
 
     // Ohne ctx.on(): Beim Sperren verschwinden private Daten sofort, nicht erst nach der Berührung

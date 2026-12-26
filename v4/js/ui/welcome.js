@@ -4,7 +4,7 @@ import { $, html, render, toast } from '../core/dom.js';
 import { LS, state, setSettings } from '../core/state.js';
 import { vault } from '../data/vault.js';
 import { icon } from './icons.js';
-import { takeLegacy, importBlock, bindImport, parseMetres, metres } from './settings.js';
+import { takeLegacy, legacyHint, olds, importBlock, bindImport, parseMetres, metres } from './settings.js';
 
 // Nur Safari auf iOS: installiert braucht es keinen Hinweis, andere Browser dort haben andere Menüs.
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -23,7 +23,7 @@ view('welcome', {
       <p class="set-hint">Vorgabe ist ein typischer RTW. Wichtig für die Warnung vor Engstellen.</p>
       <div class="w-old"></div>
       ${importBlock()}
-      ${safariTab ? html`<div class="banner">${icon('share')}<div><b>Wie eine App nutzen</b><p>Teilen-Symbol antippen, dann „Zum Home-Bildschirm“. Die App dort hat evtl. einen eigenen Speicher: Daten aus Version 2 dann per Exportdatei einlesen.</p></div></div>` : ''}
+      ${safariTab ? html`<div class="banner">${icon('share')}<div><b>Wie eine App nutzen</b><p>Teilen-Symbol antippen, dann „Zum Home-Bildschirm“. Dort hat jede Version ihren eigenen Speicher: Daten aus Version 3 oder 2 liest du dann als Exportdatei ein.</p></div></div>` : ''}
       <p class="set-hint">Ersetzt keine Leitstelle. Während der Fahrt bedient nur der Beifahrer.</p>`);
     render(ctx.foot, html`<button type="button" class="btn stark breit w-go">${icon('locate')}Standort erlauben und loslegen</button>`);
 
@@ -31,8 +31,9 @@ view('welcome', {
       // Die Übernahme bringt evtl. andere Fahrzeugmaße mit
       for (const k of ['vh', 'vw']) { const i = $(`[name=${k}]`, el); if (i !== document.activeElement) i.value = metres(state.settings[k]); }
       if (vault.status !== 'open') return;
-      const l = vault.legacy(), k = ['v2', 'v1'].find(v => l[v] && !l.done[v]);
-      render($('.w-old', el), k ? html`<button type="button" class="btn linie breit" data-old="${k}">${icon('download')}Aus Version ${k[1]} übernehmen</button>` : html``);
+      // Nach Version 3 nicht noch nach älteren fragen: Das meiste ist schon dabei, der Rest steht in den Einstellungen
+      const l = vault.legacy(), k = l.done.v3 ? null : olds(l)[0];
+      render($('.w-old', el), k ? html`<button type="button" class="btn linie breit" data-old="${k}">${icon('download')}Aus Version ${k[1]} übernehmen</button>` : legacyHint(l));
     };
     old(); ctx.on(['vault'], old);
     bindImport(el, old);

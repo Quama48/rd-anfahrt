@@ -18,6 +18,7 @@ export const state = {
   stale: false,                       // pos stammt von früher (Hintergrund, GPS weg), die neue Messung fehlt noch
   ref: null,                          // {lat, lon, name, own}: „Von hier starten“; own = eigener Ort, fällt beim Sperren weg
   times: null,                        // Map id → {km, min} ab origin()
+  need: 'zna',                        // gewählter Bedarf (Schlüssel aus catalog.NEEDS). Wird nie gespeichert.
   online: globalThis.navigator?.onLine ?? true,
   settings: { ...DEFAULTS, ...LS.get('settings', {}) },
 };
@@ -39,7 +40,7 @@ export function setSettings(patch) {
 /** Startpunkt für Sortierung, Route und Check */
 export const origin = () => state.ref || state.pos;
 
-const OLD = 2 * 60e3;
+const OLD = 2 * 60e3, NEED_OLD = 10 * 60e3;
 let watch = null, hiddenAt = 0;
 export function startGps() {
   if (!('geolocation' in navigator)) { set({ gps: 'off' }); return; }
@@ -56,6 +57,8 @@ export function startGps() {
 // Zurück aus Google Maps steht das Auto woanders. Bis zur neuen Messung nicht so tun, als gälte der alte Standort noch.
 globalThis.document?.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
+  // Der Bedarf gehört zu einem Einsatz: nach langer Pause gilt wieder die Notaufnahme, damit kein alter Bedarf unbemerkt bleibt
+  if (hiddenAt && Date.now() - hiddenAt >= NEED_OLD) set({ need: 'zna' });
   if (watch == null || Date.now() - hiddenAt < OLD) return;
   if (state.pos) set({ stale: true });
   startGps();

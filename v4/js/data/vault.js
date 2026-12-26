@@ -1,4 +1,4 @@
-// Tresor: eigene Orte, Notizen, Notaufnahme-Markierungen, Favoriten, API-Key.
+// Tresor: eigene Orte, Notizen, Notaufnahme-Markierungen, Favoriten, eigene Wache, API-Key.
 //
 // Ein zufälliger Datenschlüssel (DEK) verschlüsselt alles mit AES-GCM-256. Der DEK liegt nur verpackt auf der Platte:
 //   device  mit einem nicht exportierbaren CryptoKey aus IndexedDB (Standard, keine Rückfrage)
@@ -72,9 +72,9 @@ async function pinKek(pin, salt, iterations) {
   const base = await subtle.importKey('raw', utf8(pin), 'PBKDF2', false, ['deriveKey']);
   return subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, base, ...KEK);
 }
-async function prfKek(bits) {
+async function prfKek(bits, info = 'rd4:bio') {
   const base = await subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
-  return subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: utf8('rd4:bio') }, base, ...KEK);
+  return subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: utf8(info) }, base, ...KEK);
 }
 async function deviceKeys() {
   const k = await newDek(), key = await subtle.generateKey(...KEK);
@@ -92,7 +92,7 @@ const modeOf = w => w?.pin ? w.bio ? 'pin+bio' : 'pin' : 'device';
 // Zeitpunkt des letzten bewussten reset(). In localStorage statt nur als Nachricht: ein eingefrorener Tab verpasst Nachrichten.
 const resetAt = () => +LS.get('reset', 0) || 0;
 const publicFavs = () => { const f = LS.get('favs', []); return Array.isArray(f) ? f.filter(x => typeof x === 'string' && PUB_ID.test(x)) : []; };
-const empty = () => ({ own: [], notes: {}, marks: {}, favs: publicFavs(), apiKey: '' });
+const empty = () => ({ own: [], notes: {}, marks: {}, favs: publicFavs(), base: '', apiKey: '' });
 const freeze = o => { if (o && typeof o === 'object') { Object.values(o).forEach(freeze); Object.freeze(o); } return o; };
 // Als Mikrotask, damit ein Fehler in einer Ansicht nicht wie ein Speicherfehler aussieht
 const changed = () => { closed = null; queueMicrotask(() => emit('vault')); };
@@ -145,6 +145,7 @@ function tidy(d) {
   const own = new Set(d.own.map(o => o.id)), gone = id => isOwn(id) && !own.has(id);
   d.favs = [...new Set(d.favs)].filter(id => !gone(id));
   for (const o of [d.notes, d.marks]) for (const id of Object.keys(o)) if (gone(id) || !o[id]) delete o[id];
+  if (typeof d.base !== 'string' || gone(d.base)) d.base = '';
 }
 /** Lesen → ändern → verschlüsseln → schreiben → erst dann gilt es. keys(mem) liefert bei Bedarf neue Verpackungen. */
 async function commit(fn, keys) {
@@ -188,9 +189,9 @@ const line = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]+
 const text = s => typeof s === 'string' ? s.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ').trim().slice(0, NOTE_MAX) : '';
 const num = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
 
-/** Fremde Daten → geprüfte Daten im v3-Format. old = {bbox, alias} bei Ständen aus v1/v2. */
+/** Fremde Daten → geprüfte Daten im Format ab v3. old = {bbox, alias} bei Ständen aus v1/v2. */
 function clean(src, old) {
-  const out = { own: [], notes: {}, marks: {}, favs: [], apiKey: '' }, used = new Set(); let skipped = 0;
+  const out = { own: [], notes: {}, marks: {}, favs: [], base: '', apiKey: '' }, used = new Set(); let skipped = 0;
   const key = id => old && Object.hasOwn(old.alias, id) ? old.alias[id] : id;
   const addNote = (id, n) => { n = text(n); if (n && n !== out.notes[id]) out.notes[id] = out.notes[id] ? text(out.notes[id] + '\n' + n) : n; };
   for (const o of arr(src.own)) {
@@ -211,6 +212,7 @@ function clean(src, old) {
     if (known(id) && num(m?.lat, 47, 56) && num(m?.lon, 5, 16)) out.marks[id] = { lat: m.lat, lon: m.lon }; else skipped++;
   }
   for (const id of arr(src.favs)) if (typeof id === 'string' && known(id)) out.favs.push(key(id)); else skipped++;
+  if (typeof src.base === 'string' && src.base) { if (known(src.base)) out.base = key(src.base); else skipped++; }
   if (typeof src.apiKey === 'string' && /^[\x21-\x7e]{10,300}$/.test(src.apiKey.trim())) out.apiKey = src.apiKey.trim();
   return { out, skipped };
 }
@@ -218,11 +220,12 @@ function clean(src, old) {
 async function merge({ out, skipped }) {
   let n;
   const ok = await vault.change(d => {
-    n = { own: 0, notes: 0, marks: 0, favs: 0, apiKey: false, skipped };
+    n = { own: 0, notes: 0, marks: 0, favs: 0, base: false, apiKey: false, skipped };
     for (const o of out.own) if (!d.own.some(x => x.id === o.id)) { d.own.push({ ...o }); n.own++; }
     for (const k of ['notes', 'marks']) for (const [id, v] of Object.entries(out[k])) if (!d[k][id]) { d[k][id] = v; n[k]++; }
     for (const id of out.favs) if (!d.favs.includes(id)) { d.favs.push(id); n.favs++; }
     if (out.apiKey && !d.apiKey) { d.apiKey = out.apiKey; n.apiKey = true; }
+    if (out.base && !d.base && (!isOwn(out.base) || d.own.some(x => x.id === out.base))) { d.base = out.base; n.base = true; }
   });
   if (!ok) throw new Error(needOpen() || 'Speichern fehlgeschlagen. Es wurde nichts übernommen.');
   return n;
@@ -245,15 +248,68 @@ async function oldDecrypt(raw, pin) {
   const key = await subtle.deriveKey({ name: 'PBKDF2', salt: e.salt, iterations: ITER_V2, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   try { return JSON.parse(new TextDecoder().decode(await subtle.decrypt({ name: 'AES-GCM', iv: e.iv }, key, e.ct))); } catch { throw new Error('Falsche PIN oder beschädigte Daten.'); }
 }
-function takeSettings() {
-  const s = obj(oldJson('rd2.settings', {})), mine = obj(LS.get('settings', {})), p = {};
+/** Einstellungen einer alten Version übernehmen, soweit hier noch nichts selbst eingestellt ist */
+function takeSettings(which) {
+  const s = obj(oldJson(which === 'v3' ? 'rd3.settings' : 'rd2.settings', {})), mine = obj(LS.get('settings', {})), p = {};
   for (const k of ['vh', 'vw']) if (num(s[k], 1.5, 5)) p[k] = s[k];
   if (typeof s.model === 'string' && /^claude-[\w-]{3,60}$/.test(s.model)) p.model = s.model;
   if (typeof s.restrict === 'boolean') p.restrict = s.restrict;
-  if (typeof s.auto === 'boolean') p.autoCheck = s.auto;
+  const auto = which === 'v3' ? s.autoCheck : s.auto;
+  if (typeof auto === 'boolean') p.autoCheck = auto;
   if (typeof s.domains === 'string') p.domains = s.domains.slice(0, 2000);
-  for (const k of Object.keys(p)) if (k in mine && mine[k] !== DEFAULTS[k]) delete p[k];  // in v3 schon selbst eingestellt
+  if (which === 'v3') {
+    if (['system', 'light', 'dark'].includes(s.theme)) p.theme = s.theme;
+    if (['google', 'apple'].includes(s.navApp)) p.navApp = s.navApp;
+  }
+  for (const k of Object.keys(p)) if (k in mine && mine[k] !== DEFAULTS[k]) delete p[k];  // hier schon selbst eingestellt
   if (Object.keys(p).length) setSettings(p);
+}
+
+// ---------- Version 3 (nur lesen!) ----------
+// Gleiche Bauart wie dieser Tresor, aber Datenbank „rd3“ und Zusatzdaten „rd3:…“. Dort wird nichts angelegt, geändert oder gelöscht.
+const aes3 = (iv, use) => ({ name: 'AES-GCM', iv, additionalData: utf8('rd3:' + use) });
+const NO_V3 = 'Der Tresor von Version 3 lässt sich von hier nicht öffnen. Sichere die Daten in Version 3 als Datei (Einstellungen) und lies die Datei hier ein.';
+const fail = (msg, code) => Object.assign(new Error(msg), { code });
+/** Datensatz des v3-Tresors | null, wenn es keinen gibt. Wirft, wenn der Speicher nicht lesbar ist. */
+async function v3Rec() {
+  // open() würde eine fehlende Datenbank anlegen: erst nachsehen, und falls doch neu, sofort abbrechen
+  if (indexedDB.databases) { if (!(await indexedDB.databases()).some(d => d.name === 'rd3')) return null; }
+  else if (!oldJson('rd3.vault', false)) return null;
+  let fresh = false;
+  const c = await new Promise((ok, no) => {
+    const r = indexedDB.open('rd3');
+    r.onupgradeneeded = () => { fresh = true; r.transaction.abort(); };
+    r.onsuccess = () => ok(r.result); r.onerror = e => { e.preventDefault?.(); fresh ? ok(null) : no(r.error); };
+  });
+  if (!c) return null;
+  try {
+    if (!c.objectStoreNames.contains(STORE)) return null;
+    return await req(c.transaction(STORE, 'readonly').objectStore(STORE).get(MAIN)) || null;
+  } finally { c.close(); }
+}
+/** Inhalt des v3-Tresors. pin leer und Face ID eingerichtet: Face ID. Wirft mit deutscher Meldung und code 'pin' | 'cancel' | 'unreadable'. */
+async function v3Data(rec, pin) {
+  const w = obj(rec.wraps); let dek;
+  if (rec.v !== 1 || !rec.iv || !rec.ct || !(w.pin || w.device?.key)) throw fail(NO_V3, 'unreadable');
+  const open = (x, kek, use) => subtle.unwrapKey('raw', x.ct, kek, aes3(x.iv, use), 'AES-GCM', false, ['decrypt']);
+  if (!w.pin) { try { dek = await open(w.device, w.device.key, 'device'); } catch { throw fail(NO_V3, 'unreadable'); } }
+  else if (pin != null && pin !== '') {
+    try { dek = await open(w.pin, await pinKek(String(pin), w.pin.salt, w.pin.iter), 'pin'); } catch { throw fail('Falsche PIN oder beschädigte Daten.', 'pin'); }
+  } else if (w.bio) {
+    try { dek = await open(w.bio, await prfKek(await askPrf(w.bio.id, w.bio.salt), 'rd3:bio'), 'bio'); }
+    catch { throw fail('Face ID hat nicht geklappt. Gib die PIN aus Version 3 ein.', 'cancel'); }
+  } else throw fail('Gib die PIN aus Version 3 ein.', 'pin');
+  try { return obj(JSON.parse(new TextDecoder().decode(await subtle.decrypt(aes3(rec.iv, 'data'), dek, rec.ct)))); } catch { throw fail(NO_V3, 'unreadable'); }
+}
+const has = d => filled(d) || Object.keys(obj(obj(d).marks)).length > 0 || !!obj(d).apiKey;
+// Was legacy() über v3 weiß. Der Blick in die Datenbank ist asynchron, deshalb beim Öffnen einmal vorab.
+let old3 = { state: 'none', bio: false, filled: false };
+async function probeV3() {
+  let rec;
+  try { rec = await v3Rec(); } catch { return old3 = { state: oldJson('rd3.vault', false) ? 'unreadable' : 'none', bio: false, filled: false }; }
+  if (!rec) return old3 = { state: 'none', bio: false, filled: false };
+  if (obj(rec.wraps).pin && rec.v === 1) return old3 = { state: 'pin', bio: !!rec.wraps.bio, filled: true };
+  try { return old3 = { state: 'device', bio: false, filled: has(await v3Data(rec)) }; } catch { return old3 = { state: 'unreadable', bio: false, filled: false }; }
 }
 
 export const vault = {
@@ -265,7 +321,8 @@ export const vault = {
   get problem() { return problem; },
   /** Grund des letzten false: 'pin' | 'format' | 'save' | 'locked' | 'broken' | 'cancel' | 'unsupported' */
   get error() { return error; },
-  /** Eingefroren. own: [{id,name,cat,lat,lon,addr,town}], notes: {id: Text} (auch für eigene Orte), marks: {id: {lat,lon}}, favs: [id], apiKey.
+  /** Eingefroren. own: [{id,name,cat,lat,lon,addr,town}], notes: {id: Text} (auch für eigene Orte), marks: {id: {lat,lon}}, favs: [id],
+   *  base: ID der eigenen Wache (Rettungswache oder eigener Ort) oder '', apiKey.
    *  Nicht offen: leer, nur favs mit öffentlichen Zielen. */
   get data() { return mem?.data ?? (closed ??= freeze(empty())); },
 
@@ -273,6 +330,7 @@ export const vault = {
   open: () => queue(async () => {
     if (status === 'open' || status === 'locked') return status;
     try { await load(await getRec()); } catch { setBroken('storage'); }
+    try { await probeV3(); } catch { /* ohne v3 geht alles */ }
     changed(); return status;
   }),
 
@@ -371,34 +429,48 @@ export const vault = {
 
   /** → JSON-Text im Klartext, ohne API-Key. Vor dem Teilen darauf hinweisen. */
   exportData() {
-    mustOpen(); const { own, notes, marks, favs } = mem.data;
-    return JSON.stringify({ app: 'rd-anfahrt', v: 3, exported: new Date().toISOString(), own, notes, marks, favs }, null, 1);
+    mustOpen(); const { own, notes, marks, favs, base } = mem.data;
+    return JSON.stringify({ app: 'rd-anfahrt', v: 4, exported: new Date().toISOString(), own, notes, marks, favs, base }, null, 1);
   },
-  /** Exportdatei aus v1, v2 oder v3 (Text) ergänzen → {own,notes,marks,favs,apiKey,skipped}: Anzahl neuer Einträge. Wirft mit deutscher Meldung. */
+  /** Exportdatei aus v1 bis v4 (Text) ergänzen → {own,notes,marks,favs,base,apiKey,skipped}: Anzahl neuer Einträge (base, apiKey: übernommen?). Wirft mit deutscher Meldung. */
   async importData(json) {
     mustOpen();
     if (typeof json === 'string') { if (json.length > 2e7) throw new Error('Die Datei ist zu groß.'); try { json = JSON.parse(json); } catch { json = null; } }
     const d = obj(json);
     if (d.app !== 'rd-anfahrt') throw new Error('Das ist keine RD-Anfahrt-Datei.');
-    if (d.v > 3) throw new Error('Die Datei stammt aus einer neueren Version. Bitte erst die App aktualisieren.');
-    return merge(clean({ ...d, apiKey: '' }, d.v === 3 ? null : await legacyRef()));
+    if (d.v > 4) throw new Error('Die Datei stammt aus einer neueren Version. Bitte erst die App aktualisieren.');
+    return merge(clean({ ...d, apiKey: '' }, d.v >= 3 ? null : await legacyRef()));
   },
 
-  /** Stände älterer Versionen auf diesem Gerät. needsPin: irgendeine braucht eine PIN; pin: welche; done: schon übernommen. */
+  /** Stände älterer Versionen in diesem Browser. v1/v2/v3: es gibt etwas zu übernehmen; pin: welche eine PIN braucht (needsPin: irgendeine);
+   *  bio.v3: statt der PIN geht auch Face ID (importLegacy('v3') ohne PIN); blocked.v3: der v3-Tresor ist von hier nicht lesbar,
+   *  dann hilft nur die Exportdatei aus Version 3; done: schon übernommen. v3 stimmt erst nach open(). */
   legacy() {
-    const done = obj(LS.get('legacyDone', {})), pin = { v1: oldRaw('rd.enc') != null, v2: oldRaw('rd2.enc') != null };
+    const done = obj(LS.get('legacyDone', {})), pin = { v1: oldRaw('rd.enc') != null, v2: oldRaw('rd2.enc') != null, v3: old3.state === 'pin' };
     const v1 = pin.v1 || filled(oldJson('rd.plain', {})) || filled({ favs: oldJson('rd.favs', []) });
     const v2 = pin.v2 || filled({ favs: oldJson('rd2.favs', []) }) || oldRaw('rd2.settings') != null;
-    return { v1, v2, needsPin: pin.v1 || pin.v2, pin, done: { v1: !!done.v1, v2: !!done.v2 } };
+    const v3 = old3.state === 'unreadable' || old3.filled || filled({ favs: oldJson('rd3.favs', []) }) || oldRaw('rd3.settings') != null;
+    return { v1, v2, v3, needsPin: pin.v1 || pin.v2 || pin.v3, pin, bio: { v3: old3.bio }, blocked: { v3: old3.state === 'unreadable' },
+      done: { v1: !!done.v1, v2: !!done.v2, v3: !!done.v3 } };
   },
-  /** 'v1' | 'v2' mit deren PIN übernehmen; die alten Daten bleiben unberührt. Ergebnis wie importData, wirft mit deutscher Meldung. */
+  /** 'v1' | 'v2' | 'v3' mit deren PIN übernehmen; die alten Daten bleiben unberührt. Ergebnis wie importData, wirft mit deutscher Meldung.
+   *  v3: eigene Orte, Notizen, Markierungen, Favoriten, API-Key und Einstellungen. Fehler tragen code 'pin' (PIN fehlt/falsch),
+   *  'cancel' (Face ID abgebrochen) oder 'unreadable' (nur über die Exportdatei). Mit Face ID direkt aus dem Tipp heraus aufrufen. */
   async importLegacy(which, pin) {
     mustOpen();
-    if (!['v1', 'v2'].includes(which)) throw new Error('Unbekannte Version.');
-    const p = which === 'v2' ? 'rd2.' : 'rd.', enc = oldRaw(p + 'enc');
-    const src = enc != null ? obj(await oldDecrypt(enc, pin)) : which === 'v1' ? obj(oldJson('rd.plain', {})) : {};
-    const n = await merge(clean({ ...src, favs: oldJson(p + 'favs', []), apiKey: which === 'v2' ? src.apiKey : '' }, await legacyRef()));
-    if (which === 'v2') takeSettings();
+    if (!['v1', 'v2', 'v3'].includes(which)) throw new Error('Unbekannte Version.');
+    let n;
+    if (which === 'v3') {
+      let rec; try { rec = await v3Rec(); } catch { throw fail(NO_V3, 'unreadable'); }
+      const src = rec ? await v3Data(rec, pin) : {};
+      // Öffentliche Favoriten liegen zusätzlich offen im Speicher (für die gesperrte Ansicht)
+      n = await merge(clean({ ...src, favs: [...arr(src.favs), ...arr(oldJson('rd3.favs', []))] }, null));
+    } else {
+      const p = which === 'v2' ? 'rd2.' : 'rd.', enc = oldRaw(p + 'enc');
+      const src = enc != null ? obj(await oldDecrypt(enc, pin)) : which === 'v1' ? obj(oldJson('rd.plain', {})) : {};
+      n = await merge(clean({ ...src, favs: oldJson(p + 'favs', []), apiKey: which === 'v2' ? src.apiKey : '' }, await legacyRef()));
+    }
+    if (which !== 'v1') takeSettings(which);
     LS.set('legacyDone', { ...obj(LS.get('legacyDone', {})), [which]: true });
     return n;
   },

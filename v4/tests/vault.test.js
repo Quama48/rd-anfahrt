@@ -72,7 +72,7 @@ async function test(name, fn, opt) {
     assert.equal(await p.evaluate(x => vault.setPin(x), PIN), true);
     const d = await disk(p); assert.deepEqual(d.keys, []); assert.deepEqual(d.wraps, [['pin']]);
     await restart(p); let s = await st(p);
-    assert.deepEqual([s.status, s.mode], ['locked', 'pin']); assert.deepEqual(s.data, { own: [], notes: {}, marks: {}, favs: ['r6205279'], apiKey: '' });
+    assert.deepEqual([s.status, s.mode], ['locked', 'pin']); assert.deepEqual(s.data, { own: [], notes: {}, marks: {}, favs: ['r6205279'], base: '', apiKey: '' });
     assert.equal(await p.evaluate(() => vault.change(d => { d.apiKey = 'x'; })), false);
     assert.equal(await p.evaluate(() => vault.setPin('999999')), false); assert.equal(await p.evaluate(() => vault.removePin()), false);
     assert.equal(await throws(p, '() => vault.exportData()'), 'Erst entsperren.');
@@ -183,18 +183,18 @@ async function test(name, fn, opt) {
     await old.goto(BASE + '/'); await old.waitForFunction(() => S.points.length && S.secure);
     await old.evaluate(async () => { S.secure.own.push({ id: 'uv1', name: 'Alt', cat: 'pfl', lat: 50.9, lon: 13.3, addr: '', note: 'v1', ort: '' }); S.secure.notes.w23411134 = 'aus v1'; S.secure.notes.n1 = 'nur v1'; await persistSecure(); LS.set('favs', ['n1', 'uv1']); });
     const p = await tab(ctx); const re = '^rd2?\\.', before = await snap(p, re); assert.ok(before.includes('rd.plain') && before.includes('rd2.enc'));
-    assert.deepEqual(await p.evaluate(() => vault.legacy()), { v1: true, v2: true, needsPin: true, pin: { v1: false, v2: true }, done: { v1: false, v2: false } });
+    assert.deepEqual(await p.evaluate(() => vault.legacy()), { v1: true, v2: true, v3: false, needsPin: true, pin: { v1: false, v2: true, v3: false }, bio: { v3: false }, blocked: { v3: false }, done: { v1: false, v2: false, v3: false } });
     assert.equal(await throws(p, '() => vault.importLegacy("v2","000000")'), 'Falsche PIN oder beschädigte Daten.'); assert.equal((await st(p)).data.own.length, 0);
-    assert.deepEqual(await p.evaluate(x => vault.importLegacy('v2', x), PIN), { own: 2, notes: 2, marks: 2, favs: 3, apiKey: true, skipped: 0 });
+    assert.deepEqual(await p.evaluate(x => vault.importLegacy('v2', x), PIN), { own: 2, notes: 2, marks: 2, favs: 3, base: false, apiKey: true, skipped: 0 });
     let d = (await st(p)).data;
     for (const id in want) for (const k of ['lat', 'lon']) assert.ok(Math.abs(d.marks[id][k] - want[id][k]) < 1e-6, id);
     assert.deepEqual([d.apiKey, d.notes.uv2a, d.own[0].town, d.own[1].cat, d.own[0].cat], [KEY, 'n1', 'Dresden', 'own', 'rw']); assert.deepEqual(d.favs, ['w23411134', 'uv2a', 'r5378217']);
     assert.deepEqual(await p.evaluate(() => { const s = JSON.parse(localStorage['rd4.settings']); return [s.vh, s.autoCheck]; }), [3.4, false]);
-    assert.deepEqual(await p.evaluate(() => vault.importLegacy('v1')), { own: 1, notes: 2, marks: 0, favs: 2, apiKey: false, skipped: 0 });
+    assert.deepEqual(await p.evaluate(() => vault.importLegacy('v1')), { own: 1, notes: 2, marks: 0, favs: 2, base: false, apiKey: false, skipped: 0 });
     assert.equal((await st(p)).data.notes.w23411134, 'Schranke');
     for (const v of ['v1', 'v2']) { const n = await p.evaluate(([v, x]) => vault.importLegacy(v, x), [v, PIN]); assert.deepEqual([n.own, n.notes, n.marks, n.favs, n.apiKey], [0, 0, 0, 0, false]); }
     assert.equal(await snap(p, re), before); await restart(p); d = (await st(p)).data; assert.equal(d.own.length, 3);
-    assert.deepEqual((await p.evaluate(() => vault.legacy())).done, { v1: true, v2: true });
+    assert.deepEqual((await p.evaluate(() => vault.legacy())).done, { v1: true, v2: true, v3: false });
     // v1 mit PIN
     await old.bringToFront(); await old.evaluate(() => setPin('777888')); const q = await tab(await fresh(ctx, await ctx.storageState()));
     assert.equal(await throws(q, '() => vault.importLegacy("v1","123456")'), 'Falsche PIN oder beschädigte Daten.');
@@ -203,9 +203,9 @@ async function test(name, fn, opt) {
 
   await test('Export/Import', async ctx => {
     const p = await tab(ctx); await fill(p); const out = await p.evaluate(() => vault.exportData());
-    assert.ok(!out.includes(KEY) && !/apiKey/i.test(out)); assert.equal(JSON.parse(out).v, 3);
+    assert.ok(!out.includes(KEY) && !/apiKey/i.test(out)); assert.equal(JSON.parse(out).v, 4);
     const c2 = await fresh(ctx), q = await tab(c2);
-    assert.deepEqual(await q.evaluate(x => vault.importData(x), out), { own: 1, notes: 2, marks: 1, favs: 2, apiKey: false, skipped: 0 });
+    assert.deepEqual(await q.evaluate(x => vault.importData(x), out), { own: 1, notes: 2, marks: 1, favs: 2, base: false, apiKey: false, skipped: 0 });
     assert.deepEqual({ ...(await st(q)).data, apiKey: KEY }, (await st(p)).data);
     // v2-Datei mit Müll
     const evil = { app: 'rd-anfahrt', v: 1, apiKey: 'sk-ant-untergeschoben', favs: ['w23411134', 5, '__proto__', 'ufehlt', 'x"><img>'],
@@ -216,10 +216,152 @@ async function test(name, fn, opt) {
     const g = d.own.find(o => o.id === 'ugut'); assert.deepEqual(g, { id: 'ugut', name: 'Gut', cat: 'own', lat: 51, lon: 13, addr: '', town: '' });
     assert.equal(d.notes.ugut.length, 4000); assert.equal(d.apiKey, ''); assert.ok(d.own.every(o => /^u[\w-]+$/.test(o.id)));
     for (const x of ['', '{', '[]', '{"app":"anders"}', 'null']) assert.equal(await throws(q, 'x => vault.importData(x)', x), 'Das ist keine RD-Anfahrt-Datei.');
-    assert.match(await throws(q, 'x => vault.importData(x)', '{"app":"rd-anfahrt","v":4}'), /neueren Version/);
+    assert.match(await throws(q, 'x => vault.importData(x)', '{"app":"rd-anfahrt","v":5}'), /neueren Version/);
     await q.evaluate(x => vault.importData(x), JSON.stringify({ app: 'rd-anfahrt', v: 3, marks: { n1: { lat: 0, lon: 0 }, n2: { lat: 51, lon: 13, x: 1 } } }));
     assert.deepEqual([(await st(q)).data.marks.n1, (await st(q)).data.marks.n2], [undefined, { lat: 51, lon: 13 }]);
     await c2.close();
+  });
+
+  await test('Meine Wache: im Tresor, in Export und Import, geprüft', async ctx => {
+    const p = await tab(ctx); await fill(p);
+    assert.equal((await st(p)).data.base, '');
+    assert.equal(await p.evaluate(() => vault.change(d => { d.base = 'n4711'; })), true);
+    assert.ok(!(await disk(p)).ls.includes('n4711') && !(await disk(p)).txt.includes('n4711'), 'Wache steht nur verschlüsselt auf der Platte');
+    await restart(p); assert.equal((await st(p)).data.base, 'n4711');
+    const out = JSON.parse(await p.evaluate(() => vault.exportData())); assert.equal(out.base, 'n4711');
+    // Vorhandenes gewinnt, Unsinn fällt weg
+    for (const base of ['n1', 5, '"><img>', 'ufehlt']) await p.evaluate(x => vault.importData(x), JSON.stringify({ app: 'rd-anfahrt', v: 4, base }));
+    assert.equal((await st(p)).data.base, 'n4711');
+    const c2 = await fresh(ctx), q = await tab(c2);
+    for (const [base, ok, skipped] of [[5, false, 0], ['"><img>', false, 1], ['ufehlt', false, 1], ['__proto__', false, 1]]) {
+      const n = await q.evaluate(x => vault.importData(x), JSON.stringify({ app: 'rd-anfahrt', v: 4, base }));
+      assert.deepEqual([n.base, n.skipped, (await st(q)).data.base], [ok, skipped, ''], String(base));
+    }
+    // eigener Ort als Wache: kommt mit dem Ort, geht mit dem Ort
+    const own = { app: 'rd-anfahrt', v: 4, base: 'uwache', own: [{ id: 'uwache', name: 'Wache Nord', cat: 'rw', lat: 51.1, lon: 13.7 }] };
+    assert.equal((await q.evaluate(x => vault.importData(x), JSON.stringify(own))).base, true); assert.equal((await st(q)).data.base, 'uwache');
+    await q.evaluate(() => vault.change(d => { d.own = []; })); assert.equal((await st(q)).data.base, '');
+    assert.equal((await q.evaluate(x => vault.importData(x), JSON.stringify(out))).base, true); assert.equal((await st(q)).data.base, 'n4711');
+    // gesperrt ist die Wache nicht zu sehen
+    await q.evaluate(x => vault.setPin(x), PIN); await q.evaluate(() => vault.lock()); assert.equal((await st(q)).data.base, '');
+    await c2.close();
+  });
+
+  /** Seite mit dem echten v3-Tresor als window.v3 und dessen Einstellungen als window.s3 */
+  const v3tab = async ctx => {
+    const p = await ctx.newPage(); await p.goto(BASE + '/v3/_leer.html');
+    await p.evaluate(async () => { window.s3 = await import('/v3/js/core/state.js'); window.v3 = (await import('/v3/js/data/vault.js')).vault; await v3.open(); });
+    return p;
+  };
+  const fill3 = (p, KEY) => p.evaluate(async KEY => {
+    await v3.change(d => {
+      d.own.push({ id: 'uv3a', name: 'Wache Süd', cat: 'rw', lat: 51.01, lon: 13.7, addr: 'Hof 2', town: 'Dresden' });
+      d.notes.w23411134 = 'Schranke links'; d.notes.uv3a = 'Tor 3'; d.marks.r6205279 = { lat: 51.0562, lon: 13.7822 }; d.favs.push('w23411134', 'uv3a'); d.apiKey = KEY;
+    });
+    s3.setSettings({ vh: 3.3, theme: 'dark', navApp: 'apple', autoCheck: false });
+  }, KEY);
+  /** Alles, was v3 gespeichert hat: darf sich durch v4 nie ändern */
+  const disk3 = p => p.evaluate(async () => {
+    const names = (await indexedDB.databases()).map(d => d.name + '@' + d.version).filter(n => n.startsWith('rd3')), ls = Object.entries(localStorage).filter(([k]) => k.startsWith('rd3.')).sort();
+    if (!names.length) return JSON.stringify({ names, ls });
+    const db = await new Promise(ok => { const r = indexedDB.open('rd3'); r.onsuccess = () => ok(r.result); });
+    const st = db.transaction('vault').objectStore('vault'), get = r => new Promise(ok => { r.onsuccess = () => ok(r.result); });
+    const keys = await get(st.getAllKeys()), all = await get(st.getAll()); db.close();
+    return JSON.stringify({ names, ls, keys, all }, (k, v) => v instanceof CryptoKey ? 'KEY' : v instanceof Uint8Array ? [...v].join() : v);
+  });
+  const WANT3 = { own: 1, notes: 2, marks: 1, favs: 2, base: false, apiKey: true, skipped: 0 };
+  const L3 = (o = {}) => ({ v1: false, v2: false, v3: true, needsPin: false, pin: { v1: false, v2: false, v3: false }, bio: { v3: false }, blocked: { v3: false }, done: { v1: false, v2: false, v3: false }, ...o });
+  const code = (p, pin) => p.evaluate(async pin => { try { await vault.importLegacy('v3', pin); return ''; } catch (e) { return e.code + ': ' + e.message; } }, pin);
+
+  await test('Übernahme aus echtem v3-Stand: Geräteschlüssel', async ctx => {
+    await ctx.route('**/v3/_leer.html', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>t</title>' }));
+    // Ohne v3 wird dort nichts angelegt
+    const p = await tab(ctx);
+    assert.deepEqual(await p.evaluate(() => vault.legacy()), L3({ v3: false }));
+    assert.deepEqual(await p.evaluate(() => vault.importLegacy('v3')), { ...WANT3, own: 0, notes: 0, marks: 0, favs: 0, apiKey: false });
+    assert.equal(await p.evaluate(async () => (await indexedDB.databases()).some(d => d.name === 'rd3') || Object.keys(localStorage).some(k => k.startsWith('rd3.'))), false);
+    await p.evaluate(() => { localStorage.removeItem('rd4.legacyDone'); });
+    const old = await v3tab(ctx); await fill3(old, KEY); const before = await disk3(old);
+    assert.ok(before.includes('rd3@') && before.includes('rd3.settings'));
+    await restart(p);
+    assert.deepEqual(await p.evaluate(() => vault.legacy()), L3());
+    assert.deepEqual(await p.evaluate(() => vault.importLegacy('v3')), WANT3);
+    const d = (await st(p)).data;
+    assert.deepEqual(d.own, [{ id: 'uv3a', name: 'Wache Süd', cat: 'rw', lat: 51.01, lon: 13.7, addr: 'Hof 2', town: 'Dresden' }]);
+    assert.deepEqual([d.notes, d.marks, d.favs, d.apiKey], [{ w23411134: 'Schranke links', uv3a: 'Tor 3' }, { r6205279: { lat: 51.0562, lon: 13.7822 } }, ['w23411134', 'uv3a'], KEY]);
+    assert.deepEqual(await p.evaluate(() => { const s = JSON.parse(localStorage['rd4.settings']); return [s.vh, s.theme, s.navApp, s.autoCheck]; }), [3.3, 'dark', 'apple', false]);
+    // zweites Mal: nichts doppelt; Vorhandenes und selbst Eingestelltes gewinnt
+    await p.evaluate(async () => { (await import('/v4/js/core/state.js')).setSettings({ vh: 2.9 }); await vault.change(d => { d.notes.w23411134 = 'meins'; }); });
+    assert.deepEqual(await p.evaluate(() => vault.importLegacy('v3')), { ...WANT3, own: 0, notes: 0, marks: 0, favs: 0, apiKey: false });
+    assert.deepEqual(await p.evaluate(() => [JSON.parse(localStorage['rd4.settings']).vh, vault.data.notes.w23411134]), [2.9, 'meins']);
+    assert.equal((await p.evaluate(() => vault.legacy())).done.v3, true);
+    assert.equal(await disk3(old), before, 'v3-Speicher unverändert');
+    // v3 läuft danach weiter
+    await old.reload(); await old.evaluate(async () => { window.v3 = (await import('/v3/js/data/vault.js')).vault; await v3.open(); });
+    assert.deepEqual(await old.evaluate(() => [v3.status, v3.data.apiKey.length > 5, v3.data.own.length]), ['open', true, 1]);
+    // Browser ohne indexedDB.databases(): Merker in localStorage entscheidet, auch dann wird nichts angelegt
+    const c2 = await fresh(ctx, await ctx.storageState({ indexedDB: true })); await c2.addInitScript(() => { delete IDBFactory.prototype.databases; });
+    const q = await tab(c2); assert.equal((await q.evaluate(() => vault.legacy())).v3, true); await c2.close();
+    const c3 = await fresh(ctx); await c3.addInitScript(() => { window.dbs = IDBFactory.prototype.databases; delete IDBFactory.prototype.databases; });
+    const r = await tab(c3); assert.equal((await r.evaluate(() => vault.legacy())).v3, false);
+    assert.equal(await r.evaluate(async () => (await dbs.call(indexedDB)).some(d => d.name === 'rd3')), false); await c3.close();
+  });
+
+  await test('Übernahme aus v3: PIN, Face ID, nicht lesbar, nur Favoriten', async ctx => {
+    await ctx.route('**/v3/_leer.html', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>t</title>' }));
+    const old = await v3tab(ctx), cdp = await ctx.newCDPSession(old); await cdp.send('WebAuthn.enable');
+    const auth = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: true, automaticPresenceSimulation: true } });
+    await fill3(old, KEY); assert.equal(await old.evaluate(x => v3.setPin(x), PIN), true);
+    let before = await disk3(old);
+    const p = await tab(ctx);
+    assert.deepEqual(await p.evaluate(() => vault.legacy()), L3({ needsPin: true, pin: { v1: false, v2: false, v3: true } }));
+    assert.match(await code(p), /^pin: Gib die PIN/); assert.equal(await code(p, '000000'), 'pin: Falsche PIN oder beschädigte Daten.');
+    assert.equal((await st(p)).data.own.length, 0); assert.equal((await p.evaluate(() => vault.legacy())).done.v3, false);
+    assert.deepEqual(await p.evaluate(x => vault.importLegacy('v3', x), PIN), WANT3); assert.equal((await st(p)).data.apiKey, KEY);
+    assert.equal(await disk3(old), before); await p.close();
+    // Face ID: in derselben Seite, weil der Test-Authenticator am Tab hängt
+    assert.equal(await old.evaluate(() => v3.enableBio()), true, await old.evaluate(() => v3.error)); before = await disk3(old);
+    await old.goto(BASE + '/v4/_leer.html'); await boot(old); await old.evaluate(() => vault.reset());
+    assert.deepEqual(await old.evaluate(() => vault.legacy()), L3({ needsPin: true, pin: { v1: false, v2: false, v3: true }, bio: { v3: true }, done: { v1: false, v2: false, v3: true } }));
+    // (der öffentliche Favorit hat das Zurücksetzen überlebt, deshalb nur einer neu)
+    assert.deepEqual(await old.evaluate(() => vault.importLegacy('v3')), { ...WANT3, favs: 1 }); assert.equal((await st(old)).data.notes.uv3a, 'Tor 3');
+    assert.equal(await disk3(old), before);
+    await cdp.send('WebAuthn.setUserVerified', { ...auth, isUserVerified: false }); await old.evaluate(() => vault.reset());
+    assert.match(await code(old), /^cancel: Face ID/); assert.equal((await st(old)).data.own.length, 0);
+    await old.close();
+
+    // Geräteschlüssel kaputt: eigener Zustand, Verweis auf die Exportdatei
+    const c2 = await fresh(ctx); await c2.route('**/v3/_leer.html', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>t</title>' }));
+    const o2 = await v3tab(c2); await fill3(o2, KEY);
+    await o2.evaluate(async () => {
+      const db = await new Promise(ok => { const r = indexedDB.open('rd3'); r.onsuccess = () => ok(r.result); }), s = db.transaction('vault', 'readwrite').objectStore('vault');
+      await new Promise(ok => { const r = s.get('main'); r.onsuccess = () => { delete r.result.wraps.device.key; s.put(r.result, 'main').onsuccess = ok; }; }); db.close();
+    });
+    const q = await tab(c2), l = await q.evaluate(() => vault.legacy());
+    assert.deepEqual([l.v3, l.blocked.v3, l.pin.v3], [true, true, false]);
+    assert.match(await code(q), /^unreadable: .*Datei/); assert.equal((await st(q)).data.favs.length, 0); assert.equal((await q.evaluate(() => vault.legacy())).done.v3, false);
+    // … und die Exportdatei aus v3 lässt sich einlesen
+    const file = JSON.stringify({ app: 'rd-anfahrt', v: 3, exported: 'x', own: [{ id: 'uv3a', name: 'Wache Süd', cat: 'rw', lat: 51.01, lon: 13.7, addr: 'Hof 2', town: 'Dresden' }],
+      notes: { w23411134: 'Schranke links', uv3a: 'Tor 3' }, marks: { r6205279: { lat: 51.0562, lon: 13.7822 } }, favs: ['w23411134', 'uv3a'] });
+    assert.deepEqual(await q.evaluate(x => vault.importData(x), file), { ...WANT3, apiKey: false });
+    await c2.close();
+
+    // Nur offene Favoriten und Einstellungen (Datenbank vom Browser gelöscht)
+    const c3 = await fresh(ctx); const r = await c3.newPage(); await r.goto(BASE + '/v4/_leer.html');
+    await r.evaluate(() => { localStorage['rd3.favs'] = '["w23411134","n1"]'; localStorage['rd3.vault'] = 'true'; });
+    await boot(r); assert.deepEqual(await r.evaluate(() => vault.legacy()), L3());
+    assert.deepEqual(await r.evaluate(() => vault.importLegacy('v3')), { ...WANT3, own: 0, notes: 0, marks: 0, apiKey: false });
+    assert.equal(await r.evaluate(async () => (await indexedDB.databases()).some(d => d.name === 'rd3')), false);
+    await c3.close();
+  });
+
+  await test('Zusammengelegte Ziele: Favorit, Notiz und Wache ziehen auf die gültige ID um', async ctx => {
+    const p = await tab(ctx);
+    // r10999088 ist seit v3 ein Alias von w233304989
+    await p.evaluate(() => vault.change(d => { d.favs.push('r10999088', 'n1', 'w233304989'); d.notes.r10999088 = 'alt'; d.notes.w233304989 = 'neu'; d.marks.r10999088 = { lat: 51, lon: 13 }; d.base = 'r10999088'; }));
+    await p.evaluate(async () => { await (await import('/v4/js/data/catalog.js')).catalog.load(); await vault.change(() => {}); });
+    const d = (await st(p)).data;
+    assert.deepEqual([d.favs, d.notes, d.marks, d.base], [['w233304989', 'n1'], { w233304989: 'neu\nalt' }, { w233304989: { lat: 51, lon: 13 } }, 'w233304989']);
   });
 
   await test('Face ID (PRF)', async ctx => {

@@ -9,7 +9,7 @@ const load = (path, pick) => import(path).then(m => pick ? m[pick] ?? m.default 
 const step = async (name, fn) => { try { return await fn(); } catch (e) { console.error(name, e); return null; } };
 
 // --- Oberfläche ---
-for (const [n, f] of Object.entries({ home: 'home', detail: 'detail', plan: 'plan', place: 'place', settings: 'settings', welcome: 'welcome', check: 'check-view' }))
+for (const [n, f] of Object.entries({ home: 'home', detail: 'detail', plan: 'plan', place: 'place', settings: 'settings', welcome: 'welcome', check: 'check-view', spot: 'spot', here: 'spot' }))
   lazy(n, () => import(`./ui/${f}.js`));
 
 const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -36,6 +36,12 @@ on('pos', () => {
   centered = true;
 });
 app.map.on('point', p => { const id = p?.id ?? p; if (id != null) go('detail', { id }, { replace: app.view.name === 'detail' }); });
+// Tipp auf die eigene Standortmarke. Sie ist kein Kartenpunkt, darum zählt der Abstand in px (512er Kacheln).
+let zoom = 0; app.map.on('move', m => { zoom = m.zoom; });
+app.map.on('tap', t => {
+  if (!state.pos || !zoom || app.view.name === 'here' || app.view.name === 'place') return;
+  if (dist(t, state.pos) * 1000 / (40075016 * Math.cos(state.pos.lat * Math.PI / 180) / (512 * 2 ** zoom)) < 26) go('here');
+});
 app.map.on('unavailable', () => document.documentElement.classList.add('ohne-karte'));
 app.map.on('longpress', p => { if (app.view.name !== 'place') go('place', { lat: p.lat, lon: p.lon }); });
 
@@ -105,7 +111,7 @@ on('settings', () => { if (size() !== lastSize) { lastSize = size(); times(); } 
   await Promise.race([Promise.all([cat, vault, map, roads]), new Promise(r => setTimeout(r, 8000))]);
 
   // Danach: übrige Ansichten vorwärmen, Offline-Speicher füllen
-  ['detail', 'plan', 'place', 'settings', 'check'].forEach(preload);
+  ['detail', 'plan', 'place', 'settings', 'check', 'spot'].forEach(preload);
   step('Offline', async () => {
     const off = await load('./core/offline.js', 'offline');
     on('update', () => notice({ id: 'update', icon: 'refresh', title: 'Neue Version bereit', action: 'Neu starten', run: () => off.apply() }));

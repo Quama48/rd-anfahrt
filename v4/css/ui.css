@@ -221,6 +221,11 @@
 }
 .modal::backdrop { background: rgb(4 12 13 / .62); }
 .modal[open] { animation: hoch var(--t) var(--kurve); }
+/* Auswahl: viele gleichrangige Aktionen, zweispaltig */
+.modal.auswahl .btns { display: grid; grid-template-columns: 1fr 1fr; }
+.modal.auswahl .inhalt { margin-top: 0; }
+.modal.auswahl .btn { padding-inline: var(--s2); }
+.modal.auswahl .btn.zu { grid-column: 1 / -1; margin-top: var(--s2); }
 .modal > .inhalt { margin: var(--s2) 0 var(--s6); display: grid; gap: var(--s3); }
 @keyframes hoch { from { opacity: 0; transform: translateY(12px); } }
 

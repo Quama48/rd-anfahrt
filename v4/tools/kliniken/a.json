@@ -1,0 +1,4008 @@
+{
+ "stand": "2026-12-26",
+ "quellen": {
+  "khp": {
+   "titel": "Krankenhausplan des Freistaates Sachsen 2026, Teil III – Einzelangaben, Stand 1. Januar 2027",
+   "url": "https://www.gesunde.sachsen.de/download/KHP_2026_Teil_III.pdf"
+  }
+ },
+ "kliniken": [
+  {
+   "id": "w572894309",
+   "name": "Asklepios Fachklinik Hohwald",
+   "ort": "Neustadt in Sachsen",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "242",
+    "name": "Asklepios Orthopädische Klinik Hohwald",
+    "standort": "",
+    "seiten": [
+     60,
+     61
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "w656871513",
+   "name": "Asklepios Fachklinikum Wiesen",
+   "ort": "Wildenfels",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [],
+   "fach_q": [],
+   "anm": "Notfallversorgung nur als psychiatrische Einrichtung.",
+   "plan": {
+    "nr": "145",
+    "name": "Asklepios Fachklinikum Wiesen",
+    "standort": "",
+    "seiten": [
+     28,
+     29
+    ],
+    "notfall": [
+     "Modul Spezialversorgung - Psychiatrische Einrichtung"
+    ]
+   }
+  },
+  {
+   "id": "w1147445163",
+   "name": "Asklepios Klinik Sebnitz",
+   "ort": "Sebnitz",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "241",
+    "name": "Sächsische Schweiz Klinik Sebnitz",
+    "standort": "",
+    "seiten": [
+     59,
+     60
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "r7128679",
+   "name": "Asklepios-ASB Klinik Radeberg",
+   "ort": "Radeberg",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "218",
+    "name": "ASKLEPIOS-ASB Klinik Radeberg",
+    "standort": "",
+    "seiten": [
+     40
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w449382601",
+   "name": "Collm Klinik Oschatz",
+   "ort": "Oschatz",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "",
+   "plan": {
+    "nr": "329",
+    "name": "COLLM KLINIK OSCHATZ",
+    "standort": "",
+    "seiten": [
+     79,
+     80
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w32611814",
+   "name": "DRK Krankenhaus Chemnitz-Rabenstein",
+   "ort": "Chemnitz",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp",
+    "https://rab.drk-khs.de/notfall/"
+   ],
+   "tel": [],
+   "caps": {
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "haut",
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notaufnahme neu gegenüber Plan 2024; laut Haus rund um die Uhr für alle Notfälle. Notfallversorgung Kinder: Modul Stufe 1.",
+   "plan": {
+    "nr": "102",
+    "name": "DRK-Krankenhaus Chemnitz-Rabenstein",
+    "standort": "",
+    "seiten": [
+     4,
+     5
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1",
+     "Modul Notfallversorgung Kinder - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w1214032585",
+   "name": "DRK Krankenhaus Lichtenstein",
+   "ort": "Lichtenstein/Sachsen",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "124",
+    "name": "DRK Krankenhaus Lichtenstein",
+    "standort": "",
+    "seiten": [
+     26,
+     27
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "n3221701651",
+   "name": "Deutsches Rotes Kreuz Hainichen",
+   "ort": "Hainichen",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Kein Krankenhaus im Krankenhausplan 2026."
+  },
+  {
+   "id": "n146511946",
+   "name": "Diakomed",
+   "ort": "Hartmannsdorf",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "115",
+    "name": "DIAKOMED - Diakoniekrankenhaus Chemnitzer Land",
+    "standort": "",
+    "seiten": [
+     11,
+     12
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "n4774412743",
+   "name": "Diakonie Kliniken Zschadraß",
+   "ort": "Colditz",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [],
+   "fach_q": [],
+   "anm": "Notfallversorgung nur als psychiatrische Einrichtung.",
+   "plan": {
+    "nr": "322",
+    "name": "Diakonie Kliniken Zschadraß",
+    "standort": "",
+    "seiten": [
+     75
+    ],
+    "notfall": [
+     "Modul Spezialversorger - psychiatrische Einrichtung"
+    ]
+   }
+  },
+  {
+   "id": "r5378217",
+   "name": "Diakonissenkrankenhaus",
+   "ort": "Dresden",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "uro",
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Geburtshilfe ohne Kinderklinik im Haus.",
+   "plan": {
+    "nr": "205",
+    "name": "Diakonissenkrankenhaus Dresden",
+    "standort": "",
+    "seiten": [
+     35,
+     36
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w776357436",
+   "name": "Elblandklinikum Meißen",
+   "ort": "Meißen",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "gyn",
+    "hno",
+    "neuro"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung Kinder: Modul Stufe 1.",
+   "plan": {
+    "nr": "230",
+    "name": "ELBLANDKLINIKUM Meißen",
+    "standort": "",
+    "seiten": [
+     52,
+     53
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1",
+     "Modul Notfallversorgung Kinder - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w478312798",
+   "name": "Elblandklinikum Radebeul",
+   "ort": "Radebeul",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "augen",
+    "gyn",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "",
+   "plan": {
+    "nr": "217",
+    "name": "ELBLANDKLINIKUM Radebeul",
+    "standort": "",
+    "seiten": [
+     51,
+     52
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w81148433",
+   "name": "Elblandklinikum Riesa",
+   "ort": "Riesa",
+   "er": true,
+   "stufe": 2,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "uro",
+    "gyn",
+    "hno"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung Kinder: Modul Stufe 1.",
+   "plan": {
+    "nr": "240",
+    "name": "ELBLANDKLINIKUM Riesa",
+    "standort": "",
+    "seiten": [
+     54,
+     55
+    ],
+    "notfall": [
+     "Erweiterte Notfallversorgung - Stufe 2",
+     "Modul Notfallversorgung Kinder - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w1581959335",
+   "name": "Epilepsiezentrum Kleinwachau",
+   "ort": "Radeberg",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [
+    "neuro"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "",
+   "plan": {
+    "nr": "251",
+    "name": "Epilepsiezentrum Kleinwachau",
+    "standort": "",
+    "seiten": [
+     43,
+     44
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "w133196882",
+   "name": "Erzgebirgsklinikum Annaberg",
+   "ort": "Annaberg-Buchholz",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung Kinder: Modul Stufe 1.",
+   "plan": {
+    "nr": "109",
+    "name": "Erzgebirgsklinikum gGmbH - Haus Annaberg",
+    "standort": "",
+    "seiten": [
+     6,
+     7
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1",
+     "Modul Notfallversorgung Kinder - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w358200461",
+   "name": "Erzgebirgsklinikum Haus Stollberg",
+   "ort": "Stollberg",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [
+    "hno"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "",
+   "plan": {
+    "nr": "138",
+    "name": "Erzgebirgsklinikum gGmbH - Haus Stollberg",
+    "standort": "",
+    "seiten": [
+     10
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w271975433",
+   "name": "Erzgebirgsklinikum gGmbH Haus Olbernhau",
+   "ort": "Olbernhau",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "127",
+    "name": "Erzgebirgsklinikum gGmbH - Haus Olbernhau",
+    "standort": "",
+    "seiten": [
+     8,
+     9
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w400738359",
+   "name": "Evangelisches Diakonissenkrankenhaus Leipzig",
+   "ort": "Leipzig",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Als Belegabteilung: Urologie, HNO.",
+   "plan": {
+    "nr": "310",
+    "name": "Ev. Diakonissenkrankenhaus Leipzig",
+    "standort": "",
+    "seiten": [
+     71,
+     72
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "n1833075355",
+   "name": "Fachkliniken für Geriatrie Radeburg",
+   "ort": "Radeburg",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "253",
+    "name": "Fachkliniken für Geriatrie Radeburg",
+    "standort": "",
+    "seiten": [
+     55,
+     56
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "w1382275066",
+   "name": "Fachkrankenhaus Bethanien Hochweitzschen – Zentrum für Psychosoziale Medizin",
+   "ort": "Großweitzschen",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "316",
+    "name": "Fachkrankenhaus Bethanien Hochweitzschen – Zentrum für Psychosoziale Medizin",
+    "standort": "",
+    "seiten": [
+     17
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "w182939282",
+   "name": "Fachkrankenhaus Coswig",
+   "ort": "Coswig",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Spezialversorger, keine allgemeine Notfallstufe.",
+   "plan": {
+    "nr": "232",
+    "name": "Lungenzentrum Coswig",
+    "standort": "",
+    "seiten": [
+     53,
+     54
+    ],
+    "notfall": [
+     "Modul Spezialversorgung - planerische Festlegung"
+    ]
+   }
+  },
+  {
+   "id": "w151344935",
+   "name": "Fachkrankenhaus Hubertusburg",
+   "ort": "Wermsdorf",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp",
+    "https://www.sanktgeorg.de/medizinische-bereiche/notaufnahmen.html"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ],
+     "kjp": true
+    }
+   },
+   "fach": [
+    "neuro"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Das Haus nennt eine Notaufnahme nur für Neurologie und Psychiatrie. Nimmt nur an der Schlaganfall-Notfallversorgung teil, keine allgemeine Notaufnahme.",
+   "plan": {
+    "nr": "330",
+    "name": "Fachkrankenhaus Hubertusburg",
+    "standort": "",
+    "seiten": [
+     80,
+     81
+    ],
+    "notfall": [
+     "Modul Schlaganfallversorgung"
+    ]
+   }
+  },
+  {
+   "id": "w1310732990",
+   "name": "Falkenstein-Klinik",
+   "ort": "Bad Schandau",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Rehaklinik, nicht im Krankenhausplan 2026."
+  },
+  {
+   "id": "w97413348",
+   "name": "Frauen- und Kinderklinik",
+   "ort": "Chemnitz",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/zentrale-notaufnahme/"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Teil des Klinikums Flemmingstraße; Notaufnahme und Fähigkeiten stehen dort.",
+   "plan": {
+    "nr": "101",
+    "name": "Klinikum Chemnitz",
+    "standort": "Flemmingstraße/Bürgerstraße (Küchwald)",
+    "seiten": [
+     1,
+     2,
+     3
+    ],
+    "notfall": [
+     "Umfassende Notfallversorgung - Stufe 3",
+     "Modul Notfallversorgung Kinder - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "w265966761",
+   "name": "HELIOS Klinik Leisnig",
+   "ort": "Leisnig",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "314",
+    "name": "Helios Klinik Leisnig",
+    "standort": "",
+    "seiten": [
+     15,
+     16
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w32965747",
+   "name": "Haftkrankenhaus",
+   "ort": "Leipzig",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Haftkrankenhaus, nicht im Krankenhausplan 2026."
+  },
+  {
+   "id": "w103154022",
+   "name": "Heinrich-Braun-Klinikum Standort Kirchberg",
+   "ort": "Kirchberg",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "106",
+    "name": "Heinrich-Braun-Klinikum",
+    "standort": "Kirchberg",
+    "seiten": [
+     24
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "w162613711",
+   "name": "Heinrich-Braun-Klinikum, Standort Karl-Keil-Straße",
+   "ort": "Zwickau",
+   "er": true,
+   "stufe": 3,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp",
+      "https://www.heinrich-braun-klinikum.de/stroke-unit.php"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ],
+     "chir": true
+    },
+    "geburt": {
+     "lvl": "pnz2",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ],
+     "kjp": true
+    },
+    "neurochir": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "augen",
+    "haut",
+    "mkg",
+    "uro",
+    "gyn",
+    "hno",
+    "neuro",
+    "kinderchir",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Im Krankenhausplan als Traumazentrum ausgewiesen. Notfallversorgung Kinder: Modul Stufe 2.",
+   "plan": {
+    "nr": "106",
+    "name": "Heinrich-Braun-Klinikum",
+    "standort": "Zwickau, Karl-Keil-Straße",
+    "seiten": [
+     22,
+     23,
+     24
+    ],
+    "notfall": [
+     "Umfassende Notfallversorgung - Stufe 3",
+     "Modul Notfallversorgung Kinder - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "w41399504",
+   "name": "Heinrich-Braun-Klinikum, Standort Werdauer Straße",
+   "ort": "Zwickau",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp",
+    "https://www.heinrich-braun-klinikum.de/notaufnahme-zwickau.php"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Notaufnahme und Stroke Unit des Klinikums: Karl-Keil-Straße 35.",
+   "plan": {
+    "nr": "106",
+    "name": "Heinrich-Braun-Klinikum",
+    "standort": "Zwickau, Werdauer-Straße",
+    "seiten": [
+     24
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "n1197225482",
+   "name": "Helios Gesundheitszentrum Dippoldiswalde",
+   "ort": "Dippoldiswalde",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp",
+    "https://www.helios-gesundheit.de/standorte-angebote/kliniken/weisseritztal/aktuelles/unsere-haeuser/klinik-dippoldiswalde/"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Notfallambulanz geschlossen, nur noch ambulantes Gesundheitszentrum."
+  },
+  {
+   "id": "w44687805",
+   "name": "Helios Klinikum Aue",
+   "ort": "Aue-Bad Schlema",
+   "er": true,
+   "stufe": 3,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz2",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "augen",
+    "haut",
+    "uro",
+    "gyn",
+    "hno",
+    "neuro",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Als Belegabteilung: MKG. Notfallversorgung Kinder: Modul Stufe 2.",
+   "plan": {
+    "nr": "110",
+    "name": "Helios Klinikum Aue",
+    "standort": "",
+    "seiten": [
+     7,
+     8
+    ],
+    "notfall": [
+     "Umfassende Notfallversorgung - Stufe 3",
+     "Modul Notfallversorgung Kinder - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "w573225362",
+   "name": "Helios Park-Klinikum Leipzig",
+   "ort": "Leipzig",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ],
+     "kjp": true
+    }
+   },
+   "fach": [
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "",
+   "plan": {
+    "nr": "304",
+    "name": "HELIOS Park-Klinikum Leipzig",
+    "standort": "",
+    "seiten": [
+     67,
+     68,
+     69
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w199053738",
+   "name": "Helios Vogtland-Klinikum Plauen",
+   "ort": "Plauen",
+   "er": true,
+   "stufe": 3,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "neurochir": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "augen",
+    "haut",
+    "uro",
+    "gyn",
+    "neuro",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Als Belegabteilung: MKG. Notfallversorgung Kinder: Modul Stufe 2.",
+   "plan": {
+    "nr": "104",
+    "name": "Helios Vogtland-Klinikum Plauen",
+    "standort": "",
+    "seiten": [
+     17,
+     18,
+     19
+    ],
+    "notfall": [
+     "Umfassende Notfallversorgung - Stufe 3",
+     "Modul Notfallversorgung Kinder - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "w298578620",
+   "name": "Helios Weißeritztal-Kliniken Klinikum Freital",
+   "ort": "Freital",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "",
+   "plan": {
+    "nr": "221",
+    "name": "Helios Weißeritztal-Kliniken",
+    "standort": "",
+    "seiten": [
+     56,
+     57
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w573225357",
+   "name": "Herzzentrum Leipzig",
+   "ort": "Leipzig",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ],
+     "chir": true
+    }
+   },
+   "fach": [
+    "herzchir"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Herzfachklinik mit Brustschmerz-Modul, keine allgemeine Notaufnahme.",
+   "plan": {
+    "nr": "305",
+    "name": "Herzzentrum Leipzig",
+    "standort": "",
+    "seiten": [
+     69,
+     70
+    ],
+    "notfall": [
+     "Modul Durchblutungsstörungen am Herzen",
+     "(Chest Pain Unit)"
+    ]
+   }
+  },
+  {
+   "id": "w112703756",
+   "name": "Kirnitzschtal-Klinik",
+   "ort": "Bad Schandau",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Rehaklinik, nicht im Krankenhausplan 2026."
+  },
+  {
+   "id": "w903569329",
+   "name": "Klinik Adorf",
+   "ort": "Adorf/Vogtland",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp",
+    "https://www.paracelsus-kliniken.de/neuigkeiten-schoeneck/blog-post-title-three-jay7t"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Seit Oktober 2025 nur noch ambulantes Gesundheitszentrum. Notaufnahme: Schöneck."
+  },
+  {
+   "id": "n12041109815",
+   "name": "Klinik Bavaria Kreischa",
+   "ort": "Kreischa",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "222",
+    "name": "KLINIK BAVARIA Kreischa",
+    "standort": "",
+    "seiten": [
+     57,
+     58
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "w397312810",
+   "name": "Klinik Eilenburg",
+   "ort": "Eilenburg",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Geburtshilfe ohne Kinderklinik im Haus. Als Belegabteilung: HNO.",
+   "plan": {
+    "nr": "313",
+    "name": "Kliniken Delitzsch und Eilenburg",
+    "standort": "Eilenburg",
+    "seiten": [
+     77
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w573158875",
+   "name": "Klinik Schkeuditz",
+   "ort": "Schkeuditz",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "323",
+    "name": "MEDICLIN CAMPUS Leipzig",
+    "standort": "",
+    "seiten": [
+     78
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "w182446870",
+   "name": "Klinik Schöneck",
+   "ort": "Schöneck/Vogtl.",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "125",
+    "name": "Paracelsus Klinik Sachsen - Adorf/Schöneck",
+    "standort": "Schöneck",
+    "seiten": [
+     21,
+     22
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "n1956477879",
+   "name": "Klinik am Waldschlößchen",
+   "ort": "Dresden",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Privatklinik, nicht im Krankenhausplan 2026."
+  },
+  {
+   "id": "w141138526",
+   "name": "Klinik für Forensische Psychiatrie",
+   "ort": "Leipzig",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Maßregelvollzug, nicht im Krankenhausplan 2026."
+  },
+  {
+   "id": "w105573449",
+   "name": "Klinik für Hautkrankheiten und Allergologie in Plauen",
+   "ort": "Plauen",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Gebäude des Helios Vogtland-Klinikums Plauen, kein eigener Planeintrag."
+  },
+  {
+   "id": "w241893728",
+   "name": "Klinik für Kinder und Jugendliche, Haus 10",
+   "ort": "Bad Gottleuba-Berggießhübel",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Rehaklinik, nicht im Krankenhausplan 2026."
+  },
+  {
+   "id": "w1149816910",
+   "name": "Kliniken Erlabrunn",
+   "ort": "Breitenbrunn/Erzgeb.",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "135",
+    "name": "Kliniken Erlabrunn",
+    "standort": "",
+    "seiten": [
+     9,
+     10
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w324754549",
+   "name": "Klinikum Döbeln",
+   "ort": "Döbeln",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [],
+   "fach_q": [],
+   "anm": "Als Belegabteilung: Urologie, Gynäkologie.",
+   "plan": {
+    "nr": "315",
+    "name": "Klinikum Döbeln",
+    "standort": "",
+    "seiten": [
+     16,
+     17
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w23035602",
+   "name": "Klinikum Flemmingstraße",
+   "ort": "Chemnitz",
+   "er": true,
+   "stufe": 3,
+   "er_q": [
+    "khp",
+    "https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/zentrale-notaufnahme/"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ],
+     "chir": true
+    },
+    "geburt": {
+     "lvl": "pnz1",
+     "q": [
+      "khp"
+     ]
+    },
+    "neurochir": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "augen",
+    "mkg",
+    "gyn",
+    "hno",
+    "neuro",
+    "kinderchir",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Kardiologie, Herzkatheter und Chest Pain Unit liegen am Standort Küchwald (Bürgerstraße 2). Geburtensaal: Flemmingstraße 4, Haus C. Im Krankenhausplan als Traumazentrum ausgewiesen. Notfallversorgung Kinder: Modul Stufe 2.",
+   "plan": {
+    "nr": "101",
+    "name": "Klinikum Chemnitz",
+    "standort": "Flemmingstraße/Bürgerstraße (Küchwald)",
+    "seiten": [
+     1,
+     2,
+     3
+    ],
+    "notfall": [
+     "Umfassende Notfallversorgung - Stufe 3",
+     "Modul Notfallversorgung Kinder - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "w400767601",
+   "name": "Klinikum Obergöltzsch",
+   "ort": "Rodewisch",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "gyn",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung Kinder: Modul Stufe 1.",
+   "plan": {
+    "nr": "112",
+    "name": "Klinikum Obergöltzsch Rodewisch",
+    "standort": "",
+    "seiten": [
+     19,
+     20
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1",
+     "Modul Notfallversorgung Kinder - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w189403676",
+   "name": "Klinikum Oberlausitzer Bergland",
+   "ort": "Ebersbach-Neugersdorf",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp",
+    "https://klinikum-oberlausitzer-bergland.de/leistungen/notfallaufnahme/"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Keine Notaufnahme mehr, nur Akutambulanz Mo–Fr 8–18 Uhr. Notaufnahme des Klinikums: Zittau.",
+   "plan": {
+    "nr": "228",
+    "name": "Klinikum Oberlausitzer Bergland",
+    "standort": "Ebersbach",
+    "seiten": [
+     47,
+     48
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "w74130654",
+   "name": "Klinikum Oberlausitzer Bergland",
+   "ort": "Zittau",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung Kinder: Modul Stufe 2.",
+   "plan": {
+    "nr": "228",
+    "name": "Klinikum Oberlausitzer Bergland",
+    "standort": "Zittau",
+    "seiten": [
+     47
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1",
+     "Modul Notfallversorgung Kinder - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "w1353805061",
+   "name": "Klinikum Pirna",
+   "ort": "Pirna",
+   "er": true,
+   "stufe": 2,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "uro",
+    "gyn",
+    "hno"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung Kinder: Modul Stufe 2.",
+   "plan": {
+    "nr": "235",
+    "name": "Helios Klinikum Pirna",
+    "standort": "",
+    "seiten": [
+     58,
+     59
+    ],
+    "notfall": [
+     "Erweiterte Notfallversorgung - Stufe 2",
+     "Modul Notfallversorgung Kinder - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "w209237561",
+   "name": "Klinikum Weißer Hirsch",
+   "ort": "Dresden",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "202",
+    "name": "Städtisches Klinikum Dresden",
+    "standort": "Dresden Weißer Hirsch",
+    "seiten": [
+     34
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "w572832454",
+   "name": "Krankenhaus Bethanien Plauen",
+   "ort": "Plauen",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [
+    "hno"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Spezialversorger, keine allgemeine Notfallstufe.",
+   "plan": {
+    "nr": "105",
+    "name": "Krankenhaus Bethanien Plauen",
+    "standort": "",
+    "seiten": [
+     19
+    ],
+    "notfall": [
+     "Modul Spezialversorgung - planerische Festlegung"
+    ]
+   }
+  },
+  {
+   "id": "w37030783",
+   "name": "Krankenhaus Bischofswerda",
+   "ort": "Bischofswerda",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "214",
+    "name": "Krankenhaus Bischofswerda",
+    "standort": "",
+    "seiten": [
+     39,
+     40
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w530231569",
+   "name": "Krankenhaus Emmaus Niesky",
+   "ort": "Niesky",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "246",
+    "name": "Diakonissenanstalt \"Emmaus Niesky\"",
+    "standort": "",
+    "seiten": [
+     50,
+     51
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w164779980",
+   "name": "Krankenhaus Küchwald",
+   "ort": "Chemnitz",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/zentrale-notaufnahme/"
+   ],
+   "tel": [],
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "cpu": true,
+     "q": [
+      "khp",
+      "https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/innere-medizin-i/leistungsbereiche-1",
+      "https://www.medienservice.sachsen.de/medien/news/1094532/download_pdf"
+     ]
+    }
+   },
+   "fach": [],
+   "fach_q": [],
+   "anm": "Kardiologisches Zentrum des Klinikums Chemnitz mit Herzkatheter und Chest Pain Unit. Allgemeine Notaufnahme: Flemmingstraße 2.",
+   "plan": {
+    "nr": "101",
+    "name": "Klinikum Chemnitz",
+    "standort": "Flemmingstraße/Bürgerstraße (Küchwald)",
+    "seiten": [
+     1,
+     2,
+     3
+    ],
+    "notfall": [
+     "Umfassende Notfallversorgung - Stufe 3",
+     "Modul Notfallversorgung Kinder - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "n11740220453",
+   "name": "Krankenhaus Meißen",
+   "ort": "Meißen",
+   "er": null,
+   "stufe": null,
+   "er_q": [],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Unklarer Kartenpunkt, nicht das Elblandklinikum. Nicht im Krankenhausplan 2026."
+  },
+  {
+   "id": "w232633239",
+   "name": "Krankenhaus St. Joseph-Stift",
+   "ort": "Dresden",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Geburtshilfe ohne Kinderklinik im Haus.",
+   "plan": {
+    "nr": "206",
+    "name": "Krankenhaus St. Joseph-Stift Dresden",
+    "standort": "",
+    "seiten": [
+     36,
+     37
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w43137382",
+   "name": "Kreiskrankenhaus Delitzsch",
+   "ort": "Delitzsch",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Als Belegabteilung: HNO.",
+   "plan": {
+    "nr": "313",
+    "name": "Kliniken Delitzsch und Eilenburg",
+    "standort": "Delitzsch",
+    "seiten": [
+     76,
+     77
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w357141688",
+   "name": "Kreiskrankenhaus Freiberg",
+   "ort": "Freiberg",
+   "er": true,
+   "stufe": 2,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "uro",
+    "gyn",
+    "neuro",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung Kinder: Modul Stufe 1.",
+   "plan": {
+    "nr": "118",
+    "name": "Kreiskrankenhaus Freiberg",
+    "standort": "",
+    "seiten": [
+     12,
+     13
+    ],
+    "notfall": [
+     "Erweiterte Notfallversorgung – Stufe 2",
+     "Modul Notfallversorgung Kinder - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w18117043",
+   "name": "Kreiskrankenhaus Torgau „J. Kentmann“",
+   "ort": "Torgau",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Als Belegabteilung: Augen, HNO. Notfallversorgung Kinder: Modul Stufe 1.",
+   "plan": {
+    "nr": "331",
+    "name": "Kreiskrankenhaus Torgau \"Johann Kentmann\"",
+    "standort": "",
+    "seiten": [
+     81,
+     82
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1",
+     "Modul Notfallversorgung Kinder - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w1550424508",
+   "name": "Kreiskrankenhaus Weißwasser",
+   "ort": "Weißwasser/O.L.",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "",
+   "plan": {
+    "nr": "243",
+    "name": "Kreiskrankenhaus Weißwasser",
+    "standort": "",
+    "seiten": [
+     49,
+     50
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w42807680",
+   "name": "Kreiskrankenhaus Zschopau",
+   "ort": "Zschopau",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Geburtshilfe ohne Kinderklinik im Haus.",
+   "plan": {
+    "nr": "143",
+    "name": "Erzgebirgsklinikum gGmbH - Haus Zschopau",
+    "standort": "",
+    "seiten": [
+     10,
+     11
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w196967433",
+   "name": "Landkreis Mittweida Krankenhaus",
+   "ort": "Mittweida",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Als Belegabteilung: HNO. Notfallversorgung Kinder: Modul Stufe 1.",
+   "plan": {
+    "nr": "122",
+    "name": "Landkreis Mittweida Krankenhaus",
+    "standort": "",
+    "seiten": [
+     13,
+     14
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1",
+     "Modul Notfallversorgung Kinder - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "r2405092",
+   "name": "Lausitzer Seenland Klinikum",
+   "ort": "Hoyerswerda",
+   "er": true,
+   "stufe": 2,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "haut",
+    "uro",
+    "gyn",
+    "hno",
+    "neuro"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung Kinder: Modul Stufe 2.",
+   "plan": {
+    "nr": "224",
+    "name": "Lausitzer Seenland Klinikum",
+    "standort": "",
+    "seiten": [
+     41,
+     42,
+     43
+    ],
+    "notfall": [
+     "Erweiterte Notfallversorgung - Stufe 2",
+     "Modul Notfallversorgung Kinder - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "w1287359050",
+   "name": "Malteser Krankenhaus Sankt Carolus",
+   "ort": "Görlitz",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Laut Plan sektorenübergreifende Versorgungseinrichtung ohne Teilnahme an der Notfallversorgung.",
+   "plan": {
+    "nr": "210",
+    "name": "St. Carolus Krankenhaus Görlitz",
+    "standort": "",
+    "seiten": [
+     46
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "w208987689",
+   "name": "MediClin Klinik \"Am Brunnenberg\"",
+   "ort": "Bad Elster",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Im Krankenhausplan 2026 nicht mehr enthalten."
+  },
+  {
+   "id": "w162129467",
+   "name": "Oberlausitz-Kliniken",
+   "ort": "Bautzen",
+   "er": true,
+   "stufe": 2,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "augen",
+    "uro",
+    "gyn",
+    "hno",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "",
+   "plan": {
+    "nr": "212",
+    "name": "Krankenhaus Bautzen",
+    "standort": "",
+    "seiten": [
+     38,
+     39
+    ],
+    "notfall": [
+     "Erweiterte Notfallversorgung - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "w1382627695",
+   "name": "Orthopädisches Zentrum Martin-Ulbrich-Haus",
+   "ort": "Rothenburg/Oberlausitz",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Spezialversorger, keine allgemeine Notfallstufe.",
+   "plan": {
+    "nr": "234",
+    "name": "Fachklinik für Orthopädie Rothenburg",
+    "standort": "",
+    "seiten": [
+     49
+    ],
+    "notfall": [
+     "Modul Spezialversorgung - planerische Festlegung"
+    ]
+   }
+  },
+  {
+   "id": "w627275751",
+   "name": "Pleißental-Klinik",
+   "ort": "Werdau",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Geburtshilfe ohne Kinderklinik im Haus.",
+   "plan": {
+    "nr": "141",
+    "name": "Pleißental-Klinik",
+    "standort": "",
+    "seiten": [
+     27,
+     28
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "n390962250",
+   "name": "Poliklinik Bergstadt Schneeberg",
+   "ort": "Schneeberg",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Medizinisches Versorgungszentrum, kein Krankenhaus."
+  },
+  {
+   "id": "r10761727",
+   "name": "REHA Fachklinik EUBIOS",
+   "ort": "Thalheim/Erzgebirge",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Rehaklinik, nicht im Krankenhausplan 2026."
+  },
+  {
+   "id": "n1816827915",
+   "name": "Rehabilitationsklinik Miriquidi",
+   "ort": "Thermalbad Wiesenbad",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Rehaklinik, nicht im Krankenhausplan 2026."
+  },
+  {
+   "id": "w1125403263",
+   "name": "Robert-Koch-Klinikum",
+   "ort": "Leipzig",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp",
+    "https://www.sanktgeorg.de/artikel/veraendertes-medizinisches-versorgungsangebot-in-gruenau-631.html"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Seit Januar 2025 nur noch ambulant und tagesklinisch, stationäre Versorgung in Eutritzsch.",
+   "plan": {
+    "nr": "302",
+    "name": "Klinikum St. Georg Leipzig",
+    "standort": "Leipzig Grünau",
+    "seiten": [
+     66,
+     67
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "w233304989",
+   "name": "Rudolf Virchow Klinikum Glauchau",
+   "ort": "Glauchau",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "augen",
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Kinderklinik ist eine Außenstelle des Heinrich-Braun-Klinikums im Haus. Notfallversorgung Kinder: Modul Stufe 1.",
+   "plan": {
+    "nr": "120",
+    "name": "Rudolf Virchow Klinikum Glauchau",
+    "standort": "",
+    "seiten": [
+     25,
+     26
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1",
+     "Modul Notfallversorgung Kinder - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w193501128",
+   "name": "Sachsenklinik Bad Lausick",
+   "ort": "Bad Lausick",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Rehaklinik, nicht im Krankenhausplan 2026."
+  },
+  {
+   "id": "w124086076",
+   "name": "Sana Klinikum Borna",
+   "ort": "Borna",
+   "er": true,
+   "stufe": 2,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz2",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "uro",
+    "gyn",
+    "hno",
+    "neuro",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung Kinder: Modul Stufe 2.",
+   "plan": {
+    "nr": "312",
+    "name": "Sana Kliniken Leipziger Land",
+    "standort": "Borna",
+    "seiten": [
+     72,
+     73
+    ],
+    "notfall": [
+     "Erweiterte Notfallversorgung - Stufe 2",
+     "Modul Notfallversorgung Kinder - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "w779049608",
+   "name": "Sana Klinikum Grimma",
+   "ort": "Grimma",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Als Belegabteilung: Augen, Urologie.",
+   "plan": {
+    "nr": "320",
+    "name": "Muldentalkliniken",
+    "standort": "Grimma",
+    "seiten": [
+     74
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w89058781",
+   "name": "Sana Klinikum Wurzen",
+   "ort": "Wurzen",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung Kinder: Modul Stufe 1.",
+   "plan": {
+    "nr": "320",
+    "name": "Muldentalkliniken",
+    "standort": "Wurzen",
+    "seiten": [
+     74,
+     75
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1",
+     "Modul Notfallversorgung Kinder - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w230194637",
+   "name": "Soteria Klinik Leipzig",
+   "ort": "Leipzig",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Suchtklinik, nicht im Krankenhausplan 2026."
+  },
+  {
+   "id": "w1199902953",
+   "name": "St. Elisabeth-Krankenhaus",
+   "ort": "Leipzig",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "uro",
+    "gyn"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Geburtshilfe ohne Kinderklinik im Haus.",
+   "plan": {
+    "nr": "309",
+    "name": "St. Elisabeth-Krankenhaus Leipzig",
+    "standort": "",
+    "seiten": [
+     70,
+     71
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w290598921",
+   "name": "St. Johannes Krankenhaus",
+   "ort": "Kamenz",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "226",
+    "name": "St. Johannes Krankenhaus Kamenz",
+    "standort": "",
+    "seiten": [
+     43
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w19090800",
+   "name": "St.-Marien-Krankenhaus Dresden",
+   "ort": "Dresden",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "neuro"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Nimmt nur an der Schlaganfall-Notfallversorgung teil, keine allgemeine Notaufnahme.",
+   "plan": {
+    "nr": "207",
+    "name": "St.-Marien-Krankenhaus Dresden",
+    "standort": "",
+    "seiten": [
+     37,
+     38
+    ],
+    "notfall": [
+     "Modul Schlaganfallversorgung"
+    ]
+   }
+  },
+  {
+   "id": "w23411134",
+   "name": "Städtisches Klinikum Dresden-Friedrichstadt",
+   "ort": "Dresden",
+   "er": true,
+   "stufe": 3,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "neurochir": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "augen",
+    "haut",
+    "uro",
+    "gyn",
+    "hno",
+    "neuro",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Im Krankenhausplan als Traumazentrum ausgewiesen. Als Belegabteilung: MKG.",
+   "plan": {
+    "nr": "202",
+    "name": "Städtisches Klinikum Dresden",
+    "standort": "Dresden Friedrichstadt",
+    "seiten": [
+     32,
+     33
+    ],
+    "notfall": [
+     "Umfassende Notfallversorgung - Stufe 3"
+    ]
+   }
+  },
+  {
+   "id": "w364588888",
+   "name": "Städtisches Klinikum Dresden-Neustadt",
+   "ort": "Dresden",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ],
+     "chir": true
+    },
+    "geburt": {
+     "lvl": "pnz2",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "gyn",
+    "kinderchir"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung Kinder: Modul Stufe 2.",
+   "plan": {
+    "nr": "202",
+    "name": "Städtisches Klinikum Dresden",
+    "standort": "Dresden Neustadt/Trachau",
+    "seiten": [
+     33,
+     34
+    ],
+    "notfall": [
+     "Basisnotfallversorgung - Stufe 1",
+     "Modul Notfallversorgung Kinder - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "w120408509",
+   "name": "Städtisches Klinikum Görlitz",
+   "ort": "Görlitz",
+   "er": true,
+   "stufe": 3,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "neurochir": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "augen",
+    "haut",
+    "uro",
+    "gyn",
+    "hno",
+    "neuro",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung Kinder: Modul Stufe 1.",
+   "plan": {
+    "nr": "209",
+    "name": "Städtisches Klinikum Görlitz",
+    "standort": "",
+    "seiten": [
+     44,
+     45,
+     46
+    ],
+    "notfall": [
+     "Umfassende Notfallversorgung - Stufe 3",
+     "Modul Notfallversorgung Kinder - Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "r5333051",
+   "name": "Städtisches Klinikum St. Georg",
+   "ort": "Leipzig",
+   "er": true,
+   "stufe": 3,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ],
+     "chir": true
+    },
+    "geburt": {
+     "lvl": "pnz2",
+     "q": [
+      "khp"
+     ]
+    },
+    "neurochir": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "brand": {
+     "lvl": "zentrum",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "mkg",
+    "uro",
+    "gyn",
+    "hno",
+    "neuro",
+    "kinderchir",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Im Krankenhausplan als Traumazentrum ausgewiesen. Notfallversorgung Kinder: Modul Stufe 2.",
+   "plan": {
+    "nr": "302",
+    "name": "Klinikum St. Georg Leipzig",
+    "standort": "Leipzig Eutritzsch",
+    "seiten": [
+     65,
+     66
+    ],
+    "notfall": [
+     "Umfassende Notfallversorgung - Stufe 3",
+     "Modul Notfallversorgung Kinder - Stufe 2"
+    ]
+   }
+  },
+  {
+   "id": "r12256066",
+   "name": "Sächsisches Krankenhaus Altscherbitz",
+   "ort": "Schkeuditz",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "neuro"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Nimmt nur an der Schlaganfall-Notfallversorgung teil, keine allgemeine Notaufnahme.",
+   "plan": {
+    "nr": "328",
+    "name": "Sächsisches Krankenhaus Altscherbitz",
+    "standort": "",
+    "seiten": [
+     78,
+     79
+    ],
+    "notfall": [
+     "Modul Schlaganfallversorgung"
+    ]
+   }
+  },
+  {
+   "id": "w422279813",
+   "name": "Sächsisches Krankenhaus Arnsdorf",
+   "ort": "Arnsdorf",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ],
+     "kjp": true
+    }
+   },
+   "fach": [
+    "neuro"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Nimmt nur an der Schlaganfall-Notfallversorgung teil, keine allgemeine Notaufnahme.",
+   "plan": {
+    "nr": "220",
+    "name": "Sächsisches Krankenhaus Arnsdorf",
+    "standort": "",
+    "seiten": [
+     40,
+     41
+    ],
+    "notfall": [
+     "Modul Schlaganfallversorgung"
+    ]
+   }
+  },
+  {
+   "id": "w50280094",
+   "name": "Sächsisches Krankenhaus Großschweidnitz",
+   "ort": "Großschweidnitz",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ],
+     "kjp": true
+    }
+   },
+   "fach": [
+    "neuro"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung nur als psychiatrische Einrichtung.",
+   "plan": {
+    "nr": "229",
+    "name": "Sächsisches Krankenhaus Großschweidnitz",
+    "standort": "",
+    "seiten": [
+     48,
+     49
+    ],
+    "notfall": [
+     "Modul Spezialversorgung - psychiatrische Einrichtung"
+    ]
+   }
+  },
+  {
+   "id": "r8145155",
+   "name": "Sächsisches Krankenhaus für Psychiatrie und Neurologie Rodewisch",
+   "ort": "Rodewisch",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ],
+     "kjp": true
+    }
+   },
+   "fach": [
+    "neuro"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Notfallversorgung nur als psychiatrische Einrichtung.",
+   "plan": {
+    "nr": "113",
+    "name": "Sächsisches Krankenhaus Rodewisch",
+    "standort": "",
+    "seiten": [
+     20,
+     21
+    ],
+    "notfall": [
+     "Modul Spezialversorgung - Psychiatrische Einrichtung"
+    ]
+   }
+  },
+  {
+   "id": "w224483705",
+   "name": "Tagesklinik für Kinder- und Jugendpsychiatrie",
+   "ort": "Riesa",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Tagesklinik, kein Krankenhaus mit Notaufnahme."
+  },
+  {
+   "id": "w653704690",
+   "name": "Tagesklinik für Kinder- und Jugendpsychiatrie und -psychotherapie",
+   "ort": "Plauen",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Tagesklinik, kein Krankenhaus mit Notaufnahme."
+  },
+  {
+   "id": "w224483704",
+   "name": "Tagesklinik für Psychiatrie und Psychotherapie",
+   "ort": "Riesa",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Tagesklinik, kein Krankenhaus mit Notaufnahme."
+  },
+  {
+   "id": "r6205279",
+   "name": "Universitätsklinikum Carl Gustav Carus",
+   "ort": "Dresden",
+   "er": true,
+   "stufe": 3,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ],
+     "chir": true
+    },
+    "geburt": {
+     "lvl": "pnz1",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ],
+     "kjp": true
+    },
+    "neurochir": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "augen",
+    "haut",
+    "mkg",
+    "uro",
+    "gyn",
+    "hno",
+    "neuro",
+    "kinderchir",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Schwerbrandverletzte: laut Plan nur Kinder und Jugendliche. Im Krankenhausplan als Traumazentrum ausgewiesen. Notfallversorgung Kinder: Modul Stufe 3.",
+   "plan": {
+    "nr": "201",
+    "name": "Universitätsklinikum Carl Gustav Carus",
+    "standort": "",
+    "seiten": [
+     29,
+     30,
+     31
+    ],
+    "notfall": [
+     "Umfassende Notfallversorgung - Stufe 3",
+     "Modul Notfallversorgung Kinder - Stufe 3"
+    ]
+   }
+  },
+  {
+   "id": "w402966423",
+   "name": "Universitätsklinikum Leipzig",
+   "ort": "Leipzig",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Teil des Universitätsklinikums Leipzig; Notaufnahme: Paul-List-Straße 27."
+  },
+  {
+   "id": "w402967441",
+   "name": "Universitätsklinikum Leipzig",
+   "ort": "Leipzig",
+   "er": true,
+   "stufe": 3,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ],
+     "chir": true
+    },
+    "geburt": {
+     "lvl": "pnz1",
+     "q": [
+      "khp"
+     ]
+    },
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ],
+     "kjp": true
+    },
+    "neurochir": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "fach": [
+    "augen",
+    "haut",
+    "mkg",
+    "uro",
+    "gyn",
+    "hno",
+    "neuro",
+    "kinderchir",
+    "gefaess"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Schwerbrandverletzte: laut Plan nur Kinder und Jugendliche. Im Krankenhausplan als Traumazentrum ausgewiesen. Notfallversorgung Kinder: Modul Stufe 3.",
+   "plan": {
+    "nr": "301",
+    "name": "Universitätsklinikum Leipzig",
+    "standort": "",
+    "seiten": [
+     62,
+     63,
+     64,
+     65
+    ],
+    "notfall": [
+     "Umfassende Notfallversorgung - Stufe 3",
+     "Modul Notfallversorgung Kinder - Stufe 3"
+    ]
+   }
+  },
+  {
+   "id": "w961072648",
+   "name": "VITREA Klinik Schloss Pulsnitz",
+   "ort": "Pulsnitz",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "252",
+    "name": "VITREA Klinik Schloss Pulsnitz",
+    "standort": "",
+    "seiten": [
+     44
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   }
+  },
+  {
+   "id": "w901111331",
+   "name": "Waldkrankenhaus Bad Düben",
+   "ort": "Bad Düben",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Fachklinik für Orthopädie. Das Haus nennt eine eigene Notaufnahme rund um die Uhr (Merkblatt Stand 2022). Spezialversorger, keine allgemeine Notfallstufe.",
+   "plan": {
+    "nr": "319",
+    "name": "MEDICLIN Waldkrankenhaus Bad Düben",
+    "standort": "",
+    "seiten": [
+     77,
+     78
+    ],
+    "notfall": [
+     "Modul Spezialversorgung - planerische Festlegung"
+    ]
+   },
+   "er_hinweis_q": "https://www.waldkrankenhaus-bad-dueben.de/fileadmin/02_Dokumente_Share_verzeichnis/02_Klinikdokumente/WKH_Bad_Dueben/Notfall_WBD.pdf"
+  },
+  {
+   "id": "w205402586",
+   "name": "Zeisigwaldkliniken Bethanien Chemnitz",
+   "ort": "Chemnitz",
+   "er": true,
+   "stufe": 1,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [
+    "uro"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "",
+   "plan": {
+    "nr": "103",
+    "name": "Zeisigwaldkliniken Bethanien Chemnitz",
+    "standort": "",
+    "seiten": [
+     5,
+     6
+    ],
+    "notfall": [
+     "Basisnotfallversorgung – Stufe 1"
+    ]
+   }
+  },
+  {
+   "id": "w1092857813",
+   "name": "Ärztehaus Riesa - Am Kutzschenstein",
+   "ort": "Riesa",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Ärztehaus, kein Krankenhaus."
+  },
+  {
+   "id": "neu:kc-dresdner-strasse",
+   "name": "Klinikum Chemnitz, Dresdner Straße (Psychiatrie)",
+   "ort": "Chemnitz",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp",
+    "https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/zentrale-notaufnahme/"
+   ],
+   "tel": [],
+   "caps": {
+    "psych": {
+     "lvl": "ja",
+     "q": [
+      "khp"
+     ],
+     "kjp": true
+    }
+   },
+   "fach": [],
+   "fach_q": [],
+   "anm": "Psychiatrische Notfallaufnahme: Erwachsene Haus 2, 0371 333-12600; Kinder Haus 8, 0371 333-12200. Notfallversorgung nur als psychiatrische Einrichtung.",
+   "plan": {
+    "nr": "101",
+    "name": "Klinikum Chemnitz",
+    "standort": "Dresdner Straße",
+    "seiten": [
+     3,
+     4
+    ],
+    "notfall": [
+     "Modul Spezialversorgung - Psychiatrische Einrichtung"
+    ]
+   },
+   "lat": 50.85048,
+   "lon": 12.95489,
+   "adresse": "Dresdner Straße 178, 09131 Chemnitz",
+   "ort_q": "OSM way/23035881; https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/zentrale-notaufnahme/"
+  },
+  {
+   "id": "neu:tharandter-wald",
+   "name": "Klinik am Tharandter Wald",
+   "ort": "Halsbrücke",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "146",
+    "name": "Klinik am Tharandter Wald",
+    "standort": "",
+    "seiten": [
+     14,
+     15
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   },
+   "lat": 50.97041,
+   "lon": 13.46161,
+   "adresse": "Herzogswalder Straße 1, 09633 Halsbrücke",
+   "ort_q": "OSM area 4384519 = way/2192259; https://reha-hetzdorf.de/"
+  },
+  {
+   "id": "neu:herzzentrum-dresden",
+   "name": "Herzzentrum Dresden",
+   "ort": "Dresden",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp",
+    "https://www.sana.de/herzzentrum-dresden/notfall"
+   ],
+   "tel": [],
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ],
+     "chir": true
+    }
+   },
+   "fach": [
+    "herzchir"
+   ],
+   "fach_q": [
+    "khp"
+   ],
+   "anm": "Herzfachklinik; Anlaufstelle für Herznotfälle ist das Brustschmerzzentrum, 0351 450-1414. Keine allgemeine Notaufnahme.",
+   "plan": {
+    "nr": "204",
+    "name": "Herzzentrum Dresden",
+    "standort": "",
+    "seiten": [
+     34,
+     35
+    ],
+    "notfall": [
+     "Modul Durchblutungsstörungen am Herzen (Chest Pain",
+     "Unit)"
+    ]
+   },
+   "lat": 51.05838,
+   "lon": 13.77823,
+   "adresse": "Fetscherstraße 76, 01307 Dresden",
+   "ort_q": "OSM node/2635012155 „Herzzentrum Notaufnahme“; https://www.sana.de/herzzentrum-dresden/notfall"
+  },
+  {
+   "id": "neu:elbland-reha-grossenhain",
+   "name": "ELBLAND Rehabilitations- und Präventionsklinik Großenhain",
+   "ort": "Großenhain",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "223",
+    "name": "ELBLAND Rehabilitations- und Präventionsklinik Großenhain",
+    "standort": "",
+    "seiten": [
+     52
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   },
+   "lat": 51.28703,
+   "lon": 13.53869,
+   "adresse": "Am Bobersberg 4, 01558 Großenhain",
+   "ort_q": "OSM way/531761080"
+  },
+  {
+   "id": "neu:bavaria-zscheckwitz",
+   "name": "Kinder- und Jugendklinik KLINIK BAVARIA Kreischa/Zscheckwitz",
+   "ort": "Kreischa",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "245",
+    "name": "Fachkrankenhaus Kinder- und Jugendklinik KLINIK BAVARIA Kreischa/Zscheckwitz",
+    "standort": "",
+    "seiten": [
+     61,
+     62
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   },
+   "lat": 50.9535,
+   "lon": 13.75439,
+   "adresse": "Zscheckwitz 1-3, 01731 Kreischa",
+   "ort_q": "OSM way/312390087; https://www.dasrehaportal.de/reha/515/klinik-bavaria-zscheckwitz-kreischa"
+  },
+  {
+   "id": "neu:sana-zwenkau",
+   "name": "Sana Klinikum Zwenkau",
+   "ort": "Zwenkau",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp",
+    "https://www.sana.de/leipzigerland/medizin-pflege/notfall-und-akutmedizin"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "Notaufnahme des Trägers: Borna. Spezialversorger, keine allgemeine Notfallstufe.",
+   "plan": {
+    "nr": "312",
+    "name": "Sana Kliniken Leipziger Land",
+    "standort": "Zwenkau",
+    "seiten": [
+     73,
+     74
+    ],
+    "notfall": [
+     "Modul Spezialversorgung - planerische Festlegung"
+    ]
+   },
+   "lat": 51.22037,
+   "lon": 12.33042,
+   "adresse": "Pestalozzistraße 9, 04442 Zwenkau",
+   "ort_q": "OSM way/23604616; https://www.sana.de/leipzigerland/kontakt"
+  },
+  {
+   "id": "neu:michels-nrz-leipzig",
+   "name": "Michels Neurologisches Rehabilitationszentrum Leipzig",
+   "ort": "Bennewitz",
+   "er": false,
+   "stufe": null,
+   "er_q": [
+    "khp"
+   ],
+   "tel": [],
+   "caps": {},
+   "fach": [],
+   "fach_q": [],
+   "anm": "",
+   "plan": {
+    "nr": "334",
+    "name": "Michels Neurologisches Rehabilitationszentrum Leipzig",
+    "standort": "",
+    "seiten": [
+     75,
+     76
+    ],
+    "notfall": [
+     "keine Teilnahme"
+    ]
+   },
+   "lat": 51.34915,
+   "lon": 12.64654,
+   "adresse": "Muldentalweg 1, 04828 Bennewitz",
+   "ort_q": "OSM way/578558325"
+  }
+ ],
+ "dubletten": [
+  {
+   "ids": [
+    "w402967441",
+    "w402966423"
+   ],
+   "behalten": "w402967441",
+   "grund": "Beide Universitätsklinikum Leipzig; der Plan führt einen Standort. Das zweite Kartenobjekt liegt 1,1 km entfernt (Psychiatrie, Humangenetik, Palliativmedizin), hat laut OSM keine Notaufnahme."
+  },
+  {
+   "ids": [
+    "w199053738",
+    "w105573449"
+   ],
+   "behalten": "w199053738",
+   "grund": "Hautklinik ist Teil des Helios Vogtland-Klinikums Plauen (Plan-Nr. 104, Leistungsgruppe Haut dort), Kartenobjekt 0,9 km entfernt."
+  },
+  {
+   "ids": [
+    "w23035602",
+    "w97413348"
+   ],
+   "behalten": "w23035602",
+   "grund": "Derselbe Campus Flemmingstraße 2/4 (0,26 km), derselbe Planstandort. Geburtensaal Flemmingstraße 4, Haus C, steht in der Anmerkung. Küchwald (w164779980) NICHT zusammenlegen: dort liegt die Kardiologie."
+  },
+  {
+   "ids": [
+    "w1092857813"
+   ],
+   "behalten": null,
+   "grund": "Ärztehaus (OSM healthcare=centre) – Vorschlag: aus der Klinikliste nehmen."
+  },
+  {
+   "ids": [
+    "n390962250"
+   ],
+   "behalten": null,
+   "grund": "MVZ, kein Krankenhaus – Vorschlag: aus der Klinikliste nehmen."
+  },
+  {
+   "ids": [
+    "w224483705"
+   ],
+   "behalten": null,
+   "grund": "Tagesklinik Kinder- und Jugendpsychiatrie Riesa (gehört zu Hubertusburg) – Vorschlag: aus der Klinikliste nehmen."
+  },
+  {
+   "ids": [
+    "w224483704"
+   ],
+   "behalten": null,
+   "grund": "Tagesklinik Psychiatrie Riesa (gehört zu Hubertusburg) – Vorschlag: aus der Klinikliste nehmen."
+  },
+  {
+   "ids": [
+    "w653704690"
+   ],
+   "behalten": null,
+   "grund": "Tagesklinik Kinder- und Jugendpsychiatrie Plauen (gehört zu SKH Rodewisch) – Vorschlag: aus der Klinikliste nehmen."
+  },
+  {
+   "ids": [
+    "n3221701651"
+   ],
+   "behalten": null,
+   "grund": "DRK-Punkt in Hainichen, kein Krankenhaus im Plan – Vorschlag: aus der Klinikliste nehmen."
+  },
+  {
+   "ids": [
+    "n1197225482"
+   ],
+   "behalten": null,
+   "grund": "Dippoldiswalde: nur noch ambulantes Gesundheitszentrum – Vorschlag: aus der Klinikliste nehmen."
+  },
+  {
+   "ids": [
+    "w903569329"
+   ],
+   "behalten": null,
+   "grund": "Adorf: nur noch ambulantes Gesundheitszentrum – Vorschlag: aus der Klinikliste nehmen."
+  },
+  {
+   "ids": [
+    "n11740220453"
+   ],
+   "behalten": null,
+   "grund": "namenloser Kartenpunkt Ossietzkystraße 15 in Meißen; was dort ist, ließ sich nicht klären – Vorschlag: aus der Klinikliste nehmen."
+  }
+ ],
+ "offen": [
+  "Chemnitz: Kardiologie samt Herzkatheter steht jetzt bei Küchwald (w164779980), nicht bei Flemmingstraße. Ob ein Herznotfall mit dem Rettungsdienst direkt dorthin oder zur Zentralen Notaufnahme soll, sagt die Seite nicht ausdrücklich (Notfall-Cardio-Hotline 0172 3772436). Falls Datei b die Chest Pain Unit bei w23035602 führt: auf Küchwald umhängen.",
+  "Zwickau, Werdauer Straße (w41399504): Der Plan führt dort Neurologie und Stroke Unit, der Träger nennt beides in der Karl-Keil-Straße und dort die einzige Notaufnahme. Deshalb bei Werdauer Straße weggelassen.",
+  "Bad Düben (w901111331): er=false, weil keine Notfallstufe und Fachklinik für Orthopädie; das Haus selbst nennt eine Notaufnahme rund um die Uhr (PDF zuletzt geändert 10.11.2022).",
+  "St. Carolus Görlitz (w1287359050): er=false nach Plan; die geprüften Seiten des Hauses erwähnen keine Notaufnahme, bestätigen die Schließung aber auch nicht.",
+  "Schwerbrandverletzte: Uniklinika Dresden und Leipzig nur Kinder und Jugendliche (Plan 2026 Teil I, Abschnitt 6.3, PDF-Seite 38). Das Schema kennt nur „auch Kinder“, deshalb dort kein caps.brand, sondern Anmerkung.",
+  "Traumazentren: Der Plan nennt keine DGU-Stufe, deshalb kein caps.trauma; Stufen kommen aus Datei b.",
+  "Herz: Der Plan belegt interventionelle Kardiologie, aber keine 24-Stunden-Bereitschaft; überall lvl „pci“.",
+  "Meißen, Ossietzkystraße 15 (n11740220453): Einrichtung nicht identifiziert."
+ ]
+}

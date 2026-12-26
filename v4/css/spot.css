@@ -1,0 +1,13 @@
+/* Punkt auf der Karte, Mein Standort. Bauteile stehen in ui.css. */
+.spot-zeit { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s5); min-height: 60px; }
+.spot-strecke { display: grid; gap: var(--s1); }
+.spot-strecke span:not(.schild) { color: var(--muted); font: var(--f-klein); }
+.spot-ort { margin-top: var(--s2); }
+.spot-hinweise { display: grid; gap: var(--s2); }
+.spot-hinweise:not(:empty) { margin-top: var(--s3); }
+:is(.view-spot, .view-here) .zeilen { margin: var(--s4) calc(-1 * var(--rand)) 0; }
+.hier-strasse { font: var(--f-titel); overflow-wrap: anywhere; }
+.hier-stadt { font: var(--f-abschnitt); }
+.hier-mess { display: flex; gap: 6px; margin-top: var(--s2); color: var(--muted); font: var(--f-klein); --icon: 20px; }
+.hier-wert { font: 700 1.375rem/1.2 var(--schrift-sc); font-variant-numeric: tabular-nums; }
+.hier-fein { margin-top: var(--s4); color: var(--muted); font: var(--f-klein); }

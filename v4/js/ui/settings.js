@@ -3,10 +3,14 @@ import { view, modal, confirm } from './shell.js';
 import { $, $$, html, render, raw, toast } from '../core/dom.js';
 import { state, setSettings } from '../core/state.js';
 import { vault } from '../data/vault.js';
+import { catalog } from '../data/catalog.js';
 import { offline } from '../core/offline.js';
 import { icon } from './icons.js';
 
-const VERSION = '3.0';
+const VERSION = '4';
+const day = iso => iso.split('-').reverse().join('.');
+/** Vom Home-Bildschirm gestartet: dort hat jede installierte Version ihren eigenen Speicher */
+const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 // Typische Werte inkl. Spiegel; das eigene Fahrzeug kann abweichen, darum steht der Hinweis dabei.
 const PRESETS = [['RTW', 3.05, 2.70], ['KTW', 2.65, 2.45], ['NEF', 1.95, 2.25]];
 export const metres = v => v.toFixed(2).replace('.', ',');
@@ -91,15 +95,23 @@ export async function pinDialog(title = 'PIN festlegen') {
 function summary(n) {
   const list = [[n.own, 'eigener Ort', 'eigene Orte'], [n.notes, 'Notiz', 'Notizen'], [n.marks, 'Markierung', 'Markierungen'], [n.favs, 'Favorit', 'Favoriten']]
     .filter(x => x[0]).map(([c, one, many]) => c + ' ' + (c === 1 ? one : many));
+  if (n.base) list.push('deine Wache');
   if (n.apiKey) list.push('API-Key');
   return (list.length ? 'Übernommen: ' + list.join(', ') + '.' : 'Nichts Neues gefunden.') + (n.skipped ? ` ${n.skipped} Einträge übersprungen.` : '');
 }
 
-/** Stand aus v2/v1 auf diesem Gerät übernehmen. → true, wenn übernommen */
+/** Hinweis statt einer vergeblichen Suche: Der Stand der Vorversion ist da, aber von hier nicht zu öffnen, oder er liegt im Speicher einer anderen App. */
+export const legacyHint = l => l.blocked.v3 && !l.done.v3
+  ? html`<div class="banner">${icon('lock')}<div><b>Daten aus Version 3 gefunden</b><p>Sie lassen sich von hier nicht öffnen. Exportiere sie in Version 3 und lies die Datei hier ein.</p></div></div>`
+  : installed && !l.v3 && !l.v2 && !l.v1 ? html`<div class="banner">${icon('info')}<div><b>Daten aus Version 3 oder 2?</b><p>Diese App sieht sie nicht: Auf dem Home-Bildschirm hat jede Version ihren eigenen Speicher. Exportiere sie dort und lies die Datei hier ein.</p></div></div>` : '';
+/** Ältere Stände, die sich hier mit einem Tipp übernehmen lassen, neueste zuerst */
+export const olds = l => ['v3', 'v2', 'v1'].filter(k => l[k] && !l.done[k] && !l.blocked[k]);
+
+/** Stand aus v3/v2/v1 auf diesem Gerät übernehmen. → true, wenn übernommen */
 export async function takeLegacy(which) {
   if (!await askUnlock()) return false;
-  const needsPin = vault.legacy().pin[which];
-  const name = which === 'v2' ? 'Version 2' : 'Version 1';
+  const { pin: { [which]: needsPin }, bio: { [which]: byFace } } = vault.legacy();
+  const name = 'Version ' + which[1];
   let n;
   const run = async pin => { n = await vault.importLegacy(which, pin); return true; };
   if (needsPin) {
@@ -107,7 +119,10 @@ export async function takeLegacy(which) {
       title: 'Aus ' + name + ' übernehmen',
       body: html`<p>Gib die PIN ein, die du in ${name} benutzt hast. Die alten Daten bleiben unverändert.</p>
         <label class="feld"><span>Alte PIN</span><input type="password" inputmode="numeric" autocomplete="off"></label>`,
-      actions: [{ label: 'Abbrechen', value: null, kind: 'linie' }, { label: 'Übernehmen', kind: 'stark', value: d => run($('input', d).value) }],
+      actions: [{ label: 'Abbrechen', value: null, kind: 'linie' }, 
+        // Face ID direkt aus dem Tipp, sonst lehnt iOS ab
+        ...(byFace ? [{ label: 'Face ID', kind: 'linie', value: () => run() }] : []),
+        { label: 'Übernehmen', kind: 'stark', value: d => { const v = $('input', d).value; if (!v) throw new Error('Gib die PIN ein.'); return run(v); } }],
     });
     if (!ok) return false;
   } else {
@@ -122,7 +137,7 @@ export async function takeLegacy(which) {
   return true;
 }
 
-/** Exportdatei (v1, v2 oder v3) ergänzen */
+/** Exportdatei (v1 bis v4) ergänzen */
 export async function importFile(file) {
   if (!file || !await askUnlock()) return false;
   try {
@@ -134,8 +149,8 @@ export async function importFile(file) {
 
 /** Aufklappbare Anleitung mit Dateiwahl. Wo sie steht, braucht es bindImport(el). */
 export const importBlock = () => html`<details class="set-more">
-  <summary>Exportdatei aus Version 2 einlesen</summary>
-  <p>In Version 2: Einstellungen, dann „Exportieren“, Datei in „Dateien“ sichern. Danach hier auswählen. Das geht auch mit Sicherungen aus Version 3.</p>
+  <summary>Exportdatei aus Version 3 oder 2 einlesen</summary>
+  <p>In der alten Version: Einstellungen, dann „Exportieren“, Datei in „Dateien“ sichern. Danach hier auswählen. Auf dem Home-Bildschirm geht es nur so, weil dort jede Version ihren eigenen Speicher hat. Der API-Key ist nicht in der Datei, den gibst du neu ein.</p>
   <label class="btn linie breit set-file">${icon('upload')}Datei wählen<input type="file" accept=".json,application/json" class="sr" data-import></label>
 </details>`;
 export function bindImport(el, done) {
@@ -182,7 +197,7 @@ view('settings', {
   snap: 'full',
   mount(el, params, ctx) {
     const s = () => state.settings;
-    let bio = false, keyMsg = '', quelle = null, diag = [], usage = null, storage = null, meta = '';
+    let bio = false, keyMsg = '', quelle = null, diag = [], usage = null, storage = null, meta = '', klinik = null;
     render(el, html`${['fz', 'look', 'offline', 'safe', 'check', 'data', 'about'].map(k => html`<section class="set-sec" data-sec="${k}"></section>`)}`);
     const sec = k => $(`[data-sec="${k}"]`, el);
 
@@ -250,20 +265,21 @@ view('settings', {
       },
       data() {
         const l = vault.status === 'open' ? vault.legacy() : null;
-        const olds = l ? ['v2', 'v1'].filter(k => l[k] && !l.done[k]) : [];
+        const list = l ? olds(l) : [], hint = l ? legacyHint(l) : '';
         // Nur bei Änderung neu zeichnen: Eine offene Dateiauswahl verlöre sonst ihr Feld und die Datei käme nie an
-        const key = olds.join(); if (sec('data').dataset.olds === key) return; sec('data').dataset.olds = key;
+        const key = list.join() + (hint && '|hinweis'); if (sec('data').dataset.olds === key) return; sec('data').dataset.olds = key;
         render(sec('data'), html`<h2>Sichern und Übernehmen</h2>
           <div class="btns">
             <button type="button" class="btn linie" data-act="export">${icon('share')}Exportieren</button>
             <label class="btn linie set-file">${icon('upload')}Importieren<input type="file" accept=".json,application/json" class="sr" data-import></label>
           </div>
-          ${olds.map(k => html`<button type="button" class="btn stark breit" data-act="legacy" data-v="${k}">Aus Version ${k[1]} übernehmen</button>`)}
+          ${hint}
+          ${list.map(k => html`<button type="button" class="btn stark breit" data-act="legacy" data-v="${k}">Aus Version ${k[1]} übernehmen</button>`)}
           ${importBlock()}`);
       },
       about() {
         render(sec('about'), html`<h2>Über</h2>
-          <dl class="werte"><dt>Version</dt><dd>${VERSION}</dd><dt>Datenstand</dt><dd>${meta || 'unbekannt'}</dd></dl>
+          <dl class="werte"><dt>Version</dt><dd>${VERSION}</dd><dt>Karte und Ziele</dt><dd>${meta ? day(meta) : 'unbekannt'}</dd>${klinik?.stand ? html`<dt>Klinikdaten</dt><dd>${day(klinik.stand)}</dd>` : ''}</dl>
           <p class="set-hint">RD Anfahrt ersetzt keine Leitstelle. Während der Fahrt bedient nur der Beifahrer. Fahrzeiten sind geschätzt.</p>
           <ul class="set-src">
             <li>Karte, Straßen und Orte: © OpenStreetMap-Mitwirkende, ODbL</li>
@@ -272,7 +288,10 @@ view('settings', {
             ${quelle ? html`<li><a href="${quelle.url}" target="_blank" rel="noopener">${quelle.text}</a></li>` : ''}
             <li>Kartendarstellung: MapLibre GL JS, BSD-3-Clause</li>
             <li>Schrift: Barlow, SIL Open Font License</li>
-          </ul>`);
+          </ul>
+          ${klinik?.src.length ? html`<details class="set-more"><summary>Quellen der Klinikdaten (${klinik.src.length})</summary>
+            <p>Übersicht ohne Gewähr. Die Zuweisung macht die Leitstelle.</p>
+            <ul class="set-src set-links">${klinik.src.map(q => html`<li>${/^https?:/.test(q.url) ? html`<a href="${q.url}" target="_blank" rel="noopener noreferrer" aria-label="Quelle öffnen: ${q.titel}">${q.titel}</a>` : q.titel}</li>`)}</ul></details>` : ''}`);
       },
     };
     Object.values(draw).forEach(f => f());
@@ -280,6 +299,16 @@ view('settings', {
     vault.bioAvailable().then(v => { bio = v; if (v) draw.safe(); });
     navigator.storage?.estimate?.().then(e => { storage = e.usage; draw.offline(); }).catch(() => {});
     fetch(new URL('../../data/meta.json', import.meta.url)).then(r => r.json()).then(m => { meta = m.date || ''; draw.about(); }).catch(() => {});
+    catalog.load().then(() => {
+      // Aus den Steckbriefen gesammelt: hier steht genau das, worauf sich die Zielansicht beruft
+      const src = new Map(); let stand = '';
+      for (const p of catalog.points) {
+        const f = p.cat === 'kh' && catalog.profile(p.id); if (!f) continue;
+        stand = f.stand;
+        for (const q of [...f.erSrc, ...f.caps.flatMap(c => c.src), ...(f.fachSrc || [])]) src.set(q.url || q.titel, q);
+      }
+      klinik = { stand, src: [...src.values()] }; draw.about();
+    }).catch(() => {});
     checkMod().then(c => {
       if (!c) return;
       if (c.QUELLE) { quelle = { text: c.QUELLE, url: c.QUELLE_URL }; draw.about(); }

@@ -13,6 +13,7 @@ async function readJson(name) {
 
 let points = [], own = [], byId = new Map(), alias = {}, kliniken = {}, lims = [], marks = {};
 let placeGrid = new Map(), vocab = new Set(), loading = null, vault = null, date = '';
+let raw = null, prof = { stand: '', quellen: [], h: {} }, needs = [], bar = {};
 
 // ---------- Aufbereitung ----------
 /** Suchtext: wie norm(), Satzzeichen werden Wortgrenzen, „Str.“ wird „Strasse“ */
@@ -73,6 +74,20 @@ function readVault() {
   let d = null;
   try { if (vault && vault.status !== 'locked') d = vault.data; } catch { /* gesperrt */ }
   setOwn(d?.own, d?.marks);
+  if (d && vault.status === 'open' && raw) rename(d);
+}
+/** Zusammengelegte oder ersetzte Ziele: Favoriten, Notizen, Markierungen und Wache im Tresor auf die gültige ID umschreiben,
+ *  sonst hinge die Notiz an einer ID, die keine Ansicht mehr zeigt. */
+function rename(d) {
+  const to = id => typeof id === 'string' && !byId.has(id) && Object.hasOwn(alias, id) && byId.has(alias[id]) ? alias[id] : id;
+  const old = [...d.favs, ...Object.keys(d.notes), ...Object.keys(d.marks), d.base].some(id => to(id) !== id);
+  if (!old) return;
+  vault.change(d => {
+    d.favs = [...new Set(d.favs.map(to))];
+    for (const id of Object.keys(d.notes)) if (to(id) !== id) { d.notes[to(id)] = [d.notes[to(id)], d.notes[id]].filter(Boolean).join('\n'); delete d.notes[id]; }
+    for (const id of Object.keys(d.marks)) if (to(id) !== id) { d.marks[to(id)] ??= d.marks[id]; delete d.marks[id]; }
+    d.base = to(d.base);
+  }).catch(() => {});
 }
 on('vault', readVault);
 
@@ -80,38 +95,165 @@ on('vault', readVault);
 function load() {
   return loading ||= (async () => {
     const soft = (n, d) => readJson(n).catch(() => d);
-    const [pts, places, meta, kl, lim] = await Promise.all([readJson('points.json'), readJson('places.json'),
-      soft('meta.json', {}), readJson('plans.json').catch(() => soft('kliniken.json', {})), soft('limits.json', [])]);
-    const { _alias, ...k } = kl;
-    kliniken = k; alias = { ..._alias, ...meta.alias }; date = meta.date || '';
+    const [pts, places, meta, kl, lim, pf] = await Promise.all([readJson('points.json'), readJson('places.json'),
+      soft('meta.json', {}), readJson('plans.json').catch(() => soft('kliniken.json', {})), soft('limits.json', []), soft('profile.json', null)]);
+    raw = { pts, kl, meta }; date = meta.date || '';
     lims = lim.map(([lat, lon, h, w, name, ref, kind]) => ({ lat, lon, h, w, name, ref, kind }));
     placeGrid = new Map();
     for (const [name, type, lat, lon] of places) {
       const key = cell(lat, lon); if (!placeGrid.has(key)) placeGrid.set(key, []);
       placeGrid.get(key).push({ name: name.split(' - ')[0], type, lat, lon });
     }
-    // Die erste Zufahrt ist das Navigationsziel: allgemeine Notaufnahme vor Kinder-, Kopfklinik- und Nachteingang
-    for (const k of Object.values(kliniken)) k.routes?.sort((a, b) => SPECIAL.test(norm(a.zna)) - SPECIAL.test(norm(b.zna)));
-    points = pts.map(make); byId = new Map(points.map(p => [p.id, p]));
-    for (const id in kliniken) { const p = byId.get(id); if (p) { p.plan = true; if (kliniken[id].routes?.length && p.er === null && p.outside) p.er = true; } }
-    // Eingang auf dem Gelände belegt die Notaufnahme, wo der Klinik selbst das Merkmal fehlt
-    const entries = points.filter(p => p.cat === 'zna' && !SPECIAL.test(norm(p.name)));
-    for (const p of points) if (p.cat === 'kh' && p.er === null && p.outside && entries.some(z => near(p, z, 0.3))) p.er = true;
-    // Ein Eingang an einem Haus ohne belegte Notaufnahme (geschlossen, unklar) belegt selbst nichts
-    for (const z of entries) if (!z.outside) {
-      const by = points.filter(p => p.cat === 'kh' && near(p, z, 0.3));
-      if (by.length && !by.some(p => p.er === true)) z.er = by.some(p => p.er === null) ? null : false;
-    }
-    vocab = new Set(Object.keys(SYN).filter(w => w.length > 3)); points.forEach(index);
+    build(pf);
     try { const m = await import('./vault.js'); vault = m.vault || m.default; } catch { /* Tresor noch nicht da */ }
     if (vault) readVault();
     return catalog;
   })().catch(e => { loading = null; throw e; });
 }
+const ONLY = /^(laut Krankenhausplan \d+ )?nur .*Notf/;
+const ER_WORDS = /^(Notaufnahme|Notaufnahme geschlossen|keine (allgemeine )?Notaufnahme( lt\. OSM| laut Krankenhausplan)?|Fachklinik ohne allgemeine Notaufnahme)$/;
+/** Ziele aus den Rohdaten und den Klinik-Steckbriefen (data/profile.json) aufbauen */
+function build(pf) {
+  prof = { stand: pf?.stand || '', quellen: pf?.quellen || [], h: pf?.h || {} };
+  const { _alias, ...k } = raw.kl, merged = pf?.alias || {};
+  kliniken = k; alias = { ..._alias, ...raw.meta.alias, ...merged };
+  for (const a in alias) for (let i = 0; i < 5 && alias[alias[a]]; i++) alias[a] = alias[alias[a]];
+  // Zusammengelegte Doppeleinträge: Der Plan zieht mit um, die alte ID bleibt als Alias (Favoriten!)
+  for (const a in merged) if (kliniken[a] && !kliniken[alias[a]]) kliniken[alias[a]] = kliniken[a];
+  // Die erste Zufahrt ist das Navigationsziel: allgemeine Notaufnahme vor Kinder-, Kopfklinik- und Nachteingang
+  for (const k of Object.values(kliniken)) k.routes?.sort((a, b) => SPECIAL.test(norm(a.zna)) - SPECIAL.test(norm(b.zna)));
+  const drop = new Set([...Object.keys(merged), ...pf?.weg || []]);   // weg = laut Recherche kein Krankenhaus
+  points = raw.pts.filter(a => !drop.has(a[0])).concat(pf?.neu || []).map(make); byId = new Map(points.map(p => [p.id, p]));
+  // Notaufnahme ja/nein: Der Steckbrief geht vor, wo er etwas belegt
+  for (const [id, h] of Object.entries(prof.h)) {
+    const p = byId.get(id), er = h.er == null ? null : !!h.er;
+    if (!p || p.cat !== 'kh' || er === null || p.er === er) continue;
+    p.er = er;
+    p.info = [er ? 'Notaufnahme' : 'keine allgemeine Notaufnahme', ...p.info.split(' · ').filter(x => x && !ER_WORDS.test(x) && !(er && ONLY.test(x)))].join(' · ');
+    // Neu belegte allgemeine Notaufnahme: Die alte Einschränkung am Eingang („nur Kinder-Notfallversorgung“) gilt nicht mehr
+    const k = er && kliniken[id];
+    if (k?.routes) kliniken[id] = { ...k, routes: k.routes.map(r => ({ ...r, zna: r.zna.replace(/\s*\(nur [^)]*\)/, '') })) };
+  }
+  for (const id in kliniken) { const p = byId.get(id); if (p) { p.plan = true; if (kliniken[id].routes?.length && p.er === null && p.outside) p.er = true; } }
+  // Eingang auf dem Gelände belegt die Notaufnahme, wo der Klinik selbst das Merkmal fehlt
+  const entries = points.filter(p => p.cat === 'zna' && !SPECIAL.test(norm(p.name)));
+  for (const p of points) if (p.cat === 'kh' && p.er === null && p.outside && entries.some(z => near(p, z, 0.3))) p.er = true;
+  // Ein Eingang an einem Haus ohne belegte Notaufnahme (geschlossen, unklar) belegt selbst nichts
+  for (const z of entries) if (!z.outside) {
+    const by = points.filter(p => p.cat === 'kh' && near(p, z, 0.3));
+    if (by.length && !by.some(p => p.er === true)) z.er = by.some(p => p.er === null) ? null : false;
+  }
+  vocab = new Set(Object.keys(SYN).filter(w => w.length > 3)); points.forEach(index);
+  // Solange kein Haus die strenge Stufe belegt (Herzkatheter rund um die Uhr), zählt die einfache – mit dem Zusatz „nicht belegt“
+  bar = Object.fromEntries(NEED.map(d => [d.key, d.sure && !points.some(p => fits(p, d) === 2) ? 1 : 2]));
+  needs = NEED.filter(d => d.key === 'zna' || points.some(p => fits(p, d))).map(({ key, chip, sign, main }) => Object.freeze({ key, chip, sign, main: !!main }));
+}
 const near = (a, b, max) => Math.abs(a.lat - b.lat) < 0.02 && Math.abs(a.lon - b.lon) < 0.03 && km(a.lat, a.lon, b.lat, b.lon) <= max;
 
 /** Punkt zu einer ID; kennt alte IDs (Alias) und eigene Orte. */
 const get = id => byId.get(id) || own.find(p => p.id === id) || byId.get(alias[id]);
+
+// ---------- Bedarf und Steckbrief ----------
+// Steckbrief je Haus (data/profile.json, erzeugt von tools/profile.py):
+//   {er: 1|0, eq: [Quelle…], st: Notfallstufe, tel: [[art, nr, Quelle]], caps: {stroke: [Stufe, [Quelle…], Zusatz…]}, fach: […], fq: [Quelle…], anm}
+// Bezeichnungen so, wie man sie im Rettungsdienst sagt. Stufe → [label, Einschränkung?]
+const CAPS = {
+  stroke: { lvl: { ueberregional: ['Stroke Unit, überregional'], regional: ['Stroke Unit, regional'], tele: ['Stroke Unit, telemedizinisch angebunden'], ja: ['Stroke Unit', 'Zertifikat nicht belegt'] },
+    more: { tx: 'Thrombektomie' } },
+  herz: { lvl: { pci24: ['Herzkatheter rund um die Uhr'], pci: ['Herzkatheter', '24 h nicht belegt'] }, more: { cpu: 'Chest Pain Unit', chir: 'Herzchirurgie' } },
+  trauma: { lvl: { uetz: ['Überregionales Traumazentrum'], rtz: ['Regionales Traumazentrum'], ltz: ['Lokales Traumazentrum'] } },
+  kind: { lvl: { klinik: ['Kinderklinik'] }, more: { zna: 'Kindernotaufnahme', its: 'Kinderintensivstation', chir: 'Kinderchirurgie' } },
+  geburt: { lvl: { pnz1: ['Perinatalzentrum Level 1'], pnz2: ['Perinatalzentrum Level 2'], schwerpunkt: ['Perinataler Schwerpunkt'], klinik: ['Kreißsaal', 'kein Perinatalzentrum'] } },
+  psych: { lvl: { ja: ['Psychiatrie'] }, more: { kjp: 'Kinder- und Jugendpsychiatrie' } },
+  neurochir: { lvl: { ja: ['Neurochirurgie'] } },
+  brand: { lvl: { zentrum: ['Zentrum für Schwerbrandverletzte'], kinder: ['Zentrum für brandverletzte Kinder', 'nur Kinder und Jugendliche'] }, more: { kinder: 'auch Kinder' } },
+};
+const FACH = { augen: 'Augenheilkunde', hno: 'HNO', uro: 'Urologie', mkg: 'Mund-Kiefer-Gesichtschirurgie', gyn: 'Gynäkologie', neuro: 'Neurologie',
+  haut: 'Dermatologie', gefaess: 'Gefäßchirurgie', herzchir: 'Herzchirurgie', kinderchir: 'Kinderchirurgie' };
+const TEL = { zna: 'Notaufnahme', kinder: 'Kindernotaufnahme', kreisssaal: 'Kreißsaal', zentrale: 'Zentrale' };
+const STUFE = { 1: 'Basisnotfallversorgung', 2: 'Erweiterte Notfallversorgung', 3: 'Umfassende Notfallversorgung' };
+// cap: Fähigkeit im Steckbrief · sure: nur diese Stufen decken den Bedarf sicher · flag: Zusatz muss belegt sein · fach: Fachabteilung genügt
+// door: Eingang im Klinikplan, der für diesen Bedarf der richtige ist
+const NEED = [
+  { key: 'zna', chip: 'Notaufnahme', sign: 'Nächste Notaufnahme', main: true },
+  { key: 'stroke', chip: 'Schlaganfall', sign: 'Nächste Stroke Unit', main: true, cap: 'stroke' },
+  // Ein Katheterlabor ohne belegte 24-h-Bereitschaft ist nachts eine Falle: zählt nicht, wird aber als „näher“ gemeldet
+  { key: 'herz', chip: 'Herz', sign: 'Nächster Herzkatheter', main: true, cap: 'herz', sure: ['pci24'], door: /herz/ },
+  { key: 'trauma', chip: 'Trauma', sign: 'Nächstes Traumazentrum', main: true, cap: 'trauma' },
+  { key: 'kind', chip: 'Kind', sign: 'Nächste Kinderklinik', main: true, cap: 'kind', door: /kinder/ },
+  { key: 'geburt', chip: 'Geburt', sign: 'Nächster Kreißsaal', main: true, cap: 'geburt', door: /kreisssaal|geburt|entbindung/ },
+  { key: 'psych', chip: 'Psychiatrie', sign: 'Nächste Psychiatrie', main: true, cap: 'psych' },
+  { key: 'tx', chip: 'Thrombektomie', sign: 'Nächste Thrombektomie', cap: 'stroke', flag: 'tx' },
+  { key: 'neurochir', chip: 'Neurochirurgie', sign: 'Nächste Neurochirurgie', cap: 'neurochir' },
+  { key: 'brand', chip: 'Verbrennung', sign: 'Nächstes Zentrum für Schwerbrandverletzte', cap: 'brand' },
+  { key: 'kjp', chip: 'Kinderpsychiatrie', sign: 'Nächste Kinder- und Jugendpsychiatrie', cap: 'psych', flag: 'kjp' },
+  { key: 'herzchir', chip: 'Herzchirurgie', sign: 'Nächste Herzchirurgie', cap: 'herz', flag: 'chir', fach: 'herzchir', door: /herz/ },
+  { key: 'kinderchir', chip: 'Kinderchirurgie', sign: 'Nächste Kinderchirurgie', cap: 'kind', flag: 'chir', fach: 'kinderchir', door: /kinder/ },
+  { key: 'gefaess', chip: 'Gefäßchirurgie', sign: 'Nächste Gefäßchirurgie', fach: 'gefaess' },
+  { key: 'neuro', chip: 'Neurologie', sign: 'Nächste Neurologie', fach: 'neuro' },
+  { key: 'gyn', chip: 'Gynäkologie', sign: 'Nächste Gynäkologie', fach: 'gyn' },
+  { key: 'uro', chip: 'Urologie', sign: 'Nächste Urologie', fach: 'uro' },
+  { key: 'augen', chip: 'Augen', sign: 'Nächste Augenklinik', fach: 'augen' },
+  { key: 'hno', chip: 'HNO', sign: 'Nächste HNO-Klinik', fach: 'hno' },
+  { key: 'mkg', chip: 'MKG', sign: 'Nächste MKG-Chirurgie', fach: 'mkg' },
+  { key: 'haut', chip: 'Haut', sign: 'Nächste Hautklinik', fach: 'haut' },
+];
+const needDef = key => NEED.find(d => d.key === key);
+// Als „nächste Notaufnahme“ taugen nur allgemeine Häuser im Inland
+const general = p => (p.cat === 'kh' || p.cat === 'zna') && !p.cc && !SPECIAL.test(clean(p.name)) && !/^(Psychiatrie|Neurologie)/.test(p.info);
+/** 2 = Haus deckt den Bedarf laut Quelle, 1 = Fähigkeit da, aber mit Einschränkung (Herzkatheter ohne belegte 24 h), 0 = nein/nicht belegt */
+function fits(p, d) {
+  if (d.key === 'zna') return p.er === true && general(p) ? 2 : 0;
+  const h = prof.h[p.id]; if (!h) return 0;
+  if (d.fach && h.fach?.includes(d.fach)) return 2;
+  const c = d.cap && h.caps?.[d.cap]; if (!c) return 0;
+  if (d.flag) return c.includes(d.flag, 2) ? 2 : 0;
+  return !d.sure || d.sure.includes(c[0]) ? 2 : 1;
+}
+/** Deckt das Ziel den Bedarf laut Quellen? Unbekannter Bedarf: nein. */
+function suits(point, need) {
+  const d = needDef(need), p = point && get(point.id);
+  return !!(d && p && fits(p, d) >= (bar[d.key] || 2));
+}
+function capText(key, c) {
+  const t = CAPS[key], [label, limit] = t?.lvl[c[0]] || [];
+  if (!label) return null;
+  return { label, detail: [limit, ...c.slice(2).map(f => t.more?.[f])].filter(Boolean).join(' · ') };
+}
+const source = i => {
+  const q = prof.quellen[i]; if (!q) return null;
+  let host = ''; try { host = new URL(q[1]).hostname.replace(/^www\./, ''); } catch { /* ohne Adresse */ }
+  return { titel: q[0] || host, url: q[1] || '' };
+};
+const sources = list => (list || []).map(source).filter(Boolean);
+/** Wofür das Haus bei diesem Bedarf steht: {label, detail} */
+function capFor(p, d) {
+  const h = prof.h[p.id], c = d.cap && h?.caps?.[d.cap];
+  return c && capText(d.cap, c) || (d.fach && h?.fach?.includes(d.fach) ? { label: FACH[d.fach], detail: '' } : null);
+}
+/**
+ * Steckbrief einer Klinik aus belegten Angaben; null, wenn es keinen gibt.
+ * @returns {{er:boolean|null, erSrc:{titel,url}[], stufe:number|null, stufeLabel:string, tel:{art,label,nr,src}[],
+ *   caps:{key,label,detail,src:{titel,url}[]}[], fach:{key,label}[], fachSrc:{titel,url}[], stand:string, anm:string}|null}
+ */
+function profile(id) {
+  const p = get(id), h = p && prof.h[p.id]; if (!h) return null;
+  const caps = [];
+  for (const key of Object.keys(CAPS)) {
+    const c = h.caps?.[key], t = c && capText(key, c);
+    if (t) caps.push({ key, ...t, src: sources(c[1]) });
+  }
+  return {
+    er: h.er == null ? null : !!h.er, erSrc: sources(h.eq), stufe: h.st || null, stufeLabel: STUFE[h.st] || '',
+    tel: (h.tel || []).map(([art, nr, q]) => ({ art, label: TEL[art] || 'Telefon', nr, src: source(q) })),
+    caps, fach: (h.fach || []).filter(k => FACH[k]).map(key => ({ key, label: FACH[key] })), fachSrc: sources(h.fq), stand: prof.stand, anm: h.anm || '',
+  };
+}
+/** Eingang für den Bedarf (Kindernotaufnahme, Kreißsaal …), sonst das übliche Navigationsziel */
+function door(p, d) {
+  const r = d.door && (kliniken[p.id]?.routes || []).find(r => d.door.test(clean(r.zna)));
+  return r ? { lat: r.lat, lon: r.lon, label: r.zna, street: r.street, side: r.side } : target(p.id);
+}
 
 // ---------- Ziel ----------
 // Ohne Notaufnahme zählen nur Zufahrten, deren Name die Einschränkung selbst nennt („nur Kinder …“)
@@ -208,10 +350,11 @@ function measure(p, origin, times, at) {
 // Ohne Fahrzeit grob aus der Luftlinie, damit beides gemeinsam sortiert werden kann
 const cost = (r, times) => r.km == null ? Infinity : times ? r.min ?? r.km * 1.4 : r.km;
 
-/** Ziele filtern und sortieren. Mit Suchtext gelten alle Kategorien. */
-function query({ q = '', cats, origin, times, limit = 60 } = {}) {
+/** Ziele filtern und sortieren. Mit Suchtext gelten alle Kategorien. need: nur Häuser, die den Bedarf decken. */
+function query({ q = '', cats, origin, times, limit = 60, need } = {}) {
   let words = parse(q);
-  const all = own.length ? points.concat(own) : points;
+  const d = need && (needDef(need) || { key: need });
+  const all = d ? points.filter(p => fits(p, d) >= (bar[d.key] || 2)) : own.length ? points.concat(own) : points;
   const found = [];
   if (!words.length) {
     const want = cats ? new Set(cats instanceof Set || Array.isArray(cats) ? cats : Object.keys(cats).filter(k => cats[k])) : null;
@@ -252,7 +395,7 @@ function query({ q = '', cats, origin, times, limit = 60 } = {}) {
 /** Die n nächsten Notaufnahmen: [{point,km,min,est,unsure,target}]. Der erste Eintrag trägt ggf. `nearer`. */
 function nextErs(origin, times, n = 5) {
   if (!origin) return [];
-  const usable = p => (p.cat === 'kh' || p.cat === 'zna') && !p.cc && !SPECIAL.test(clean(p.name)) && !/^(Psychiatrie|Neurologie)/.test(p.info);
+  const usable = general;
   const clinics = points.filter(p => p.cat === 'kh' && p.er === true && usable(p));
   const sure = clinics.concat(points.filter(z => z.cat === 'zna' && z.er === true && usable(z) && !clinics.some(c => near(c, z, 0.6))));
   const unknown = points.filter(p => p.cat === 'kh' && p.er === null && usable(p));
@@ -273,6 +416,33 @@ function nextErs(origin, times, n = 5) {
 }
 /** Nächste Notaufnahme für die Startkarte. unsure = Notaufnahme laut Daten nicht belegt. */
 const nextEr = (origin, times) => nextErs(origin, times, 1)[0] || null;
+/**
+ * Die n nächsten Häuser für einen Bedarf: [{point,km,min,est,target,cap:{label,detail}|null,unsure?,nearer?}].
+ * 'zna' wie nextErs(). Sonst nur Häuser mit belegter Fähigkeit, nach Fahrzeit; target ist der passende Eingang.
+ * unsure = bisher belegt kein Haus die strenge Stufe (Herzkatheter: 24 h), dann zählen alle mit der Einschränkung in cap.detail;
+ * nearer am ersten = näheres Haus mit dieser Einschränkung.
+ */
+function nextFor(need, origin, times, n = 4) {
+  const d = needDef(need);
+  if (!d || d.key === 'zna') return nextErs(origin, times, n).map(r => ({ ...r, cap: null }));
+  if (!origin) return [];
+  const sure = [], maybe = [];
+  for (const p of points) { const f = fits(p, d); if (f) (f === 2 ? sure : maybe).push(p); }
+  const rank = list => list.map(p => measure(p, origin, times)).sort((a, b) => cost(a, times) - cost(b, times));
+  // Kein Zusammenfassen nach Nähe: Nachbarn auf einem Gelände (Herzzentrum neben Uniklinikum) sind verschiedene Häuser
+  const out = rank(sure.length ? sure : maybe).slice(0, n)
+    .map(r => ({ ...r, target: door(r.point, d), cap: capFor(r.point, d), ...(!sure.length && { unsure: true }) }));
+  if (out.length && sure.length) {
+    const u = rank(maybe)[0];
+    if (u && cost(u, times) < cost(out[0], times) * 0.85) out[0].nearer = { point: u.point, km: u.km, min: u.min, cap: capFor(u.point, d) };
+  }
+  return out;
+}
+/** Nur für Tests und Werkzeuge: Steckbriefe (Format data/profile.json) ersetzen, null = keine */
+function setProfile(pf) {
+  if (!raw) throw new Error('erst load()');
+  build(pf); own.forEach(index);
+}
 
 // ---------- Orte ----------
 const cell = (lat, lon) => Math.round(lat * 10) + ',' + Math.round(lon * 10);
@@ -308,7 +478,9 @@ function townsAlong(coords, maxKm = 1.5) {
 }
 
 export const catalog = {
-  load, get, query, target, nextEr, nextErs, areaLabel, townsAlong, setOwn,
+  load, get, query, target, nextEr, nextErs, nextFor, suits, profile, areaLabel, townsAlong, setOwn, setProfile,
+  /** Bedarfe mit mindestens einem Haus: [{key, chip, sign, main}]; main = Taste auf dem Start, sonst unter „Mehr“. Vor load(): nur Notaufnahme. */
+  get NEEDS() { return needs.length ? needs : needs = [Object.freeze((({ key, chip, sign }) => ({ key, chip, sign, main: true }))(NEED[0]))]; },
   /** Plan wie in kliniken.json (img relativ zu v4/) */
   plan: async id => { await load(); return kliniken[get(id)?.id] || null; },
   /** Engstellen: [{lat,lon,h,w,name,ref,kind}] */

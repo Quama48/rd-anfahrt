@@ -31,6 +31,7 @@
                                         → value oder null (Esc, Hintergrund). body: Text, html``, Node. kind: 'stark' | 'linie' | 'rot'.
                                         value darf eine Funktion (dialog) => Ergebnis sein (auch async); undefined = Dialog bleibt offen,
                                         geworfene Fehler erscheinen im Dialog.
+   kind: 'auswahl' = Aktionen als zweispaltige Liste zum Antippen
    await confirm({ title, body, ok: 'Löschen', danger: true })  → true/false
    notice({ id, icon, title, text, action, run })  bleibender Hinweis oben über der Karte, mit Schließen-Knopf. → Entfernen           */
 
@@ -140,7 +141,7 @@ function measure() {
     else peek = top + (foot || safeB);
     root.style.setProperty('--foot', foot + 'px');
   }
-  peek = Math.round(Math.min(Math.max(peek, 96), H * .6));
+  peek = Math.round(Math.min(Math.max(peek, 96), H * (H < 480 ? .75 : .6)));   // Querformat: lieber weniger Karte als ein halber Wegweiser
   snaps = { peek, half: Math.min(Math.max(Math.round(H * .55), peek + 60), max), full: max };
   if (!drag) settle(!placed);
 }
@@ -317,7 +318,7 @@ function parseHash() {
 }
 const idx = () => history.state?.i ?? 0;
 // Koordinaten und Namen nur im Arbeitsspeicher: Der Browser sichert history.state auf der Platte.
-const full = new Map(), publicOnly = p => ({ ...(p?.id != null && { id: p.id }), ...(p?.q && { q: p.q }) });
+const full = new Map(), publicOnly = p => ({ ...(p?.id != null && { id: p.id }) });   // auch q nicht: Der gewählte Eingang verrät Suche oder Bedarf
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 export function go(name, params = {}, { replace = false } = {}) {
@@ -390,8 +391,8 @@ function build(name, def) {
   v.ctx = {
     head: v.head, foot, actions: $('.view-actions', el), signal: ctl.signal,
     get active() { return cur === v; },
-    /** geheim: Name eines eigenen Orts. Der Fenstertitel landet sonst im Verlauf des Browsers. */
-    setTitle(t, geheim) { v.title.textContent = t; v.tab = geheim ? 'Eigener Ort' : t; if (cur === v) document.title = v.tab + ' – RD Anfahrt'; },
+    /** geheim: eigener Ort (true) oder Ersatztext. Der Fenstertitel landet sonst im Verlauf des Browsers. */
+    setTitle(t, geheim) { v.title.textContent = t; v.tab = geheim === true ? 'Eigener Ort' : geheim || t; if (cur === v) document.title = v.tab + ' – RD Anfahrt'; },
     on(keys, fn) {
       let acc = new Set();
       const run = () => { if (v.gone) return; if (!v.shown) { v.missed.set(fn, run); return; } const c = acc; acc = new Set(); fn(c); };
@@ -437,10 +438,10 @@ const openDialogs = new Set();
 /** Alle Dialoge abbrechen, z. B. beim Sperren */
 export function closeModals() { [...openDialogs].forEach(c => c(null)); }
 
-export function modal({ title, body, actions = [{ label: 'OK', value: true, kind: 'stark' }] }) {
+export function modal({ title, body, kind = '', actions = [{ label: 'OK', value: true, kind: 'stark' }] }) {
   return new Promise(resolve => {
     const d = document.createElement('dialog'), before = document.activeElement;
-    d.className = 'modal dlg'; d.setAttribute('aria-labelledby', 'dlg-title');
+    d.className = 'modal dlg ' + kind; d.setAttribute('aria-labelledby', 'dlg-title');
     render(d, html`<h2 id="dlg-title" tabindex="-1">${title}</h2><div class="dlg-body inhalt"></div><p class="dlg-error" role="alert" hidden></p>
       <div class="dlg-actions btns">${actions.map((a, i) => html`<button type="button" data-i="${i}" class="btn ${a.kind || 'linie'}">${a.label}</button>`)}</div>`);
     const box = $('.dlg-body', d), err = $('.dlg-error', d);

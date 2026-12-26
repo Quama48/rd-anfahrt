@@ -31,4 +31,5 @@
 .set-more p { margin-bottom: var(--s3); font: var(--f-klein); line-height: 1.45; }
 .set-more h4 { margin: var(--s2) 0 4px; font: var(--f-klein); font-weight: 600; }
 .set-more pre { max-height: 240px; overflow: auto; padding: var(--s3); border-radius: var(--r-s); background: var(--raised); font: 500 .8125rem/1.4 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.set-links a { display: flex; align-items: center; min-height: var(--tap); }
 .set-src { display: grid; gap: 4px; color: var(--muted); font: var(--f-klein); line-height: 1.35; }

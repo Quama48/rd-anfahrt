@@ -3,7 +3,7 @@
 // Das Bild wird nur per CSS-Transform bewegt, das Overlay liegt unverzerrt darüber: Linien, Schilder und Schrift bleiben beim Zoomen gleich groß.
 // Koordinaten: q = [0…1, 0…1] im Bild, p = Bildpunkte (iw × ih), Bildschirm = p * s + t.
 import { $, html, raw, render, toast, navigate, on as delegate } from '../core/dom.js';
-import { on, state } from '../core/state.js';
+import { on, set, state } from '../core/state.js';
 import { catalog } from '../data/catalog.js';
 import { vault } from '../data/vault.js';
 import { icon } from './icons.js';
@@ -330,7 +330,7 @@ view('plan', {
     const acts = {
       back,
       zoom: () => near ? plan.overview() : sel >= 0 ? plan.focus(sel) : plan.zoomIn(plan.aim()),
-      nav: () => { navigate(state.settings.navApp, list[sel] || catalog.target(id, q)); autoCheck(p); },
+      nav: () => { navigate(state.settings.navApp, list[sel] || catalog.target(id, q)); autoCheck(p); set({ need: 'zna' }); },
       mark: async () => { if (await askUnlock() && !ctx.signal.aborted) mode(true); },
       cancel: () => mode(false),
       save: async () => {

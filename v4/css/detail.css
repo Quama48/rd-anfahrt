@@ -33,3 +33,22 @@
 .d-notiztext { white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 .d-mehr .fein { margin-top: var(--s4); }
 .view-detail .view-title { hyphens: manual; }   /* Trennstellen setzt detail.js, sonst „Klini-kum“ */
+
+/* Anrufen und Steckbrief: Linien statt Kästen, nur der gewählte Bedarf steht auf einer Fläche */
+.d-tel { display: grid; gap: var(--s2); margin-top: var(--s4); }
+.d-tel:empty { display: none; }
+.d-tel .btn { justify-content: flex-start; flex-wrap: wrap; row-gap: 2px; }
+.d-nr { margin-left: auto; font: 700 1.125rem/1.1 var(--schrift-sc); font-variant-numeric: tabular-nums; }
+.d-steckbrief .abschnitt { margin-top: var(--s6); }
+.d-bedarf { margin-bottom: var(--s2); }
+.d-kann > li { display: grid; gap: 1px; padding: 9px 0; border-bottom: 1px solid var(--line); line-height: 1.25; }
+.d-kann > li:last-child { border-bottom: 0; }
+.d-kann b { font-weight: 600; }
+.d-kann small { color: var(--muted); }
+.d-fach { margin-top: var(--s2); font: var(--f-klein); line-height: 1.4; }
+.d-steckbrief .fein { margin-top: var(--s2); }
+.d-quellen summary { display: flex; align-items: center; min-height: var(--tap); font: var(--f-klein); font-weight: 600; text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 4px; cursor: pointer; }
+.d-quellen summary::-webkit-details-marker { display: none; }
+.d-quellen li > * { display: grid; gap: 1px; align-content: center; min-height: var(--tap); padding: 6px 0; font: var(--f-klein); line-height: 1.3; text-decoration: none; overflow-wrap: anywhere; }
+.d-quellen a b { text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.d-quellen small { color: var(--muted); }
