@@ -1,37 +1,29 @@
 # Klinik-Steckbriefe: Widersprüche und Hinweise
 
-Erzeugt von `tools/profile.py` am 26.12.2026 aus `a.json`, `b.json`. Nicht von Hand ändern: Entscheidungen gehören nach `entscheid.json` (gleiches Format wie a/b, gewinnt immer).
+Erzeugt von `tools/profile.py` am 26.12.2026 aus `a.json`, `b.json` und `entscheid.json`. Nicht von Hand ändern: Entscheidungen gehören nach `entscheid.json` (gleiches Format wie a/b, gewinnt immer).
 
-121 Häuser mit Steckbrief, 179 Quellen, 3 Dubletten zusammengelegt, 9 Einträge gestrichen, 7 neue Häuser.
+121 Häuser mit Steckbrief, 189 Quellen, 3 Dubletten zusammengelegt, 9 Einträge gestrichen, 7 neue Häuser.
 
 ## Abdeckung je Bedarf
 
 - Notaufnahme: 53
 - Schlaganfall (Stroke Unit): 30
-- Schlaganfall (nur Telemedizin, zählt nicht): 19
-- Thrombektomie: 11
+- Schlaganfall (nur Telemedizin, zählt nicht): 18
+- Thrombektomie: 12
 - Herz (Katheter 24 h): 32
-- Herz (Katheter, 24 h nicht belegt): 4
-- Trauma: 47
+- Herz (Katheter, 24 h nicht belegt): 5
+- Trauma: 45
 - Kind: 24
 - Geburt: 41
 - Psychiatrie: 24
 - Neurochirurgie: 8
 - Verbrennung: 5
 
-## Widersprüche zwischen den Recherchen (7)
+## Widersprüche zwischen den Recherchen (0)
 
 Bis zur Entscheidung gilt der vorsichtige Wert in der letzten Spalte (bei der Notaufnahme bleibt damit der bisherige Stand aus `er.json`).
 
-| Haus | Angabe | Recherche | übernommen |
-|---|---|---|---|
-| Diakonissenkrankenhaus, Dresden (`r5378217`) | geburt | a: `"klinik"` · b: `"schwerpunkt"` | `klinik` |
-| St. Elisabeth-Krankenhaus, Leipzig (`w1199902953`) | geburt | a: `"klinik"` · b: `"schwerpunkt"` | `klinik` |
-| Sana Klinikum Borna, Borna (`w124086076`) | geburt | a: `"pnz2"` · b: `"schwerpunkt"` | `schwerpunkt` |
-| Erzgebirgsklinikum Annaberg, Annaberg-Buchholz (`w133196882`) | geburt | a: `"schwerpunkt"` · b: `"klinik"` | `klinik` |
-| Krankenhaus St. Joseph-Stift, Dresden (`w232633239`) | geburt | a: `"klinik"` · b: `"schwerpunkt"` | `klinik` |
-| Rudolf Virchow Klinikum Glauchau, Glauchau (`w233304989`) | geburt | a: `"schwerpunkt"` · b: `"klinik"` | `klinik` |
-| Pleißental-Klinik, Werdau (`w627275751`) | geburt | a: `"klinik"` · b: `"schwerpunkt"` | `klinik` |
+Keine.
 
 ## Notaufnahme: Änderungen gegenüber dem bisherigen Stand (5)
 
@@ -73,9 +65,49 @@ Keine.
 - `k5122012330` Sana Klinikum Zwenkau, Zwenkau · Pestalozzistraße 9, 04442 Zwenkau · Sachsen
 - `k5134912647` Michels Neurologisches Rehabilitationszentrum Leipzig, Bennewitz · Muldentalweg 1, 04828 Bennewitz · Sachsen
 
-## Entschieden über entscheid.json (0)
+## Entschieden über entscheid.json (41)
 
-Keine.
+- Diakomed, Hartmannsdorf (`n146511946`): anm ersetzt
+- Erzgebirgsklinikum Annaberg, Annaberg-Buchholz (`w133196882`): anm ersetzt
+- Klinikum Döbeln, Döbeln (`w324754549`): anm ersetzt
+- Klinikum Oberlausitzer Bergland, Ebersbach-Neugersdorf (`w189403676`): tel ersetzt
+- Klinikum Oberlausitzer Bergland, Ebersbach-Neugersdorf (`w189403676`): anm ersetzt
+- Klinikum Oberlausitzer Bergland, Zittau (`w74130654`): anm ersetzt
+- Krankenhaus Bischofswerda, Bischofswerda (`w37030783`): anm ersetzt
+- Krankenhaus St. Joseph-Stift, Dresden (`w232633239`): anm ersetzt
+- Kreiskrankenhaus Torgau „J. Kentmann“, Torgau (`w18117043`): anm ersetzt
+- Kreiskrankenhaus Zschopau, Zschopau (`w42807680`): anm ersetzt
+- Oberlausitz-Kliniken, Bautzen (`w162129467`): anm ersetzt
+- Pleißental-Klinik, Werdau (`w627275751`): anm ersetzt
+- Universitätsklinikum Carl Gustav Carus, Dresden (`r6205279`): tel ersetzt
+- Sana Kliniken Niederlausitz,  (`w26480964`): anm ersetzt
+- Christliches Klinikum Halle (Saale) - Standort Dölau, Halle (Saale) (`w184130233`): anm ersetzt
+- Ev. Krankenhaus Paul Gerhardt Stift, Wittenberg (`w143475661`): anm ersetzt
+- SRH Klinikum Zeitz, Zeitz (`w87442055`): anm ersetzt
+- Diakomed, Hartmannsdorf (`n146511946`): stroke = `telesu` (Recherche: b: tele)
+- Diakonissenkrankenhaus, Dresden (`r5378217`): geburt = `schwerpunkt` (Recherche: a: klinik, b: schwerpunkt)
+- St. Elisabeth-Krankenhaus, Leipzig (`w1199902953`): geburt = `schwerpunkt` (Recherche: a: klinik, b: schwerpunkt)
+- Sana Klinikum Borna, Borna (`w124086076`): geburt = `schwerpunkt` (Recherche: a: pnz2, b: schwerpunkt)
+- Erzgebirgsklinikum Annaberg, Annaberg-Buchholz (`w133196882`): herz = `pci24` (Recherche: a: pci, b: pci)
+- Erzgebirgsklinikum Annaberg, Annaberg-Buchholz (`w133196882`): geburt = `klinik` (Recherche: a: schwerpunkt, b: klinik)
+- Klinikum Pirna, Pirna (`w1353805061`): trauma = `ltz` (Recherche: nichts)
+- Ev. Krankenhaus Paul Gerhardt Stift, Wittenberg (`w143475661`): herz = `pci` (Recherche: b: pci24)
+- Ev. Krankenhaus Paul Gerhardt Stift, Wittenberg (`w143475661`): trauma = `entfernt` (Recherche: b: ltz)
+- Oberlausitz-Kliniken, Bautzen (`w162129467`): stroke = `tele` (Recherche: a: ja, b: tele)
+- Kreiskrankenhaus Torgau „J. Kentmann“, Torgau (`w18117043`): trauma = `ltz` (Recherche: b: rtz)
+- Christliches Klinikum Halle (Saale) - Standort Dölau, Halle (Saale) (`w184130233`): stroke = `ueberregional` (Recherche: b: ueberregional)
+- Klinikum Oberlausitzer Bergland, Ebersbach-Neugersdorf (`w189403676`): stroke = `entfernt` (Recherche: b: tele)
+- Klinikum Altenburger Land, Altenburg (`w206817866`): stroke = `ueberregional +tx` (Recherche: b: ueberregional)
+- Krankenhaus St. Joseph-Stift, Dresden (`w232633239`): geburt = `klinik` (Recherche: a: klinik, b: schwerpunkt)
+- Rudolf Virchow Klinikum Glauchau, Glauchau (`w233304989`): geburt = `klinik` (Recherche: a: schwerpunkt, b: klinik)
+- Sana Kliniken Niederlausitz,  (`w26480964`): herz = `pci24 +cpu` (Recherche: b: pci)
+- Klinikum Döbeln, Döbeln (`w324754549`): herz = `pci` (Recherche: a: pci, b: pci24)
+- Krankenhaus Bischofswerda, Bischofswerda (`w37030783`): trauma = `entfernt` (Recherche: b: ltz)
+- Pleißental-Klinik, Werdau (`w627275751`): geburt = `klinik` (Recherche: a: klinik, b: schwerpunkt)
+- SRH Wald-Klinikum Gera, Gera (`w706095879`): stroke = `ueberregional +tx` (Recherche: b: ueberregional)
+- SRH Wald-Klinikum Gera, Gera (`w706095879`): herz = `pci24` (Recherche: nichts)
+- Klinikum Oberlausitzer Bergland, Zittau (`w74130654`): herz = `pci` (Recherche: a: pci, b: pci24)
+- SRH Klinikum Zeitz, Zeitz (`w87442055`): trauma = `entfernt` (Recherche: b: ltz)
 
 ## Verworfen oder nicht verwertbar (0)
 
@@ -85,11 +117,11 @@ Keine.
 
 Keine.
 
-## Nur von einer Recherche belegt (übernommen; a = Krankenhausplan und b = Fachregister ergänzen sich) (84)
+## Nur von einer Recherche belegt (übernommen; a = Krankenhausplan und b = Fachregister ergänzen sich) (82)
 
 - Klinikum Chemnitz, Dresdner Straße (Psychiatrie), Chemnitz (`k5085012955`): psych = ja nur a
 - Herzzentrum Dresden, Dresden (`k5105813778`): herz = pci24 nur b (sonst „pci“); herz.cpu nur b
-- Diakomed, Hartmannsdorf (`n146511946`): stroke = tele nur b; trauma = ltz nur b
+- Diakomed, Hartmannsdorf (`n146511946`): trauma = ltz nur b
 - Klinikum Fichtelgebirge (Haus Marktredwitz), Marktredwitz (`n1606659673`): herz = pci24 nur b
 - Diakonie Kliniken Zschadraß, Colditz (`n4774412743`): psych = ja nur a
 - Sächsisches Krankenhaus Altscherbitz, Schkeuditz (`r12256066`): stroke = regional nur b (sonst „ja“); psych = ja nur a
@@ -109,22 +141,21 @@ Keine.
 - Erzgebirgsklinikum Annaberg, Annaberg-Buchholz (`w133196882`): stroke = ja nur a; trauma = ltz nur b; kind.zna nur b; psych = ja nur a
 - Klinikum Pirna, Pirna (`w1353805061`): stroke = tele nur b; herz = pci24 nur b (sonst „pci“); kind.zna nur b; psych = ja nur a
 - Fachkrankenhaus Bethanien Hochweitzschen – Zentrum für Psychosoziale Medizin, Großweitzschen (`w1382275066`): psych = ja nur a
-- Ev. Krankenhaus Paul Gerhardt Stift, Wittenberg (`w143475661`): herz = pci24 nur b; trauma = ltz nur b; geburt = schwerpunkt nur b
+- Ev. Krankenhaus Paul Gerhardt Stift, Wittenberg (`w143475661`): geburt = schwerpunkt nur b
 - Fachkrankenhaus Hubertusburg, Wermsdorf (`w151344935`): stroke = regional nur b (sonst „ja“); psych = ja nur a
 - Kreiskrankenhaus Weißwasser, Weißwasser/O.L. (`w1550424508`): stroke = tele nur b
-- Oberlausitz-Kliniken, Bautzen (`w162129467`): stroke = ja nur a (sonst „tele“); herz = pci24 nur b (sonst „pci“); trauma = rtz nur b; kind.zna nur b
+- Oberlausitz-Kliniken, Bautzen (`w162129467`): herz = pci24 nur b (sonst „pci“); trauma = rtz nur b; kind.zna nur b
 - Heinrich-Braun-Klinikum, Standort Karl-Keil-Straße, Zwickau (`w162613711`): stroke = ueberregional nur b (sonst „ja“); stroke.tx nur b; herz = pci24 nur b (sonst „pci“); herz.cpu nur b; trauma = uetz nur b; psych = ja nur a; neurochir = ja nur a
 - Krankenhaus Küchwald, Chemnitz (`w164779980`): herz = pci24 nur b (sonst „pci“)
-- Kreiskrankenhaus Torgau „J. Kentmann“, Torgau (`w18117043`): stroke = tele nur b; trauma = rtz nur b; kind.zna nur b
-- Christliches Klinikum Halle (Saale) - Standort Dölau, Halle (Saale) (`w184130233`): stroke = ueberregional nur b; herz = pci24 nur b
-- Klinikum Oberlausitzer Bergland, Ebersbach-Neugersdorf (`w189403676`): stroke = tele nur b
+- Kreiskrankenhaus Torgau „J. Kentmann“, Torgau (`w18117043`): stroke = tele nur b; kind.zna nur b
+- Christliches Klinikum Halle (Saale) - Standort Dölau, Halle (Saale) (`w184130233`): herz = pci24 nur b
 - St.-Marien-Krankenhaus Dresden, Dresden (`w19090800`): stroke = ja nur a; psych = ja nur a
 - Klinik Weißenfels, Weißenfels (`w194815022`): herz = pci24 nur b
 - Krankenhaus Lauchhammer, Lauchhammer (`w194999002`): geburt = schwerpunkt nur b
 - Landkreis Mittweida Krankenhaus, Mittweida (`w196967433`): trauma = ltz nur b; kind.zna nur b
 - Helios Vogtland-Klinikum Plauen, Plauen (`w199053738`): stroke = regional nur b (sonst „ja“); herz = pci24 nur b (sonst „pci“); herz.cpu nur b; trauma = rtz nur b; kind = klinik nur a; psych = ja nur a; neurochir = ja nur a
 - Zeisigwaldkliniken Bethanien Chemnitz, Chemnitz (`w205402586`): trauma = ltz nur b
-- Klinikum Altenburger Land, Altenburg (`w206817866`): stroke = ueberregional nur b; trauma = rtz nur b; geburt = schwerpunkt nur b
+- Klinikum Altenburger Land, Altenburg (`w206817866`): trauma = rtz nur b; geburt = schwerpunkt nur b
 - Klinikum Weißer Hirsch, Dresden (`w209237561`): psych = ja nur a
 - Klinikum Flemmingstraße, Chemnitz (`w23035602`): stroke.tx nur b; trauma = uetz nur b; kind.zna nur b; neurochir = ja nur a
 - Krankenhaus St. Joseph-Stift, Dresden (`w232633239`): stroke = tele nur b
@@ -133,17 +164,17 @@ Keine.
 - BG Klinikum Bergmannstrost Halle (Saale), Halle (Saale) (`w24733974`): stroke = ueberregional nur b; trauma = uetz nur b; brand = zentrum nur b
 - Kreiskrankenhaus Greiz, Greiz (`w25323416`): herz = pci24 nur b
 - Universitätsklinikum Halle (Saale), Halle (Saale) (`w26383640`): stroke = ueberregional nur b; herz = pci24 nur b; trauma = uetz nur b; geburt = pnz1 nur b; brand = kinder nur b
-- Sana Kliniken Niederlausitz,  (`w26480964`): stroke = regional nur b; herz = pci nur b; trauma = rtz nur b
+- Sana Kliniken Niederlausitz,  (`w26480964`): stroke = regional nur b; trauma = rtz nur b
 - HELIOS Klinik Leisnig, Leisnig (`w265966761`): stroke = tele nur b
 - Goitzsche Klinikum, Bitterfeld-Wolfen (`w26735250`): herz = pci24 nur b; trauma = rtz nur b; geburt = schwerpunkt nur b
 - St. Johannes Krankenhaus, Kamenz (`w290598921`): stroke = tele nur b; trauma = ltz nur b
 - Helios Weißeritztal-Kliniken Klinikum Freital, Freital (`w298578620`): stroke = tele nur b; trauma = rtz nur b
 - Christliches Klinikum Halle (Saale) - Standort St. Elisabeth, Halle (Saale) (`w303956275`): herz = pci24 nur b; geburt = pnz1 nur b
-- Klinikum Döbeln, Döbeln (`w324754549`): herz = pci24 nur b (sonst „pci“); trauma = ltz nur b
+- Klinikum Döbeln, Döbeln (`w324754549`): trauma = ltz nur b
 - DRK Krankenhaus Chemnitz-Rabenstein, Chemnitz (`w32611814`): kind = klinik nur a
 - Kreiskrankenhaus Freiberg, Freiberg (`w357141688`): stroke = regional nur b (sonst „ja“); herz = pci24 nur b (sonst „pci“); trauma = rtz nur b; kind = klinik nur a
 - Städtisches Klinikum Dresden-Neustadt, Dresden (`w364588888`): trauma = rtz nur b; kind.zna nur b
-- Krankenhaus Bischofswerda, Bischofswerda (`w37030783`): stroke = tele nur b; trauma = ltz nur b
+- Krankenhaus Bischofswerda, Bischofswerda (`w37030783`): stroke = tele nur b
 - Klinik Eilenburg, Eilenburg (`w397312810`): stroke = tele nur b
 - Evangelisches Diakonissenkrankenhaus Leipzig, Leipzig (`w400738359`): trauma = ltz nur b
 - Klinikum Obergöltzsch, Rodewisch (`w400767601`): trauma = ltz nur b; kind = klinik nur a
@@ -163,12 +194,11 @@ Keine.
 - Pleißental-Klinik, Werdau (`w627275751`): trauma = ltz nur b
 - Asklepios Fachklinikum Wiesen, Wildenfels (`w656871513`): psych = ja nur a
 - Städtisches Klinikum Dessau - Standort Auenweg, Dessau-Roßlau (`w686464216`): herz = pci24 nur b; trauma = uetz nur b; geburt = pnz2 nur b
-- SRH Wald-Klinikum Gera, Gera (`w706095879`): stroke = ueberregional nur b; trauma = rtz nur b; geburt = pnz2 nur b
-- Klinikum Oberlausitzer Bergland, Zittau (`w74130654`): stroke = tele nur b; herz = pci24 nur b (sonst „pci“); trauma = ltz nur b; kind = klinik nur a
+- SRH Wald-Klinikum Gera, Gera (`w706095879`): trauma = rtz nur b; geburt = pnz2 nur b
+- Klinikum Oberlausitzer Bergland, Zittau (`w74130654`): stroke = tele nur b; trauma = ltz nur b; kind = klinik nur a
 - Elblandklinikum Meißen, Meißen (`w776357436`): stroke = regional nur b (sonst „ja“); trauma = ltz nur b; kind = klinik nur a
 - Sana Klinikum Grimma, Grimma (`w779049608`): stroke = tele nur b
 - Elblandklinikum Riesa, Riesa (`w81148433`): herz = pci24 nur b (sonst „pci“); trauma = rtz nur b; kind = klinik nur a
-- SRH Klinikum Zeitz, Zeitz (`w87442055`): trauma = ltz nur b
 - Sana Klinikum Wurzen, Wurzen (`w89058781`): stroke = tele nur b; kind = klinik nur a
 - Carl-von-Basedow-Klinikum, Merseburg (`w989866000`): herz = pci24 nur b; trauma = ltz nur b; geburt = schwerpunkt nur b
 

@@ -22,7 +22,8 @@ export function parseStreets(buf) {
   ix.townKey = h.towns.map(t => ' ' + clean(t));
   const words = new Set();
   for (const k of ix.key.concat(ix.townKey)) for (const w of k.split(' ')) if (w.length > 3 && !/\d/.test(w)) words.add(w);
-  ix.vocab = [...words]; ix.fuzzy = new Map();
+  ix.byLetter = new Map(); ix.fuzzy = new Map();
+  for (const w of words) { if (!ix.byLetter.has(w[0])) ix.byLetter.set(w[0], []); ix.byLetter.get(w[0]).push(w); }
   return ix;
 }
 
@@ -31,7 +32,8 @@ function alike(ix, w) {
   let f = ix.fuzzy.get(w);
   if (!f) {
     let max = w.length >= 8 ? 2 : 1; f = [];
-    for (const t of ix.vocab) {
+    // Der Anfangsbuchstabe stimmt fast immer (oder ist mit dem zweiten vertauscht bzw. fehlt): spart neun Zehntel der Vergleiche
+    for (const c of new Set([w[0], w[1]])) for (const t of ix.byLetter.get(c) || []) {
       if (t.length < w.length - max) continue;
       const d = typoDist(w, t.slice(0, w.length + max));
       if (d < max) { max = d; f = [t]; } else if (d === max) f.push(t);
@@ -49,7 +51,7 @@ const label = (ix, s) => {
 
 /**
  * Straßen suchen. Mehrere Wörter: alle müssen im Namen stehen – oder der Rest nennt den Ort („bahnhofstr pirna“).
- * Reihenfolge: genauer Name, Wortanfang, Wortmitte, Tippfehler; darin das Nächste zu `near` zuerst.
+ * Reihenfolge: genauer Name, Namensanfang, Wortanfang, Wortmitte, Tippfehler; darin das Nächste zu `near` zuerst.
  * @param {string} q Suchtext; Hausnummern werden überlesen
  * @param {{lat:number,lon:number}} [near]
  * @returns {{name:string, lat:number, lon:number, town:string, kind:number, km?:number}[]} kind: 0 Straße, 1 Zufahrt/Fußgängerzone, 2 Wald-/Feldweg
@@ -61,49 +63,55 @@ export function searchStreets(ix, q, near, limit = 20) {
   if (!words.length || words.join('').length < 2) return [];
   words = words.slice(0, 6);
   const { key, flat, first, townKey } = ix, N = key.length, full = (1 << words.length) - 1;
-  const whole = words.join(' '), packed = words.join('');
   // „goerlitzer“ = „görlitzer“
   const variants = w => { const f = w.replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u'); return f === w ? [w] : [w, f]; };
-  let alts = words.map(variants), typo = false;
+  let alts = words.map(variants), typo = false, guess = [];
   const inTown = a => townKey.some(t => a.some(x => t.includes(' ' + x)));
-  // Je Name: welche Wörter stehen darin (Bitmaske), und wie gut (3 Wortanfang, 2 irgendwo)
+  // Je Name: welche Wörter stehen darin (Bitmaske) und ob jedes an einem Wortanfang steht
   const scan = () => {
-    const mask = new Uint8Array(N), lvl = new Uint8Array(N).fill(3), seen = new Uint8Array(words.length);
+    const mask = new Uint8Array(N), start = new Uint8Array(N), seen = new Uint8Array(words.length);
     for (let i = 0; i < N; i++) {
-      const k = key[i];
+      const k = key[i]; let all = 1;
       for (let w = 0; w < alts.length; w++) {
         let l = 0;
-        for (const a of alts[w]) { if (k.includes(' ' + a)) { l = 3; break; } if (k.includes(a)) l = 2; }
-        if (l) { mask[i] |= 1 << w; seen[w] = 1; if (l < lvl[i]) lvl[i] = l; }
+        // auch zusammengeschrieben: „karlmarxstr“ steht in „Karl-Marx-Straße“
+        for (const a of alts[w]) { if (k.includes(' ' + a)) { l = 2; break; } if (k.includes(a) || flat[i].includes(a)) l = 1; }
+        if (l) { mask[i] |= 1 << w; seen[w] = 1; if (l < 2) all = 0; }
       }
-      // Zusammen- oder auseinandergeschrieben: „Haupt Str“, „Dr Külz Ring“
-      if (mask[i] !== full && packed.length > 3) { const at = flat[i].indexOf(packed); if (at >= 0) { mask[i] = full; lvl[i] = at ? 2 : 3; } }
+      start[i] = all;
     }
-    return { mask, lvl, seen };
+    return { mask, start, seen };
   };
   let m = scan();
-  const lost = words.map((w, i) => !m.seen[i] && !inTown(alts[i]) && w.length >= 4 && !m.mask.includes(full));
+  const lost = words.map((w, i) => !m.seen[i] && w.length >= 4 && !inTown(alts[i]));
   if (lost.some(Boolean)) {
-    alts = alts.map((a, i) => { const f = lost[i] ? alike(ix, words[i]) : []; if (f.length) typo = true; return f.length ? a.concat(f) : a; });
+    alts = alts.map((a, i) => { const f = lost[i] ? alike(ix, words[i]) : []; if (f.length) { typo = true; guess = guess.concat(f); } return f.length ? a.concat(f) : a; });
     if (typo) m = scan();
   }
+  // Die Wörter, die im Namen stehen, zusammengeschoben; „…str“ meint „…straße“
+  const packs = new Map();
+  const pack = got => {
+    let p = packs.get(got);
+    if (!p) { const t = words.filter((_, w) => got >> w & 1).join(''); packs.set(got, p = [t, t.replace(/str$/, 'strasse')]); }
+    return p;
+  };
   const hits = [], kx = near ? Math.cos(near.lat * RAD) * 111.32 : 0;
   const townOk = new Map();   // Ort+Ortsteil → passen die übrigen Wörter?
   for (let i = 0; i < N; i++) {
     const got = m.mask[i]; if (!got) continue;
-    const exact = key[i] === ' ' + whole + ' ' || flat[i] === packed;
+    // 4 genau dieser Name · 3,5 Name beginnt so · 3 jedes Wort an einem Wortanfang · 2 irgendwo; Tippfehler immer darunter
+    const [p, px] = pack(got);
+    // Tippfehler: gegen die eingesetzten Wörter prüfen („hauptstrase“ meint zuerst die Hauptstraße, dann die Alte Hauptstraße)
+    const rank = typo ? (guess.some(g => flat[i] === g) ? 1 : guess.some(g => flat[i].startsWith(g)) ? 0.5 : m.start[i] ? 0 : -1)
+      : flat[i] === p || flat[i] === px ? 4 : flat[i].startsWith(p) ? 3.5 : m.start[i] ? 3 : 2;
     for (let s = first[i]; s < first[i + 1]; s++) {
-      let rank = typo ? 1 : exact ? 4 : m.lvl[i];
       if (got !== full) {
-        const id = ix.town[s] * 65536 + ix.sub[s]; let ok = townOk.get(id * 64 + got);
+        const id = (ix.town[s] * 65536 + ix.sub[s]) * 64 + got; let ok = townOk.get(id);
         if (ok === undefined) {
           const t = townKey[ix.town[s]] + townKey[ix.sub[s]];
-          ok = alts.every((a, w) => got >> w & 1 || a.some(x => t.includes(' ' + x)));
-          townOk.set(id * 64 + got, ok);
+          townOk.set(id, ok = alts.every((a, w) => got >> w & 1 || a.some(x => t.includes(' ' + x))));
         }
         if (!ok) continue;
-        // Der Name ohne den Ort genau getroffen: „bahnhofstraße pirna“
-        if (!typo && key[i] === ' ' + words.filter((_, w) => got >> w & 1).join(' ') + ' ') rank = 4;
       }
       const lat = ix.lat0 + ix.lat[s] * ix.qlat, lon = ix.lon0 + ix.lon[s] * ix.qlon;
       hits.push({ i, s, rank, lat, lon, d: near ? Math.hypot((lat - near.lat) * 110.57, (lon - near.lon) * kx) : 0 });

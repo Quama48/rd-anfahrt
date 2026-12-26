@@ -1,0 +1,360 @@
+{
+ "stand": "2026-12-26",
+ "quellen": {
+  "dsg": {
+   "titel": "Deutsche Schlaganfall-Gesellschaft, Liste zertifizierter Stroke Units (Datendatei der Übersichtsseite, Stand 01.12.2026), abgerufen 26.12.2026",
+   "url": "https://www.dsg-info.de/stroke-units-neurovaskulaere-netzwerke/"
+  },
+  "sostele": {
+   "titel": "SOS-NET, SOS-TeleNET mit Kooperationskliniken, abgerufen 26.12.2026",
+   "url": "https://www.sos-net.de/das-netzwerk/struktur/sos-telenet-mit-kooperationskliniken"
+  },
+  "cpu": {
+   "titel": "Deutsche Gesellschaft für Kardiologie, zertifizierte Chest Pain Units (Stand 13.11.2026), abgerufen 26.12.2026",
+   "url": "https://cpu.dgk.org/zertifizierte-cpus/"
+  },
+  "pnz": {
+   "titel": "perinatalzentren.org, Standortliste (Versorgungsstufe nach eigener Angabe der Häuser), abgerufen 26.12.2026",
+   "url": "https://perinatalzentren.org/standortliste/"
+  },
+  "khp": {
+   "titel": "Krankenhausplan des Freistaates Sachsen 2026, Teil III (Stand 01.01.2027), abgerufen 26.12.2026",
+   "url": "https://www.gesunde.sachsen.de/download/KHP_2026_Teil_III.pdf"
+  },
+  "tnwos": {
+   "titel": "TraumaNetzwerk Ostsachsen, Netzwerkpartner, abgerufen 26.12.2026",
+   "url": "https://leiteinrichtung-tnw-os.de/netzwerkpartner/"
+  }
+ },
+ "kliniken": [
+  {
+   "id": "n146511946",
+   "name": "Diakomed",
+   "ort": "Hartmannsdorf",
+   "caps": {
+    "stroke": {
+     "lvl": "telesu",
+     "q": [
+      "dsg"
+     ]
+    }
+   },
+   "anm": "DSG-zertifiziert als telemedizinisch vernetzte Stroke Unit (gültig bis 16.09.2028)"
+  },
+  {
+   "id": "w189403676",
+   "name": "Klinikum Oberlausitzer Bergland",
+   "ort": "Ebersbach-Neugersdorf",
+   "caps": {
+    "stroke": null
+   },
+   "tel": [],
+   "anm": "Keine Notaufnahme mehr, nur Akutambulanz Mo–Fr 8–18 Uhr. Intensivstation und Herzkatheter seit August 2026 geschlossen. Notaufnahme des Klinikums: Zittau."
+  },
+  {
+   "id": "w74130654",
+   "name": "Klinikum Oberlausitzer Bergland",
+   "ort": "Zittau",
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "https://klinikum-oberlausitzer-bergland.de/leistungen/klinik-fuer-innere-medizin-1/",
+      "khp"
+     ]
+    }
+   },
+   "anm": "Herzkatheter: 24-h-Bereitschaft in Zittau nicht belegt (die alte Angabe galt für Ebersbach, Labor dort geschlossen). Notfallversorgung Kinder: Modul Stufe 2."
+  },
+  {
+   "id": "w324754549",
+   "name": "Klinikum Döbeln",
+   "ort": "Döbeln",
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "https://klinikum-doebeln.de/unsere-leistungen/kliniken/internistische-klinik/",
+      "khp"
+     ]
+    }
+   },
+   "anm": "Herzkatheter vorhanden, 24-h-Bereitschaft nur aus einer Selbstauskunft bekannt. Als Belegabteilung: Urologie, Gynäkologie."
+  },
+  {
+   "id": "w143475661",
+   "name": "Ev. Krankenhaus Paul Gerhardt Stift",
+   "ort": "Wittenberg",
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/922415dbe6d531b8/ausstattung"
+     ]
+    },
+    "trauma": null
+   },
+   "anm": "Herzkatheter vorhanden, 24-h-Bereitschaft nur aus einer Selbstauskunft bekannt. Traumazentrum (lokal) nicht zweitbestätigt, daher nicht geführt."
+  },
+  {
+   "id": "w133196882",
+   "name": "Erzgebirgsklinikum Annaberg",
+   "ort": "Annaberg-Buchholz",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.erzgebirgsklinikum.de/haus/annaberg/kliniken/klinik-fuer-innere-medizin-i/"
+     ]
+    },
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "anm": "Herzkatheter rund um die Uhr seit 01.11.2026. Notfallversorgung Kinder: Modul Stufe 1."
+  },
+  {
+   "id": "w26480964",
+   "name": "Sana Kliniken Niederlausitz",
+   "ort": "",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.sana.de/niederlausitz/herzwochen-2026",
+      "cpu"
+     ],
+     "cpu": true
+    }
+   },
+   "anm": "Chest Pain Unit seit 12.09.2025 zertifiziert, Herzkatheterteam rund um die Uhr laut Klinik (2026)"
+  },
+  {
+   "id": "w18117043",
+   "name": "Kreiskrankenhaus Torgau „J. Kentmann“",
+   "ort": "Torgau",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.kkh-torgau.de/fachbereiche-zentren/traumazentrum/"
+     ]
+    }
+   },
+   "anm": "Traumazentrum: Klinikseite „regional“, Deutsches Krankenhaus-Verzeichnis „lokal“, daher als lokal geführt. Kinder-Notfallambulanz nicht für chirurgische Fälle. Als Belegabteilung: Augen, HNO."
+  },
+  {
+   "id": "w37030783",
+   "name": "Krankenhaus Bischofswerda",
+   "ort": "Bischofswerda",
+   "caps": {
+    "trauma": null
+   },
+   "anm": "„Lokales Traumazentrum“ steht nur auf der Klinikseite, nicht in der Liste des Traumanetzwerks, daher nicht geführt."
+  },
+  {
+   "id": "w87442055",
+   "name": "SRH Klinikum Zeitz",
+   "ort": "Zeitz",
+   "caps": {
+    "trauma": null
+   },
+   "anm": "Traumazentrum (lokal) nicht zweitbestätigt, daher nicht geführt."
+  },
+  {
+   "id": "w162129467",
+   "name": "Oberlausitz-Kliniken",
+   "ort": "Bautzen",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    }
+   },
+   "anm": "Schlaganfall: nur Telemedizin (SOS-NET). Der Krankenhausplan nennt eine Stroke Unit, die Klinik nicht."
+  },
+  {
+   "id": "w42807680",
+   "name": "Kreiskrankenhaus Zschopau",
+   "ort": "Zschopau",
+   "anm": "Kreißsaal schließt Mitte 2027 (Beschluss Oktober 2026), bis dahin offen. Stroke Unit laut Krankenhausplan und Klinikseite, nicht DSG-zertifiziert, wenige Fälle. Keine Kinderklinik im Haus."
+  },
+  {
+   "id": "w232633239",
+   "name": "Krankenhaus St. Joseph-Stift",
+   "ort": "Dresden",
+   "caps": {
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "anm": "Geburtshilfe ohne Kinderklinik im Haus."
+  },
+  {
+   "id": "w627275751",
+   "name": "Pleißental-Klinik",
+   "ort": "Werdau",
+   "caps": {
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "anm": "Geburtshilfe ohne Kinderklinik im Haus."
+  },
+  {
+   "id": "w1199902953",
+   "name": "St. Elisabeth-Krankenhaus",
+   "ort": "Leipzig",
+   "caps": {
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz",
+      "https://ek-leipzig.de/fachbereiche-ambulanzen/fachbereiche/geburtshilfe.html"
+     ]
+    }
+   }
+  },
+  {
+   "id": "r5378217",
+   "name": "Diakonissenkrankenhaus",
+   "ort": "Dresden",
+   "caps": {
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz",
+      "https://www.diako-dresden.de/medizinische-versorgung/geburtshilfe/angebote-waehrend-der-geburt/"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w124086076",
+   "name": "Sana Klinikum Borna",
+   "ort": "Borna",
+   "caps": {
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w233304989",
+   "name": "Rudolf Virchow Klinikum Glauchau",
+   "ort": "Glauchau",
+   "caps": {
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w184130233",
+   "name": "Christliches Klinikum Halle (Saale) - Standort Dölau",
+   "ort": "Halle (Saale)",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg"
+     ]
+    }
+   },
+   "anm": "Thrombektomie: Verzeichnis nennt Kooperation mit der Universität Halle, im Haus nicht gesichert"
+  },
+  {
+   "id": "w1353805061",
+   "name": "Klinikum Pirna",
+   "ort": "Pirna",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "tnwos"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w706095879",
+   "name": "SRH Wald-Klinikum Gera",
+   "ort": "Gera",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg",
+      "https://www.waldklinikumgera.de/fachbereiche-praxen/zentren/stroke-unit/"
+     ],
+     "tx": true
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.waldklinikumgera.de/fachbereiche-praxen/unsere-fachbereiche/fachabteilungen-zentren/kardiologie/"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w206817866",
+   "name": "Klinikum Altenburger Land",
+   "ort": "Altenburg",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg",
+      "https://www.klinikum-altenburgerland.de/medizin-und-pflege/kliniken-altenburg/Klinik-fuer-neurologie/neurologische-intensivstation-stroke-unit.html"
+     ],
+     "tx": true
+    }
+   }
+  },
+  {
+   "id": "r6205279",
+   "name": "Universitätsklinikum Carl Gustav Carus",
+   "ort": "Dresden",
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 351 458-7050",
+     "q": "https://www.uniklinikum-dresden.de/de/notaufnahme"
+    },
+    {
+     "art": "kinder",
+     "nr": "+49 351 458-2267",
+     "q": "https://www.uniklinikum-dresden.de/de/das-klinikum/kliniken-polikliniken-institute/kik/patienten-besucher/notfallnummern"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 351 458-2365",
+     "q": "https://www.uniklinikum-dresden.de/de/notaufnahme"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 351 458-0",
+     "q": "https://www.uniklinikum-dresden.de/de/das-klinikum/kliniken-polikliniken-institute/kik/patienten-besucher/notfallnummern"
+    }
+   ]
+  }
+ ]
+}

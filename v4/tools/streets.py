@@ -86,7 +86,7 @@ def read(pbf):
         if not o.is_way(): continue
         t = o.tags
         kind, name = KIND.get(t.get("highway")), (t.get("name") or "").strip()
-        if kind is None or not name or t.get("area") == "yes" and kind != 1: continue
+        if kind is None or not name: continue        # auch Flächen (Wendeplatz, Platz): Der Name zählt
         p = [(n.location.lat, n.location.lon) for n in o.nodes if n.location.valid()]
         if len(p) < 2: continue
         kx = KY * math.cos(math.radians(p[0][0]))

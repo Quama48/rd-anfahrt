@@ -30,7 +30,9 @@ export const brokenText = () => BROKEN[vault.problem] || BROKEN.data;
 export const vaultError = () => ({
   save: 'Speichern fehlgeschlagen. Ist der Speicher voll?', locked: 'Erst entsperren.', broken: brokenText(), format: 'Die PIN braucht 6 bis 12 Ziffern.',
   cancel: 'Abgebrochen.', unsupported: 'Dieses Gerät kann das nicht.', pin: 'Dafür braucht es zuerst eine PIN.',
-}[vault.error] || 'Das hat nicht geklappt. Es wurde nichts geändert.');
+}[vault.error] || 'Das hat nicht geklappt. Es wurde nichts geändert.')
+  // Beim Versuch entstand ein Passkey, der hier nichts nützt: sagen, wo man ihn wieder los wird
+  + (vault.leftover ? ' Den dabei angelegten Passkey „RD Anfahrt“ kannst du in den iPhone-Einstellungen unter „Passwörter“ löschen.' : '');
 
 /** Entsperren, falls nötig. → true, wenn der Tresor offen ist. Von überall aus einem Tipp aufrufbar. */
 export async function askUnlock() {
@@ -357,7 +359,7 @@ view('settings', {
         if (!await vault.removePin()) toast(vaultError());
       },
       // ohne await davor: iOS verlangt den direkten Tipp
-      bio: () => vault.enableBio().then(ok => toast(ok ? 'Face ID ist an.' : vaultError(), 4000)),
+      bio: () => vault.enableBio().then(ok => toast(ok ? 'Face ID ist an.' : vaultError(), vault.leftover ? 9000 : 4000)),
       nobio: () => vault.disableBio().then(ok => { if (!ok) toast(vaultError()); }),
       savekey: async () => {
         const input = $('[name=apiKey]', el), key = input.value.trim();

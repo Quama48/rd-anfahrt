@@ -372,3 +372,50 @@ test('Steckbriefe zusammenführen: tools/profile.py', async t => {
     assert.equal(catalog.get('w23411134').er, null, 'zurückgenommen gilt auch gegen die alte Zielliste');
   } finally { catalog.setProfile(SHIPPED); rmSync(dir, { recursive: true, force: true }); }
 });
+
+// ---------- v4: Ortsangabe aus Gemeindegrenzen ----------
+test('Ortsangabe: Gemeinde aus der Grenze, Ortsteil nur aus derselben Gemeinde', () => {
+  const at = [
+    [51.1040, 13.6290, 'Radebeul-Kötzschenbroda'],      // hieß „Friedewald-Kötzschenbroda“
+    [51.1160, 13.6020, 'Radebeul-Zitzschewig'],         // hieß „Coswig-Zitzschewig“
+    [51.0880, 13.6300, 'Dresden-Cossebaude'],           // hieß „Merbitz-Cossebaude“
+    [51.0620, 13.8500, 'Dresden-Bühlau'],
+    [51.3150, 12.2800, /^Leipzig-.*Grünau/],
+    [50.8300, 12.8300, 'Chemnitz-Rabenstein'],
+    [51.0630, 13.5200, 'Klipphausen-Sachsdorf'],        // Dorf einer Landgemeinde
+    [51.1813, 14.4244, 'Bautzen'],                      // Kernort: kein Ortsteil
+    [50.7087, 12.7784, 'Stollberg/Erzgebirge'],
+    [51.0504, 13.7373, 'Dresden-Innere Altstadt'],      // Großstadt: immer mit Stadtteil
+    // je 150 m beiderseits der Grenze (aus den ungekürzten OSM-Grenzen bestimmt)
+    [51.08966, 13.69829, /^Dresden/], [51.09218, 13.69987, /^Radebeul/],
+    [51.02506, 13.66201, /^Freital/], [51.02522, 13.66629, /^Dresden/],
+    [51.26978, 12.32944, /^Markkleeberg/], [51.27248, 12.32980, /^Leipzig/],
+    [51.4800, 11.9700, /^Halle \(Saale\)/],              // Sachsen-Anhalt, Grenze im Auszug vollständig
+    [50.6500, 14.0500, 'unbekannter Ort'],              // Tschechien (Ústí): keine Grenze, kein Ort in den Daten
+    [51.1500, 15.0200, 'Zgorzelec'],                    // Polen: nächster Ort dort, nie ein sächsischer Ortsteil
+    [49.0000, 13.0000, 'unbekannter Ort'],
+  ];
+  for (const [lat, lon, want] of at) {
+    const got = catalog.areaLabel(lat, lon);
+    if (want instanceof RegExp) assert.match(got, want, `${lat}, ${lon}`); else assert.equal(got, want, `${lat}, ${lon}`);
+  }
+  assert.equal(catalog.town(51.1040, 13.6290), 'Radebeul'); assert.equal(catalog.town(50.65, 14.05), '');
+  // Nie ein Ortsteil aus der Nachbargemeinde: Jede Ortsangabe beginnt mit der Gemeinde, in der der Punkt liegt
+  for (let lat = 50.4; lat < 51.6; lat += 0.037) for (let lon = 12.0; lon < 15.0; lon += 0.053) {
+    const g = catalog.town(lat, lon), l = catalog.areaLabel(lat, lon);
+    if (g) assert.ok(l.startsWith(g), `${lat.toFixed(3)}, ${lon.toFixed(3)}: ${l} in ${g}`);
+  }
+});
+
+test('Ortsangabe ist schnell genug für den Baustellen-Check', () => {
+  // gemessen vor der Umstellung (nächste Ortspunkte): areaLabel 17 µs, townsAlong für diese Linie 16,7 ms
+  const line = []; for (let i = 0; i <= 400; i++) line.push([51.05 + 0.1 * Math.sin(i / 30), 12.4 + i * 0.0065]);
+  catalog.townsAlong(line);
+  let t = performance.now(); for (let k = 0; k < 10; k++) catalog.townsAlong(line);
+  const route = (performance.now() - t) / 10;
+  t = performance.now(); for (let i = 0; i < 20000; i++) catalog.areaLabel(50.4 + (i % 141) * 0.008, 12.0 + (i % 199) * 0.015);
+  const one = (performance.now() - t) / 20;
+  assert.ok(route < 17, `townsAlong ${route.toFixed(1)} ms`); assert.ok(one < 17, `areaLabel ${one.toFixed(1)} µs`);
+  const towns = catalog.townsAlong(line);
+  assert.ok(towns.length > 5 && towns.length <= 15); assert.ok(towns.some(t => /^Dresden/.test(t)), towns.join());
+});

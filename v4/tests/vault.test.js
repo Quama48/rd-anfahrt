@@ -370,8 +370,16 @@ async function test(name, fn, opt) {
     let a = await add(false); await fill(p);
     assert.equal(await p.evaluate(() => vault.enableBio()), false); assert.equal((await st(p)).error, 'pin');
     await p.evaluate(x => vault.setPin(x), PIN); assert.equal(await p.evaluate(() => vault.enableBio()), false); assert.deepEqual([(await st(p)).error, (await st(p)).mode], ['unsupported', 'pin']);
-    await cdp.send('WebAuthn.removeVirtualAuthenticator', a); a = await add(true); assert.equal(await p.evaluate(() => vault.bioAvailable()), true);
-    assert.equal(await p.evaluate(() => vault.enableBio()), true, (await st(p)).error); assert.equal((await st(p)).mode, 'pin+bio');
+    assert.equal(await p.evaluate(() => vault.leftover), true, 'Passkey ohne PRF bleibt übrig: Die Oberfläche muss es sagen');
+    await cdp.send('WebAuthn.removeVirtualAuthenticator', a); a = await add(true);
+    // Face ID wird nur angeboten, wenn der Browser PRF ausdrücklich meldet; fehlt die Auskunft, gilt nein
+    const caps = v => p.evaluate(async v => {
+      const P = PublicKeyCredential, old = Object.getOwnPropertyDescriptor(P, 'getClientCapabilities');
+      if (v === 'none') delete P.getClientCapabilities; else Object.defineProperty(P, 'getClientCapabilities', { value: async () => v, configurable: true });
+      try { return await vault.bioAvailable(); } finally { if (old) Object.defineProperty(P, 'getClientCapabilities', old); else delete P.getClientCapabilities; }
+    }, v);
+    assert.deepEqual([await caps('none'), await caps({}), await caps({ 'extension:prf': false }), await caps({ 'extension:prf': true })], [false, false, false, true]);
+    assert.equal(await p.evaluate(() => vault.enableBio()), true, (await st(p)).error); assert.equal((await st(p)).mode, 'pin+bio'); assert.equal(await p.evaluate(() => vault.leftover), false);
     assert.deepEqual((await disk(p)).keys, []);
     await p.evaluate(() => vault.lock()); assert.equal(await p.evaluate(() => vault.unlockBio()), true, (await st(p)).error); assert.equal((await st(p)).data.apiKey, KEY);
     await p.evaluate(() => vault.setPin('222333')); await p.evaluate(() => vault.toggleFav('n9')); await p.evaluate(() => vault.lock());

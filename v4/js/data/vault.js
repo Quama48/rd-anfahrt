@@ -86,7 +86,7 @@ async function pinWrap(dek, pin) {
 
 // ---------- Zustand ----------
 let mem = null;                 // offen: {dek, kid, rev, rec, data}; dek null = noch nie gespeichert
-let status = 'init', mode = 'device', problem = '', error = '';
+let status = 'init', mode = 'device', problem = '', error = '', leftover = false;
 let closed = null;              // Sicht auf den Tresor, solange er nicht offen ist
 const modeOf = w => w?.pin ? w.bio ? 'pin+bio' : 'pin' : 'device';
 // Zeitpunkt des letzten bewussten reset(). In localStorage statt nur als Nachricht: ein eingefrorener Tab verpasst Nachrichten.
@@ -365,17 +365,21 @@ export const vault = {
   /** Sperren; wirkt nur mit PIN, auch in anderen Tabs. Laufende Speichervorgänge werden vorher fertig. */
   lock() { tell('lock'); return queue(doLock); },
 
-  /** Kann dieses Gerät Face ID/Touch ID mit PRF? (vorher fragen, bevor der Schalter gezeigt wird) */
+  /** Kann dieses Gerät Face ID/Touch ID mit PRF? (vorher fragen, bevor der Schalter gezeigt wird)
+   *  Nur wenn der Browser es ausdrücklich meldet: Ohne Auskunft entstünde erst ein Passkey und danach die Absage. */
   async bioAvailable() {
     const P = globalThis.PublicKeyCredential;
     try {
-      if (!P || !await P.isUserVerifyingPlatformAuthenticatorAvailable()) return false;
-      const c = await P.getClientCapabilities?.(); return c?.['extension:prf'] !== false;
+      if (!P?.getClientCapabilities || !await P.isUserVerifyingPlatformAuthenticatorAvailable()) return false;
+      return (await P.getClientCapabilities())?.['extension:prf'] === true;
     } catch { return false; }
   },
+  /** true, wenn enableBio() zuletzt einen Passkey angelegt hat, der sich nicht nutzen lässt (error 'unsupported'). Dann dazusagen:
+   *  Der Passkey „RD Anfahrt“ kann in den Einstellungen des Geräts unter Passwörter gelöscht werden. */
+  get leftover() { return leftover; },
   /** Face ID zusätzlich zur PIN. Direkt aus dem Tipp heraus aufrufen, sonst lehnt iOS ab. */
   async enableBio() {
-    error = '';
+    error = ''; leftover = false;
     if (status !== 'open' || mode === 'device') { error = status === 'open' ? 'pin' : status; return false; }
     const salt = rnd(32); let id, kek;
     try {
@@ -384,16 +388,17 @@ export const vault = {
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], timeout: 60000,
         authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
         extensions: { prf: { eval: { first: salt } } } } });
-      if (!cred.getClientExtensionResults()?.prf?.enabled) { error = 'unsupported'; return false; }
-      id = new Uint8Array(cred.rawId);
+      if (!cred.getClientExtensionResults()?.prf?.enabled) { error = 'unsupported'; leftover = true; return false; }
+      id = new Uint8Array(cred.rawId); leftover = true;       // ab hier gibt es den Passkey; scheitert der Rest, bleibt er übrig
       const bits = prfBits(cred) || await askPrf(id, salt);
       if (!bits) { error = 'unsupported'; return false; }
       kek = await prfKek(bits);
     } catch (e) { error = e.name === 'NotSupportedError' ? 'unsupported' : 'cancel'; return false; }
-    return queue(() => commit(null, async m => {
+    const ok = await queue(() => commit(null, async m => {
       if (!m.rec?.wraps.pin) throw new Error('PIN fehlt');   // in einem anderen Tab entfernt: ohne PIN kein Rückweg
       return { dek: m.dek, kid: m.kid, wraps: { pin: m.rec.wraps.pin, bio: { id, salt, ...await wrap(m.dek, kek, 'bio') } } };
     }));
+    leftover = !ok; return ok;
   },
   disableBio: () => queue(() => commit(null, m => {
     const { bio, ...wraps } = m.rec?.wraps || {};
