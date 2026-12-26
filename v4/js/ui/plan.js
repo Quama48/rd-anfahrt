@@ -330,7 +330,7 @@ view('plan', {
     const acts = {
       back,
       zoom: () => near ? plan.overview() : sel >= 0 ? plan.focus(sel) : plan.zoomIn(plan.aim()),
-      nav: () => { navigate(state.settings.navApp, list[sel] || catalog.target(id, q)); autoCheck(p); set({ need: 'zna' }); },
+      nav: () => { navigate(state.settings.navApp, list[sel] || catalog.target(id, q)); autoCheck(p); },
       mark: async () => { if (await askUnlock() && !ctx.signal.aborted) mode(true); },
       cancel: () => mode(false),
       save: async () => {

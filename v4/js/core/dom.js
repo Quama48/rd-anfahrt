@@ -25,6 +25,13 @@ export function toast(msg, ms = 2800) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
 
+// „rd:left“ meldet, dass die Karten-App wirklich aufging (die Seite wurde kurz nach dem Tipp verdeckt). Erst dann darf z. B. der
+// Bedarf zurückfallen: Ging die App nicht auf, muss der Wegweiser beim zweiten Tipp noch dasselbe Haus zeigen.
+let navAt = 0;
+globalThis.document?.addEventListener('visibilitychange', () => {
+  if (document.hidden && Date.now() - navAt < 5000) { navAt = 0; document.dispatchEvent(new CustomEvent('rd:left')); }
+});
+
 /**
  * Karten-Apps öffnen. Google zuerst als App. Geht sie nicht auf, meldet das Ereignis „rd:nomaps“ den Weblink:
  * Safari blockt ein Fenster, das später als etwa 1 s nach dem Tipp geöffnet wird, deshalb braucht der Weblink einen eigenen Tipp
@@ -32,6 +39,7 @@ export function toast(msg, ms = 2800) {
  */
 export function navigate(app, { lat, lon }) {
   const ll = lat.toFixed(6) + ',' + lon.toFixed(6);
+  navAt = Date.now();
   if (app === 'apple') { location.href = 'https://maps.apple.com/?daddr=' + ll + '&dirflg=d'; return; }
   let left = false; const gone = () => { left = true; };
   document.addEventListener('visibilitychange', gone, { once: true });

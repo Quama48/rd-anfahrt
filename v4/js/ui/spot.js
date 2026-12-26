@@ -36,7 +36,7 @@ view('spot', {
     render(ctx.foot, html`<button type="button" class="wegweiser" data-a="nav">${icon('navigate')}<span>Navigieren</span></button>`);
 
     const acts = {
-      nav() { navigate(state.settings.navApp, p); set({ need: 'zna' }); },
+      nav() { navigate(state.settings.navApp, p); },
       ref() { set({ ref: { ...p, name: [title, place].filter(Boolean).join(', ') || 'gewählter Punkt', own: false } }); app.map.fly({ ...p, zoom: 11 }); go('home'); },
       save() { go('place', name ? { ...p, name } : p); },
       copy() { copy(fmtCoords(lat, lon).dd, 'Koordinaten kopiert'); },

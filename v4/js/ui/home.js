@@ -292,7 +292,7 @@ const ll = ({ lat, lon }) => ({ lat, lon }), here = () => parseCoords(q);
 function drive(id, at) {
   const p = catalog.get(id), t = at || catalog.target(id); if (!p || !t) return;
   navigate(state.settings.navApp, t);
-  remember(id); set({ need: 'zna' });
+  remember(id);
   if (state.settings.autoCheck) Promise.resolve().then(() => check.run(p)).catch(e => console.warn('Prüfung', e.message));
 }
 /** Zielansicht am selben Eingang öffnen, zu dem auch der Wegweiser führt (z. B. Kindernotaufnahme) */
@@ -327,7 +327,7 @@ const ACTS = {
     if (key) { setNeed(key); $('[aria-pressed=true]', ui.needs)?.focus({ preventScroll: true }); }
   },
   here() { go('here'); },
-  tobase() { const b = base(); if (b) { navigate(state.settings.navApp, catalog.target(b.id)); set({ need: 'zna' }); } },
+  tobase() { const b = base(); if (b) { navigate(state.settings.navApp, catalog.target(b.id)); } },
   morehits() { allHits = true; drawList(); },
   morestreets() { allStreets = true; drawList(); $(`[data-street="${STREETS}"]`, ui.streets)?.focus({ preventScroll: true }); },
   unref() { set({ ref: null }); if (state.pos) app.map.fly({ ...ll(state.pos), zoom: 11 }); },
@@ -338,7 +338,7 @@ const ACTS = {
   settings() { go('settings'); },
   place() { go('place'); },
   spothere() { go('spot', here()); },
-  navhere() { navigate(state.settings.navApp, here()); set({ need: 'zna' }); },
+  navhere() { navigate(state.settings.navApp, here()); },
   refhere() { const p = here(); setRef({ ...p, name: catalog.areaLabel(p.lat, p.lon) }); },
   load() { offline.start(); },
   later() { LS.set('offline.later', Date.now() + 7 * 864e5); drawHints(); toast('Du findest das Paket in den Einstellungen.'); },

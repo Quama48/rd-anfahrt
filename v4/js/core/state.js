@@ -69,5 +69,7 @@ export function posNote() {
   if (state.stale) return `Standort von ${new Date(p.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr, ${state.gps === 'denied' ? 'Zugriff ist gesperrt' : 'wird aktualisiert …'}`;
   return p.acc > 500 ? `Standort nur ungefähr (±${(p.acc / 1000).toFixed(1).replace('.', ',')} km)` : '';
 }
+// Nach dem Losfahren gilt wieder „Notaufnahme“ – aber erst, wenn die Karten-App wirklich aufging (siehe navigate() in dom.js)
+globalThis.document?.addEventListener('rd:left', () => set({ need: 'zna' }));
 globalThis.addEventListener?.('online', () => set({ online: true }));
 globalThis.addEventListener?.('offline', () => set({ online: false }));

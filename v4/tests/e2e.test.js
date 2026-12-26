@@ -664,6 +664,11 @@ section('bedarf', 'Bedarf: Tasten ändern Kopfzeile und Ziel, fällt nach dem Lo
   await chip(p, 'Kind').click(); const kind = await shown(p, 'kind');
   const url = await navigated(s, () => sign(p).click());
   assert.ok(close(dest(url), kind.target, 0.005), 'Navigation führt nicht zum Eingang für Kinder: ' + url);
+  // Ging die Karten-App nicht auf, bleibt der Bedarf: Der zweite Tipp muss dasselbe Haus treffen
+  await p.waitForTimeout(400); assert.match(await sign(p).innerText(), /Nächste Kinderklinik/, 'Bedarf fällt zurück, obwohl die Karten-App nicht aufging');
+  // Erst wenn die App wirklich verlassen wurde (Seite verdeckt kurz nach dem Tipp), gilt wieder Notaufnahme
+  await navigated(s, () => sign(p).click());
+  await p.evaluate(() => { const flip = v => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; flip(true); flip(false); });
   await until(async () => /Nächste Notaufnahme/.test(await sign(p).innerText()), 'nach dem Losfahren wieder Notaufnahme');
   assert.equal(await chip(p, 'Notaufnahme').getAttribute('aria-pressed'), 'true');
   // … und 10 Minuten im Hintergrund auch, 5 Minuten nicht

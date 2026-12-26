@@ -242,7 +242,7 @@ view('detail', {
       render(part('zeit'), html`<div class="banner">${ico(shut ? 'lock' : 'info')}<div><b>${shut ? 'Deine Orte sind gesperrt' : 'Dieses Ziel gibt es nicht mehr'}</b><p>${shut ? 'Entsperr sie, um dieses Ziel zu sehen.' : 'Such es über den Start noch einmal.'}</p><button type="button" class="btn linie" data-a="${shut ? 'unlock' : 'home'}">${shut ? 'Entsperren' : 'Zum Start'}</button></div></div>`);
     }
 
-    const drives = (to, nav = state.settings.navApp) => { navigate(nav, to); autoCheck(p); set({ need: 'zna' }); };
+    const drives = (to, nav = state.settings.navApp) => { navigate(nav, to); autoCheck(p); };
     const acts = {
       nav: () => drives(target),
       other: () => drives(target, state.settings.navApp === 'apple' ? 'google' : 'apple'),
