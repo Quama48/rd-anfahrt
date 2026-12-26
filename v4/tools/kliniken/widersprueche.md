@@ -65,7 +65,7 @@ Keine.
 - `k5122012330` Sana Klinikum Zwenkau, Zwenkau · Pestalozzistraße 9, 04442 Zwenkau · Sachsen
 - `k5134912647` Michels Neurologisches Rehabilitationszentrum Leipzig, Bennewitz · Muldentalweg 1, 04828 Bennewitz · Sachsen
 
-## Entschieden über entscheid.json (41)
+## Entschieden über entscheid.json (42)
 
 - Diakomed, Hartmannsdorf (`n146511946`): anm ersetzt
 - Erzgebirgsklinikum Annaberg, Annaberg-Buchholz (`w133196882`): anm ersetzt
@@ -80,6 +80,7 @@ Keine.
 - Oberlausitz-Kliniken, Bautzen (`w162129467`): anm ersetzt
 - Pleißental-Klinik, Werdau (`w627275751`): anm ersetzt
 - Universitätsklinikum Carl Gustav Carus, Dresden (`r6205279`): tel ersetzt
+- Universitätsklinikum Carl Gustav Carus, Dresden (`r6205279`): anm ersetzt
 - Sana Kliniken Niederlausitz,  (`w26480964`): anm ersetzt
 - Christliches Klinikum Halle (Saale) - Standort Dölau, Halle (Saale) (`w184130233`): anm ersetzt
 - Ev. Krankenhaus Paul Gerhardt Stift, Wittenberg (`w143475661`): anm ersetzt

@@ -15,6 +15,7 @@ import { near } from './spot.js';
 
 const STEP = 40, FAR = 80, BIG = 2 * 1024 * 1024;   // Zeilen je Nachladen · km bis „außerhalb“ · ab hier lohnt eine Fortschrittsanzeige
 const ORDER = ['kh', 'rw', 'pfl', 'own', 'hub', 'rp', 'az', 'fw', 'pol', 'sch', 'bhf'];
+const STREETISH = /(strasse|str|weg|gasse|platz|allee|ring|damm|ufer|steig|chaussee|promenade|siedlung)( |$)/;
 const FEW = 6, STREETS = 5;                        // Ziele vor den Straßen · Straßen vor „Mehr Straßen“
 const PLACEHOLDER = 'Klinik, Ort, Straße ohne Nr.';
 
@@ -102,7 +103,9 @@ function drawEr() {
       const t = r.target, name = r.point.name;
       const label = r.unsure && zna ? 'Notaufnahme nicht belegt' : t.mine ? 'Deine Markierung' : t.label === name || t.label === 'Notaufnahme' ? '' : t.label;
       const way = t.street ? `über ${t.street}${t.doubt ? ', unsicher' : t.side ? `, ${t.side}seite` : ''}` : t.mine ? '' : 'Zufahrt unbekannt';
-      const lines = [capText(r.cap, need), label, way].filter(Boolean);
+      const what = capText(r.cap, need);
+      // Steht der Eingang schon in der Stufe („Kindernotaufnahme · …“), nicht noch einmal darunter
+      const lines = [what, norm(what).includes(norm(label)) ? '' : label, way].filter(Boolean);
       main = html`<button type="button" class="wegweiser gross" data-nav="${r.point.id}" aria-label="Navigieren: ${[need.sign, name, ...lines, spoken(r)].join(', ')}">
           <span class="ziel"><small class="wofuer">${need.sign}</small><b>${soft(name)}</b><small>${lines.map((l, n) => html`${n ? raw('<br>') : ''}${l}`)}</small></span>${zeit(r, 'xl')}</button>
         <button type="button" class="btn linie breit" data-er="0">Ziel ansehen</button>`;
@@ -202,7 +205,12 @@ function drawSearch() {
   hits = !loaded || at || link ? [] : q ? catalog.query({ q, origin: origin(), times: state.times, limit: limit + 1 }) : recent().map(measured);
   ui.head.hidden = !hits.length && !at && !(picking && !q);
   // Lange Trefferlisten kürzen, solange darunter Straßen stehen: Sonst erreicht man die nie
-  const road = !at && !link && loaded ? streets : [], cut = road.length && !allHits && hits.length > FEW + 2;
+  const road = !at && !link && loaded ? streets : [];
+  // Sieht die Eingabe nach einer Straße aus oder trägt kein Ziel das Wort im Namen (Treffer nur über die Adresse), stehen die Straßen oben
+  const first = road.length > 0 && (STREETISH.test(norm(q)) || !hits.some(r => words.some(w => w.length > 2 && norm(r.point.name).includes(w))));
+  if (first) { if (ui.head.previousElementSibling !== ui.streets) ui.head.before(ui.streets); }
+  else if (ui.empty.nextElementSibling !== ui.streets) ui.empty.after(ui.streets);
+  const cut = road.length && !first && !allHits && hits.length > FEW + 2;
   patch(ui.list, hits.slice(0, cut ? FEW : limit).map(r => row(r, words, true)));
   const e = [];
   if (cut) e.push(act('morehits', 'Mehr Ziele'));

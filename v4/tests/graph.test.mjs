@@ -196,6 +196,8 @@ test('Straßensuche: „str.“ = „straße“, Schreibweisen, Hausnummern', ()
     assert.deepEqual(found(q).slice(0, 3), ['Hauptstraße, Adorf', 'Hauptstraße, Cedorf', 'Hauptstraße, Bestadt-Nord'], q);
   // genauer Name vor „beginnt so“ vor Wortanfang vor Wortmitte – auch wenn das Entferntere genauer passt
   assert.deepEqual(found('am berg'), ['Am Berg, Cedorf', 'Am Bergblick, Adorf']);
+  // „Am …“ zählt nicht zum Namen: „berg“ meint zuerst „Am Berg“, auch wenn „Am Bergblick“ näher liegt
+  assert.deepEqual(found('berg').slice(0, 2), ['Am Berg, Cedorf', 'Am Bergblick, Adorf']);
   assert.deepEqual(found('haupt'), ['Hauptstraße, Adorf', 'Hauptstraße, Cedorf', 'Hauptstraße, Bestadt-Nord', 'Gerhart-Hauptmann-Straße, Bestadt', 'Alte Hauptstraße, Adorf']);
   assert.deepEqual(found('bahnhofstr'), ['Bahnhofstraße, Adorf', 'Bahnhofstraße, Bestadt', 'Güterbahnhofstraße, Adorf']);
   for (const q of ['dr külz ring', 'Dr.-Külz-Ring', 'dr. kuelz', 'külzring', 'drkülzring']) assert.deepEqual(found(q), ['Dr.-Külz-Ring, Adorf'], q);

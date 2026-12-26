@@ -14,6 +14,10 @@ const KEY = 'sk-ant-test-E2EGEHEIM', PIN = '246813';
 const OWN = 'Zzgeheimhof', NOTE = 'Torcode 90817';
 /** Genauer Standort (mehr als 2 Nachkommastellen) und private Zeichenfolgen dürfen nirgends hinaus */
 const PRECISE = /51\.104\d|13\.642\d/;
+/** Der gewählte Bedarf (sagt etwas über den Patienten) darf in keiner Anfrage stehen */
+const NEED = /schlaganfall|stroke|thrombekt|herzkatheter|traumazentrum|kinderklinik|kreisssaal|kreißsaal|[?&#"](need|bedarf)\b/i;
+/** Suchtexte unabhängig von Groß- und Kleinschreibung und Schreibweise des Leerzeichens finden */
+const flat = s => s.toLowerCase().replace(/\+/g, ' ');
 const only = process.argv.slice(2);
 
 let browser;
@@ -42,8 +46,9 @@ async function session({ welcome = true, gps = true, sw = false, scheme = 'dark'
     const u = new URL(r.url()), text = decodeURIComponent(u.pathname + u.search) + ' ' + (r.postData() || '');
     if (!/^https?:/.test(u.protocol)) return;
     const own = u.origin === new URL(BASE).origin;
+    if (NEED.test(text)) leaks.push(`${s.name}: Bedarf „${NEED.exec(text)[0]}“ in Anfrage an ${u.host}${u.pathname}`);
     if (PRECISE.test(text)) leaks.push(`${s.name}: genaue Position in Anfrage an ${u.host}${u.pathname}`);
-    for (const w of s.secrets) if (text.includes(w) && !(w === KEY && u.host === 'api.anthropic.com' && !(r.postData() || '').includes(KEY) && !u.href.includes(KEY)))
+    for (const w of s.secrets) if (flat(text).includes(flat(w)) && !(w === KEY && u.host === 'api.anthropic.com' && !(r.postData() || '').includes(KEY) && !u.href.includes(KEY)))
       leaks.push(`${s.name}: „${w}“ in Anfrage an ${own ? 'eigene Origin' : u.host}${u.pathname}`);
   });
   await ctx.addInitScript(({ welcome }) => {
@@ -54,7 +59,13 @@ async function session({ welcome = true, gps = true, sw = false, scheme = 'dark'
   s.page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(s.page);
   await cdp.send('Page.enable');
-  cdp.on('Page.frameRequestedNavigation', e => { if (!/^https?:/.test(e.url)) s.navs.push(e.url); });
+  cdp.on('Page.frameRequestedNavigation', e => { 
+    if (/^https?:/.test(e.url)) return;
+    s.navs.push(e.url);
+    const t = flat(decodeURIComponent(e.url));                          // auch der Sprung zu Claude oder Maps verlässt die App
+    for (const w of s.secrets) if (t.includes(flat(w))) leaks.push(`${s.name}: „${w}“ im Sprung zu ${e.url.split(':')[0]}`);
+    if (NEED.test(t)) leaks.push(`${s.name}: Bedarf im Sprung zu ${e.url.split(':')[0]}`);
+  });
   s.cdp = cdp;
   s.page.on('pageerror', e => s.errors.push('pageerror: ' + e.message));
   s.page.on('console', m => {
@@ -68,10 +79,11 @@ async function session({ welcome = true, gps = true, sw = false, scheme = 'dark'
 }
 
 /** Module der laufenden App (gleiche Instanz wie die Oberfläche) */
-const M = (page, fn, arg) => page.evaluate(`(async (arg) => {
-  const [{ catalog }, { vault }, state, shell] = await Promise.all(['data/catalog.js','data/vault.js','core/state.js','ui/shell.js'].map(p => import('/v4/js/' + p)));
+const modules = v => (page, fn, arg) => page.evaluate(`(async (arg) => {
+  const [{ catalog }, { vault }, state, shell] = await Promise.all(['data/catalog.js','data/vault.js','core/state.js','ui/shell.js'].map(p => import('/${v}/js/' + p)));
   return (${fn})({ catalog, vault, state, shell }, arg);
 })(${JSON.stringify(arg ?? null)})`);
+const M = modules('v4'), M3 = modules('v3');
 const until = async (fn, what, ms = 8000) => {
   const end = Date.now() + ms; let last;
   for (;;) {
@@ -572,6 +584,298 @@ section('bedienung', 'Tippflächen ≥ 44 px, Namen für alle Knöpfe, Kontrast 
   assert.deepEqual([...new Set(bad)], []);
 });
 
+// ---------- Neu in Version 4 ----------
+const chip = (p, name) => vis(p.getByRole('group', { name: 'Bedarf' }).getByRole('button', { name, exact: true }));
+const ONDISK = /schlaganfall|stroke|thrombekt|herzkatheter|traumazentrum|kinderklinik|kreißsaal|need|bedarf/i;
+/** Über die Suche öffnen wie von Hand */
+async function openHit(p, q, name = q) {
+  await search(p).fill(q); await hit(p, name); await navButton(p).waitFor(); await see(p, rx(name)); await full(p);
+}
+/** Haus auf dem Wegweiser (data-nav) und die weiteren darunter, sobald sie zu Bedarf, Startpunkt und Fahrzeiten passen */
+const shown = (p, need) => until(() => M(p, ({ catalog, state }, need) => {
+  const o = state.origin(), t = state.state.times, want = o && t && catalog.nextFor(need, o, t, 4);
+  const id = document.querySelector('[data-nav]')?.dataset.nav, more = [...document.querySelectorAll('[aria-label="Weitere Häuser"] > li')].map(li => li.dataset.key);
+  return want?.length && want[0].min != null && want[0].point.id === id && { id, more, target: want[0].target, name: want[0].point.name };
+}, need), `Wegweiser für „${need}“ mit Fahrzeit`, 15000);
+
+section('bedarf', 'Bedarf: Tasten ändern Kopfzeile und Ziel, fällt nach dem Losfahren zurück, bleibt im Arbeitsspeicher', async (s, p) => {
+  await start(s); await sign(p).waitFor({ timeout: 20000 });
+  await see(p, /Nächste Notaufnahme/);
+  assert.equal(await chip(p, 'Notaufnahme').getAttribute('aria-pressed'), 'true', 'Standard ist nicht Notaufnahme');
+  // Belegte Fähigkeiten unabhängig von der App aus der Datendatei
+  const raw = await p.evaluate(async () => (await (await fetch('/v4/data/profile.json')).json()).h);
+  const seen = new Set();
+  for (const [key, name, head] of [['stroke', 'Schlaganfall', 'Nächste Stroke Unit'], ['herz', 'Herz', 'Nächster Herzkatheter'], ['trauma', 'Trauma', 'Nächstes Traumazentrum'], ['kind', 'Kind', 'Nächste Kinderklinik'], ['geburt', 'Geburt', 'Nächster Kreißsaal']]) {
+    await chip(p, name).click();
+    await until(async () => (await sign(p).innerText()).includes(head), `Kopfzeile „${head}“`);
+    assert.equal(await chip(p, name).getAttribute('aria-pressed'), 'true');
+    assert.equal(await chip(p, 'Notaufnahme').getAttribute('aria-pressed'), 'false');
+    const r = await shown(p, key); seen.add(r.id);
+    assert.ok((await sign(p).getAttribute('aria-label')).includes(head), 'Vorlesetext nennt den Bedarf nicht');
+    assert.ok(rx(r.name).test(await sign(p).innerText()), 'Wegweiser zeigt anderen Namen als sein Ziel');
+    assert.ok(r.more.length >= 1 && r.more.length <= 3, 'weitere Häuser: ' + r.more.length);
+    for (const id of [r.id, ...r.more]) {
+      const f = await M(p, ({ catalog }, a) => ({ suits: catalog.suits(catalog.get(a.id), a.key), cap: !!catalog.profile(a.id)?.caps.some(c => c.key === a.key && c.src.length) }), { id, key });
+      assert.ok(f.suits && f.cap && raw[id]?.caps?.[key], `${name}: ${id} ohne belegte Fähigkeit als Ziel`);
+    }
+  }
+  assert.ok(seen.size >= 2, 'alle Bedarfe zeigen dasselbe Haus');
+  await shot(s, 'bedarf');
+
+  // Neben jedem Haus mit reiner Telemedizin: nie Ziel, auch nicht in der Liste darunter
+  await chip(p, 'Schlaganfall').click();
+  const tele = await M(p, ({ catalog }, ids) => ids.map(id => catalog.get(id)).filter(Boolean).map(q => ({ id: q.id, lat: q.lat, lon: q.lon, name: q.name })), Object.keys(raw).filter(id => raw[id].caps?.stroke?.[0] === 'tele'));
+  assert.ok(tele.length >= 5, 'keine Häuser mit reiner Telemedizin in den Daten');
+  let warned = 0;
+  for (const t of tele) {
+    await M(p, ({ state }, t) => { window.__old = state.state.times; state.set({ ref: { lat: t.lat, lon: t.lon, name: 'Test' } }); }, t);
+    await until(() => M(p, ({ state }) => state.state.times && state.state.times !== window.__old), 'Fahrzeiten ab ' + t.name, 10000);
+    const r = await shown(p, 'stroke');
+    for (const id of [r.id, ...r.more]) assert.ok(!tele.some(x => x.id === id), `${t.name}: Haus mit reiner Telemedizin (${id}) unter „Nächste Stroke Unit“`);
+    if (/Näher, aber[^\n]*Telemedizin/.test(await text(p))) warned++;
+  }
+  assert.ok(warned > 0, 'näheres Haus mit Telemedizin wird nirgends als Hinweis genannt');
+  await tap(p, /Startpunkt entfernen/);
+
+  // „Mehr“
+  await chip(p, 'Mehr').click();
+  const dlg = vis(p.getByRole('dialog')); await dlg.waitFor();
+  assert.ok(await dlg.getByRole('button').count() >= 5, 'unter „Mehr“ fehlen Bedarfe');
+  await dlg.getByRole('button', { name: 'Thrombektomie', exact: true }).click();
+  await until(async () => /Nächste Thrombektomie/.test(await sign(p).innerText()), 'Kopfzeile Thrombektomie');
+  assert.equal(await chip(p, 'Thrombektomie').getAttribute('aria-pressed'), 'true', 'Bedarf aus „Mehr“ ist nicht als gewählt zu sehen');
+  assert.ok(raw[(await shown(p, 'tx')).id].caps.stroke.includes('tx', 2), 'Ziel ohne belegte Thrombektomie');
+
+  // Weder Speicher noch Adresse noch Anfrage an Claude kennen den Bedarf
+  const quiet = async where => { const d = decodeURIComponent((await disk(p)).replace(/%(?![0-9a-f]{2})/gi, '')); assert.ok(!ONDISK.test(d), `${where}: Bedarf liegt auf dem Gerät: ${ONDISK.exec(d)}`); };
+  await quiet('Start');
+  await tap(p, /^Ziel ansehen/); await navButton(p).waitFor(); await see(p, /passt zu „Thrombektomie“/i);
+  await quiet('Ziel');
+  await M(p, ({ vault }, k) => vault.change(d => { d.apiKey = k; }), KEY);
+  s.mock = { claude: body => answer(body.model, 'frei', []) };
+  await full(p); await checkButton(p).click();
+  await until(() => s.api.some(a => a.host === 'api.anthropic.com'), 'Prüfung gestartet', 10000);   // was darin steht, prüft der Wächter
+  await until(() => !p.isClosed() && button(p, /(Erneut|Neu) prüfen/).isVisible(), 'Prüfung fertig', 10000);
+  await quiet('Prüfung');
+  await tap(p, /^Zurück/); await sign(p).waitFor();
+  assert.match(await sign(p).innerText(), /Nächste Thrombektomie/, 'Bedarf geht schon beim Ansehen des Ziels verloren');
+
+  // Losfahren setzt zurück
+  await chip(p, 'Kind').click(); const kind = await shown(p, 'kind');
+  const url = await navigated(s, () => sign(p).click());
+  assert.ok(close(dest(url), kind.target, 0.005), 'Navigation führt nicht zum Eingang für Kinder: ' + url);
+  await until(async () => /Nächste Notaufnahme/.test(await sign(p).innerText()), 'nach dem Losfahren wieder Notaufnahme');
+  assert.equal(await chip(p, 'Notaufnahme').getAttribute('aria-pressed'), 'true');
+  // … und 10 Minuten im Hintergrund auch, 5 Minuten nicht
+  const away = min => p.evaluate(min => {
+    const flip = v => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+    const now = Date.now; flip(true); Date.now = () => now() + min * 60e3; flip(false); Date.now = now;
+  }, min);
+  await chip(p, 'Trauma').click(); await see(p, /Nächstes Traumazentrum/);
+  await away(5); await p.waitForTimeout(300); assert.match(await sign(p).innerText(), /Nächstes Traumazentrum/, 'Bedarf fällt schon nach 5 min zurück');
+  await away(11); await until(async () => /Nächste Notaufnahme/.test(await sign(p).innerText()), 'nach 11 min im Hintergrund wieder Notaufnahme');
+  await chip(p, 'Trauma').click(); await p.reload(); await start(s); await sign(p).waitFor({ timeout: 20000 });
+  assert.match(await sign(p).innerText(), /Nächste Notaufnahme/, 'Bedarf übersteht das Neuladen');
+});
+
+/** Abschnitt „Ausstattung“ der Zielansicht */
+const brief = async p => { const b = vis(p.locator('section').filter({ has: p.getByRole('heading', { name: 'Ausstattung' }) })); await b.waitFor(); return (await b.innerText()).replace(/\u00ad/g, ''); };
+const calls = p => p.locator('a[href^="tel:"]').filter({ visible: true });
+
+section('steckbrief', 'Steckbrief: Fähigkeiten, Stufe, Quellen, Anrufen; Lücken heißen Lücken', async (s, p) => {
+  await start(s); await sign(p).waitFor({ timeout: 20000 });
+  await openHit(p, 'Uniklinik Dresden', 'Universitätsklinikum Carl Gustav Carus');
+  let t = await brief(p);
+  const f = await M(p, ({ catalog }) => catalog.profile('r6205279'));
+  assert.ok(f.caps.length >= 5 && f.stufe === 3, 'Steckbrief der Uniklinik ist leer');
+  for (const c of f.caps) { assert.ok(t.includes(c.label), 'Fähigkeit fehlt: ' + c.label); assert.ok(!c.detail || t.includes(c.detail), 'Einzelheit fehlt: ' + c.detail); assert.ok(c.src.length, 'ohne Quelle: ' + c.label); }
+  for (const re of [/Stroke Unit, überregional/, /Thrombektomie/, /Überregionales Traumazentrum/, /Umfassende Notfallversorgung \(Stufe 3\)/, /Stand \d\d\.\d\d\.20\d\d/, /Übersicht ohne Gewähr/, /Die Zuweisung macht die Leitstelle/]) assert.match(t, re);
+  await vis(p.getByText(/^Quellen \(\d+\)/)).click();
+  const src = await p.getByRole('link', { name: /^Quelle öffnen/ }).filter({ visible: true }).evaluateAll(a => a.map(x => [x.href, x.innerText, x.rel]));
+  assert.ok(src.length >= 2, 'keine Quellen'); for (const [href, txt, rel] of src) { assert.match(href, /^https?:\/\/[^/]+\.\w+/); assert.match(txt, /Belegt: \S/); assert.match(rel, /noreferrer/); }
+  await shot(s, 'steckbrief');
+  const tel = await calls(p).evaluateAll(a => a.map(x => [x.getAttribute('href'), x.innerText, x.getBoundingClientRect().height]));
+  assert.ok(tel.length, 'kein Anrufen-Knopf');
+  assert.match(tel[0][1], /Notaufnahme anrufen/); assert.match(tel[0][0], /^tel:\+49351\d{3,8}$/, 'Nummer unplausibel: ' + tel[0][0]);
+  assert.deepEqual(tel.map(x => x[0]).sort(), f.tel.map(x => 'tel:+' + x.nr.replace(/\D/g, '')).sort(), 'Nummern weichen vom Steckbrief ab');
+  assert.ok(tel.every(x => x[2] >= 44), 'Anrufen-Knopf zu niedrig');
+  const odd = await M(p, ({ catalog }) => catalog.points.flatMap(k => (catalog.profile(k.id)?.tel || []).map(x => [k.name, x.nr])).filter(([, nr]) => !/^\+49[1-9]\d{5,12}$/.test(nr.replace(/[\s()\/-]/g, ''))));
+  assert.deepEqual(odd, [], 'unplausible Telefonnummern');
+
+  // Ohne Notaufnahme, und mit einem Bedarf, den das Haus nicht deckt
+  await tap(p, /^Zurück/); await endSearch(p); await chip(p, 'Schlaganfall').click(); await see(p, /Nächste Stroke Unit/);
+  await openHit(p, 'Fachkrankenhaus Coswig');
+  t = await brief(p);
+  assert.match(t, /Keine allgemeine Notaufnahme/); assert.match(t, /Schlaganfall: in den Quellen nicht belegt/); assert.match(t, /Frag vor der Anfahrt die Leitstelle/);
+  assert.match(await text(p), /Keine allgemeine Notaufnahme verzeichnet/, 'Kopf der Zielansicht verschweigt die fehlende Notaufnahme');
+  assert.ok(!/passt zu/i.test(t), 'behauptet, dass das Haus passt');
+  await tap(p, /^Zurück/);
+  await openHit(p, 'St. Joseph-Stift Dresden', 'Krankenhaus St. Joseph-Stift');
+  t = await brief(p); assert.match(t, /Schlaganfall: nur eingeschränkt|Schlaganfall: in den Quellen nicht belegt/); assert.match(t, /keine eigene Stroke Unit/); assert.ok(!/passt zu/i.test(t));
+
+  // Ohne Steckbrief
+  await tap(p, /^Zurück/);
+  const none = await M(p, ({ catalog }) => catalog.profile('w28975167')); assert.equal(none, null, 'Testhaus hat inzwischen einen Steckbrief, anderes wählen');
+  await openHit(p, 'Diakoniekrankenhaus Halle', 'Diakoniekrankenhaus Halle (Saale)');
+  t = await brief(p); assert.match(t, /Keine Angaben zur Ausstattung/); assert.match(t, /Leitstelle/);
+  assert.ok(!/Stufe \d|Stroke|Traumazentrum|Herzkatheter|Kinderklinik|Kreißsaal|Quellen|passt zu/i.test(t), 'täuscht Angaben vor: ' + t);
+  assert.equal(await calls(p).count(), 0, 'Anrufen-Knopf ohne belegte Nummer');
+});
+
+section('wache', 'Meine Wache: festlegen, Zeile auf dem Start, Navigieren, gesperrt unsichtbar, entfernen', async (s, p) => {
+  const W = 'Rettungswache Radebeul', row = () => button(p, /^(?!.*navigieren).*Zur Wache/i), nav = () => button(p, /^Zur Wache navigieren/);
+  await start(s); await sign(p).waitFor({ timeout: 20000 });
+  assert.equal(await row().count(), 0, 'Zeile „Zur Wache“ ohne Wache');
+  await openHit(p, W); await tap(p, /Als meine Wache festlegen/);
+  await see(p, /Deine Wache/); await button(p, /Nicht mehr meine Wache/).waitFor();
+  const w = await M(p, ({ catalog, vault }) => { const b = catalog.get(vault.data.base); return b && { id: b.id, name: b.name, cat: b.cat, ...(({ lat, lon }) => ({ lat, lon }))(catalog.target(b.id)) }; });
+  assert.ok(w?.cat === 'rw' && w.name === W, 'falsche Wache gespeichert: ' + JSON.stringify(w));
+  await tap(p, /^Zurück/); await endSearch(p); await full(p);
+  await until(async () => /ca\.\s*\d+\s*min/.test(await row().innerText()), 'Fahrzeit in der Zeile „Zur Wache“', 15000);
+  assert.ok((await row().innerText()).replace(/\u00ad/g, '').includes(W)); assert.match(await nav().getAttribute('aria-label'), /ca\. \d+ Minuten/);
+  await shot(s, 'wache');
+  const url = await navigated(s, () => nav().click());
+  assert.ok(close(dest(url), w, 0.005), `Navigation zur Wache falsch: ${url} statt ${w.lat},${w.lon}`);
+  await p.reload(); await start(s); await until(() => row().count(), 'Wache übersteht das Neuladen');
+
+  assert.ok(await M(p, ({ vault }, pin) => vault.setPin(pin), PIN), 'PIN gesetzt');
+  await go(p, 'settings'); await tap(p, /(Jetzt )?sperren/i); await until(() => M(p, ({ vault }) => vault.status === 'locked'), 'gesperrt');
+  const hidden = async when => { await full(p); const t = await text(p); assert.ok(!/Zur Wache/.test(t) && !t.includes(W) && !await nav().count(), when + ': Wache trotz Sperre sichtbar'); };
+  await go(p, 'home'); await sign(p).waitFor(); await hidden('nach dem Sperren');
+  await p.reload(); await start(s); await sign(p).waitFor({ timeout: 20000 }); await hidden('nach dem Neuladen');
+  assert.ok(!/"?base"?/.test(await p.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify(history.state))), 'Wache liegt außerhalb des Tresors');
+  await go(p, 'settings'); await tap(p, /Entsperren/);
+  const dlg = vis(p.getByRole('dialog')); await dlg.locator('input').first().fill(PIN); await dlg.getByRole('button', { name: /^Entsperren/ }).click();
+  await until(() => M(p, ({ vault }) => vault.status === 'open'), 'entsperrt'); await go(p, 'home'); await full(p);
+
+  await row().click(); await navButton(p).waitFor(); await full(p); await tap(p, /Nicht mehr meine Wache/);
+  await button(p, /Als meine Wache festlegen/).waitFor(); await tap(p, /^Zurück/); await sign(p).waitFor();
+  await until(async () => !await row().count() && !await nav().count(), 'Zeile „Zur Wache“ verschwindet');
+});
+
+section('standort', 'Mein Standort: Straße, Ort, drei Schreibweisen, Kopieren; ohne Standort klare Meldung', async (s, p) => {
+  await start(s); await sign(p).waitFor({ timeout: 20000 }); await full(p);
+  await tap(p, /Mein Standort/); await vis(p.getByRole('heading', { name: 'Mein Standort' })).waitFor();
+  await see(p, /UTM/); await until(() => M(p, ({ catalog }) => catalog.town(51.1044, 13.6428) === 'Radebeul'), 'Gemeinde Radebeul');
+  const road = await until(() => p.evaluate(async () => (await import('/v4/js/route/router.js')).router.nearestRoad({ lat: 51.1044, lon: 13.6428 })), 'nächste Straße', 10000);
+  await see(p, rx(road.name || road.ref)); await full(p);
+  const t = await text(p);
+  assert.match(t, /Radebeul/); assert.match(t, /±12 m/); assert.match(t, /gemessen um \d\d:\d\d:\d\d Uhr/);
+  await shot(s, 'standort');
+  for (const [name, want] of [['Dezimalgrad', '51.10440, 13.64280'], ['Grad und Minuten', 'N 51° 06,264′ E 013° 38,568′'], ['UTM', '33U 404982 5662311']]) {
+    const b = button(p, new RegExp('^' + name + ' kopieren'));
+    assert.ok((await b.innerText()).includes(want), `${name}: ${await b.innerText()} statt ${want}`);
+    await b.click();
+    await until(async () => await p.evaluate(() => navigator.clipboard.readText()) === want, `${name}: Zwischenablage gleich Anzeige`, 3000);
+    await see(p, new RegExp(name + ' kopiert'));
+  }
+  const d = await disk(p); assert.ok(!PRECISE.test(d) && !d.includes('404982'), 'genauer Standort liegt auf dem Gerät');
+  await s.ctx.clearPermissions(); await p.reload(); await start(s);
+  await see(p, /Standort (ist gesperrt|fehlt)/, 10000);
+  if (await search(p).isVisible().catch(() => false)) { await full(p); await tap(p, /Mein Standort/); }
+  await see(p, /Standort ist gesperrt/); await see(p, /Erlaube ihn in den Einstellungen/);
+  assert.ok(!/UTM/.test(await text(p)), 'Koordinaten ohne Standort');
+}, { ctxOpts: { geolocation: { latitude: 51.1044, longitude: 13.6428, accuracy: 12 }, permissions: ['geolocation', 'clipboard-read', 'clipboard-write'] } });
+
+section('strassen', 'Straßen suchen: Gruppe mit Ort, Fahrzeit, von hier aus, als Ort speichern, nichts gespeichert', async (s, p) => {
+  s.secrets.push('Meißner Str', 'Meissner', 'bahnhofstr', 'Bahnhofstraße');   // Suchtexte und Treffer dürfen das Gerät nicht verlassen
+  const streetHit = re => vis(p.locator('div').filter({ has: p.getByRole('heading', { name: 'Straßen', exact: true }) }).last().locator('..').getByRole('button', { name: re }));
+  const quiet = async where => { const d = await disk(p) + decodeURIComponent(p.url()); for (const w of ['eißner', 'eissner', 'ahnhofstr']) assert.ok(!d.includes(w), `${where}: Suchtext „${w}“ liegt auf dem Gerät`); };
+  await start(s); await sign(p).waitFor({ timeout: 20000 });
+  await search(p).fill('Meißner Straße'); await vis(p.getByRole('heading', { name: 'Straßen', exact: true })).waitFor({ timeout: 10000 });
+  await until(async () => /ca\./.test(await streetHit(/Meißner Straße.*Radebeul/s).innerText()), 'Treffer Meißner Straße, Radebeul mit Fahrzeit');
+  await quiet('Suche');
+  await search(p).fill('bahnhofstr pirna');
+  const row = streetHit(/Bahnhofstraße.*Pirna/s); await row.waitFor({ timeout: 10000 }); await shot(s, 'strassen');
+  await row.click();
+  await vis(p.getByRole('heading', { name: 'Bahnhofstraße' })).waitFor(); await see(p, /ca\.\s*\d+(:\d+)?\s*(min|h)/, 10000); await see(p, /Pirna/); await see(p, /\d+(,\d+)?\s*km/);
+  await quiet('Punkt');
+  const at = dest(await navigated(s, () => navButton(p).click()));
+  assert.equal(await M(p, ({ catalog }, a) => catalog.town(a.lat, a.lon), at), 'Pirna', 'Straße liegt nicht in Pirna');
+  await p.waitForTimeout(300); await full(p);
+
+  // Als Ort speichern
+  await tap(p, /Als Ort speichern/); await vis(p.getByRole('heading', { name: 'Neuer Ort' })).waitFor();
+  const pos = await until(async () => /(5\d\.\d{5}), (1\d\.\d{5})/.exec(await text(p)), 'Lage auf „Neuer Ort“');
+  assert.ok(close({ lat: +pos[1], lon: +pos[2] }, at, 0.005), `Neuer Ort liegt woanders: ${pos[0]} statt ${at.lat}, ${at.lon}`);
+  const name = vis(p.getByRole('textbox', { name: /^Name/ })); assert.match(await name.inputValue(), /Bahnhofstraße/);
+  await p.waitForTimeout(1500);                                         // Kartenflug darf die Lage nicht verschieben
+  await name.fill(OWN); await tap(p, /Ort speichern/);
+  const o = await until(() => M(p, ({ vault }, n) => vault.data.own.find(o => o.name === n), OWN), 'Ort im Tresor');
+  assert.ok(close(o, at, 0.01), `gespeicherte Lage weicht ab: ${o.lat}, ${o.lon} statt ${at.lat}, ${at.lon}`);
+  await quiet('Ort gespeichert');
+
+  // Von hier aus suchen
+  await go(p, 'home'); if (!await search(p).inputValue()) await search(p).fill('bahnhofstr pirna');
+  await row.click(); await navButton(p).waitFor(); await full(p); await tap(p, /Von hier aus suchen/);
+  await see(p, /Start:\s*Bahnhofstraße, Pirna/);
+  const r = await until(async () => { const r = await shown(p, 'zna'); return r.name === 'Klinikum Pirna' && r; }, 'nächste Notaufnahme ab Pirna', 15000);
+  assert.match(await sign(p).innerText(), /Klinikum Pirna/); assert.match(await sign(p).getAttribute('aria-label'), /ca\. \d+ Minuten/);
+  assert.ok(await M(p, ({ state }, a) => Math.abs(state.state.ref.lat - a.lat) < 1e-4 && Math.abs(state.state.ref.lon - a.lon) < 1e-4, at), 'Startpunkt liegt nicht an der Straße');
+  assert.ok(r.more.length >= 1); await quiet('Startpunkt');
+  await tap(p, /Startpunkt entfernen/); await until(async () => /Radebeul/.test(await sign(p).innerText()), 'wieder ab eigenem Standort');
+
+  // Nach dem Neuladen auf der Punktansicht ist der Punkt weg, und das steht da
+  await search(p).fill('bahnhofstr pirna'); await row.click(); await navButton(p).waitFor();
+  await p.reload(); await start(s); await see(p, /Diesen Punkt gibt es nicht mehr|Nächste Notaufnahme/, 15000); await quiet('Neuladen');
+});
+
+/** Alles von Version 3 auf dem Gerät: localStorage rd3.* und die Datenbank rd3, Binärdaten als Zahlen */
+const v3disk = p => p.evaluate(async () => {
+  const db = await new Promise((ok, no) => { const r = indexedDB.open('rd3'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const out = [Object.entries(localStorage).filter(([k]) => k.startsWith('rd3.')).sort(), db.version];
+  for (const st of [...db.objectStoreNames].sort()) for (const q of ['getAllKeys', 'getAll']) out.push(st, await new Promise(ok => { const r = db.transaction(st).objectStore(st)[q](); r.onsuccess = () => ok(r.result); }));
+  db.close();
+  return JSON.stringify(out, (k, v) => v instanceof ArrayBuffer ? [...new Uint8Array(v)] : ArrayBuffer.isView(v) ? [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)] : v instanceof CryptoKey ? `Schlüssel ${v.type} ${v.algorithm.name} ${v.extractable} ${v.usages}` : v);
+});
+async function fromV3(s, p, pin) {
+  await p.goto(BASE + '/v3/');
+  await vis(p.getByLabel('Fahrzeughöhe')).fill('3,20'); await tap(p, /Standort erlauben/);
+  await sign(p).waitFor({ timeout: 20000 });
+  await search(p).fill('Elblandklinikum Radebeul'); await hit(p, 'Elblandklinikum Radebeul'); await navButton(p).waitFor();
+  await tap(p, /^Favorit/); await until(async () => await button(p, /^Favorit/).getAttribute('aria-pressed') === 'true', 'v3: Favorit');
+  await M3(p, ({ shell }) => shell.go('place'));
+  await tap(p, /^Link$/); await vis(p.getByLabel(/Koordinaten/)).fill('51.11317, 13.66243');
+  await vis(p.getByRole('textbox', { name: /^Name/ })).fill(OWN); await vis(p.getByRole('textbox', { name: /Notiz/ })).fill(NOTE);
+  await tap(p, /^Ort speichern/);
+  await until(() => M3(p, ({ vault }, n) => vault.data.own.some(o => o.name === n) && vault.data.favs.length === 1, OWN), 'v3: Ort gespeichert');
+  if (pin) {
+    await M3(p, ({ shell }) => shell.go('settings')); await tap(p, /PIN (festlegen|setzen|einrichten|aktivieren)|Mit PIN schützen/i);
+    const f = p.locator('input[type=password]').filter({ visible: true }); await f.first().waitFor();
+    for (let i = 0; i < await f.count(); i++) await f.nth(i).fill(pin);
+    await tap(p, /PIN speichern/); await until(() => M3(p, ({ vault }) => vault.mode === 'pin'), 'v3: PIN aktiv');
+  }
+  await p.waitForTimeout(500);
+  await p.goto(BASE + '/v4/css/base.css');                             // gleiche Origin, aber keine App: v3 ist zu
+  const before = await v3disk(p);
+  assert.match(before, /rd3\.settings.*3\.2/); assert.equal(/"pin":\{/.test(before), !!pin, 'v3-Tresor nicht wie erwartet geschützt');
+
+  await p.goto(APP); await see(p, /richtigen Zufahrt/i, 10000);
+  await tap(p, /Aus Version 3 übernehmen/);
+  if (pin) {
+    const dlg = vis(p.getByRole('dialog')), field = dlg.locator('input'), ok = () => dlg.getByRole('button', { name: /^Übernehmen/ }).click();
+    await field.fill('000000'); await ok(); await see(p, /Falsche PIN/);
+    assert.equal(await M(p, ({ vault }) => vault.data.own.length), 0, 'falsche PIN übernimmt Daten');
+    await field.fill(pin); await ok(); await tap(p, /^Ohne PIN/);
+  }
+  const o = await until(() => M(p, ({ vault }, n) => vault.data.own.find(o => o.name === n), OWN), 'eigener Ort übernommen', 15000);
+  assert.ok(close(o, { lat: 51.11317, lon: 13.66243 }, 0.002), 'Lage des Orts verändert');
+  assert.equal(await v3disk(p), before, 'Daten von Version 3 wurden verändert');
+  await until(async () => await vis(p.getByLabel('Fahrzeughöhe')).inputValue() === '3,20', 'Fahrzeughöhe übernommen');
+  assert.equal(await button(p, /Aus Version \d übernehmen/).count(), 0, 'bietet die Übernahme nach Erfolg noch einmal an');
+
+  // Zu sehen auf der Oberfläche, auch nach dem Neuladen
+  await tap(p, /Standort erlauben/); await sign(p).waitFor({ timeout: 20000 });
+  await p.reload(); await start(s); await sign(p).waitFor({ timeout: 20000 });
+  await full(p); await see(p, /Favoriten[\s\S]*Elblandklinikum Radebeul/);
+  await openHit(p, OWN); await see(p, new RegExp(NOTE));
+  assert.ok(close(dest(await navigated(s, () => navButton(p).click())), { lat: 51.11317, lon: 13.66243 }, 0.005), 'Navigation zum übernommenen Ort falsch');
+  for (const w of [OWN, NOTE]) assert.ok(!(await disk(p)).includes(w), 'lesbar auf dem Gerät: ' + w);
+  assert.equal(await v3disk(p), before, 'Daten von Version 3 wurden nachträglich verändert');
+}
+section('uebernahme3', 'Übernahme aus echtem v3-Stand ohne PIN, v3 bleibt unverändert', (s, p) => fromV3(s, p), { welcome: false });
+section('uebernahme3p', 'Übernahme aus echtem v3-Stand mit PIN, falsche PIN übernimmt nichts, v3 bleibt unverändert', (s, p) => fromV3(s, p, PIN), { welcome: false });
+
 // ---------- Lauf ----------
 (async () => {
   const run = sections.filter(x => !only.length || only.includes(x.name));
@@ -595,7 +899,7 @@ section('bedienung', 'Tippflächen ≥ 44 px, Namen für alle Knöpfe, Kontrast 
   }
   await browser.close();
   const l = [...new Set(leaks)];
-  console.log(`${l.length ? 'FAIL' : 'ok  '} datenschutz Wächter über alle Abschnitte (fremde Hosts, genaue Position, private Namen)`);
+  console.log(`${l.length ? 'FAIL' : 'ok  '} datenschutz Wächter über alle Abschnitte (fremde Hosts, genaue Position, private Namen, Suchtexte, Bedarf)`);
   for (const x of l) console.log('     ' + x);
   console.log(`\n${run.length - failed.length}/${run.length} Abschnitte bestanden in ${((Date.now() - t0) / 1000).toFixed(0)} s${failed.length ? '; rot: ' + failed.join(' ') : ''}`);
   process.exit(failed.length || l.length ? 1 : 0);

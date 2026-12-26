@@ -56,6 +56,8 @@ const label = (ix, s) => {
  * @param {{lat:number,lon:number}} [near]
  * @returns {{name:string, lat:number, lon:number, town:string, kind:number, km?:number}[]} kind: 0 Straße, 1 Zufahrt/Fußgängerzone, 2 Wald-/Feldweg
  */
+// „Am Gottesacker“ ist für die Suche „Gottesacker“: führende Verhältnis- und Geschlechtswörter zählen nicht zum Namen
+const LEAD = /^(?: (?:am|an|auf|bei|beim|im|in|zu|zum|zur|der|den|dem|die|das|hinter|vor|unter)(?= ))+ /;
 export function searchStreets(ix, q, near, limit = 20) {
   let words = clean(q).split(' ').filter(Boolean);
   // „Hauptstraße 12a“: Die Hausnummer gehört nicht zum Namen
@@ -99,11 +101,13 @@ export function searchStreets(ix, q, near, limit = 20) {
   const townOk = new Map();   // Ort+Ortsteil → passen die übrigen Wörter?
   for (let i = 0; i < N; i++) {
     const got = m.mask[i]; if (!got) continue;
-    // 4 genau dieser Name · 3,5 Name beginnt so · 3 jedes Wort an einem Wortanfang · 2 irgendwo; Tippfehler immer darunter
+    // 4 genau dieser Name · 3,8 genau, ohne „Am/Zur …“ davor · 3,5 Name beginnt so (auch ohne „Am …“) · 3 jedes Wort an einem Wortanfang · 2 irgendwo; Tippfehler immer darunter
     const [p, px] = pack(got);
+    let bare;
     // Tippfehler: gegen die eingesetzten Wörter prüfen („hauptstrase“ meint zuerst die Hauptstraße, dann die Alte Hauptstraße)
     const rank = typo ? (guess.some(g => flat[i] === g) ? 1 : guess.some(g => flat[i].startsWith(g)) ? 0.5 : m.start[i] ? 0 : -1)
-      : flat[i] === p || flat[i] === px ? 4 : flat[i].startsWith(p) ? 3.5 : m.start[i] ? 3 : 2;
+      : flat[i] === p || flat[i] === px ? 4 : (bare = key[i].replace(LEAD, ' ').replace(/ /g, '')) === p || bare === px ? 3.8
+        : flat[i].startsWith(p) || bare.startsWith(p) ? 3.5 : m.start[i] ? 3 : 2;
     for (let s = first[i]; s < first[i + 1]; s++) {
       if (got !== full) {
         const id = (ix.town[s] * 65536 + ix.sub[s]) * 64 + got; let ok = townOk.get(id);
@@ -117,7 +121,10 @@ export function searchStreets(ix, q, near, limit = 20) {
       hits.push({ i, s, rank, lat, lon, d: near ? Math.hypot((lat - near.lat) * 110.57, (lon - near.lon) * kx) : 0 });
     }
   }
-  hits.sort((a, b) => b.rank - a.rank || a.d - b.d || ix.kind[a.s] - ix.kind[b.s] || a.i - b.i || a.s - b.s);
+  // Der genaue Name steht immer oben. Darunter zählt die Nähe mit: „Heinrich-Zille-Straße“ nebenan schlägt „Zilleplatz“ 50 km weiter,
+  // aber nicht die „Zillerstraße“ im selben Ort (bis 50 km macht die Entfernung höchstens 0,6 Rangstufen aus).
+  const score = h => h.rank >= 3.8 || h.rank < 2 ? h.rank : h.rank - Math.min(h.d, 50) / 50 * 0.6;
+  hits.sort((a, b) => score(b) - score(a) || a.d - b.d || ix.kind[a.s] - ix.kind[b.s] || a.i - b.i || a.s - b.s);
   return hits.slice(0, limit).map(({ i, s, lat, lon, d }) => ({
     name: ix.names[i], lat: +lat.toFixed(5), lon: +lon.toFixed(5), town: label(ix, s), kind: ix.kind[s], ...(near && { km: Math.round(d * 100) / 100 }),
   }));
