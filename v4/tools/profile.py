@@ -2,9 +2,22 @@
 """Klinik-Steckbriefe: Recherche-Dateien zusammenführen.
 
 Aufruf:  python3 -I v4/tools/profile.py [ordner mit a.json, b.json …] [--out data/profile.json] [--bericht widersprueche.md]
-Liest   tools/kliniken/{a,b}.json (Format in V4.md), dazu optional tools/kliniken/entscheid.json (gleiches Format, gewinnt immer:
-        so werden Widersprüche entschieden, ohne die Recherche-Dateien anzufassen), data/{points,meta,plans}.json, tools/er.json.
+         danach: python3 v4/tools/sw_manifest.py   (Offline-Liste) und node --test v4/tests/catalog.test.mjs
+Liest   tools/kliniken/{a,b}.json (Format in V4.md), dazu optional tools/kliniken/entscheid.json, data/{points,meta,plans}.json, tools/er.json.
 Schreibt data/profile.json und tools/kliniken/widersprueche.md. Beliebig oft ausführbar, braucht nur die Standardbibliothek.
+
+entscheid.json: Korrekturen und Entscheidungen, ohne die Recherche-Dateien anzufassen. Gleiches Format wie a/b
+  {"quellen": {…}, "kliniken": [{"id": …, nur die Felder, die gelten sollen}], "dubletten": […]}. Was dort steht, gewinnt immer:
+  - "er": true | false          Notaufnahme festlegen          "er": null        zurücknehmen: gilt als „nicht belegt“ (auch gegen er.json)
+  - "stufe": 1…3                 Notfallstufe festlegen         "stufe": null     entfernen
+  - "caps": {"trauma": null}     Fähigkeit entfernen
+    "caps": {"herz": {"lvl": "pci", "q": […]}}                  Fähigkeit ersetzen (zurückstufen, hochstufen, neu). Zusätze (tx, cpu …) gelten
+                                                                genau so, wie sie hier stehen: Was fehlt, entfällt. `q` ist Pflicht.
+  - "tel": […], "fach": […]      ersetzen die Liste ganz ([] leert sie)        "anm": "…" ersetzt die Anmerkung ("" entfernt sie)
+  - "dubletten": [{"ids": ["w1", "w2"], "behalten": "w1"}]      zusammenlegen, auch über die Abstandsgrenze hinweg
+                 [{"ids": ["w1"], "behalten": null}]            aus der Zielliste nehmen (kein Krankenhaus)
+                 [{"ids": ["w1", "w2"], "trennen": true}]       ein Zusammenlegen oder Streichen aus a/b verhindern
+  Felder, die fehlen, bleiben wie von a/b belegt. Jede Entscheidung steht im Bericht.
 
 Regeln
   - Nichts ohne Quelle: Eine Fähigkeit ohne gültiges `q` fällt weg (steht im Bericht).
@@ -12,7 +25,8 @@ Regeln
     Stand aus er.json bleibt), bei Stufen die niedrigere, ein Zusatz (Thrombektomie …) entfällt. Alles steht im Bericht.
   - Nennt nur eine Datei etwas, gilt es als einfach belegt und wird übernommen (Liste im Bericht).
   - Eine genauere Stufe ist kein Widerspruch: „Stroke Unit, regional“ (Zertifikat) schlägt „ja“ (Krankenhausplan), „pci24“ schlägt „pci“,
-    ein Perinatalzentrum schlägt „klinik“.
+    und eine Stroke Unit laut Krankenhausplan („ja“) schlägt „tele“ (nur telemedizinisch angebunden = keine eigene Stroke Unit).
+  - `stroke.lvl = "telesu"`: zertifizierte Tele-Stroke-Unit, zählt als Stroke Unit (vergibt der Prüfer über entscheid.json).
   - Dubletten werden zusammengelegt: Die gestrichene ID wird Alias (Favoriten bleiben gültig). Liegen die Einträge weit auseinander
     oder widersprechen sich a und b, bleibt alles, wie es ist. `behalten: null` heißt „kein Krankenhaus“: Der Eintrag fällt aus der Zielliste.
   - Über V4.md hinaus verstanden: `er_q`, `fach_q` (Quellen zu Notaufnahme und Fachabteilungen), `brand.lvl = "kinder"` (Zentrum nur für
@@ -31,7 +45,7 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE.parent / "data"
 # Stufen von hoch nach niedrig; Zusätze je Fähigkeit
 CAPS = {
-    "stroke": (["ueberregional", "regional", "tele", "ja"], ["tx"]),
+    "stroke": (["ueberregional", "regional", "telesu", "ja", "tele"], ["tx"]),
     "herz": (["pci24", "pci"], ["cpu", "chir"]),
     "trauma": (["uetz", "rtz", "ltz"], []),
     "kind": (["klinik"], ["zna", "chir", "its"]),
@@ -41,12 +55,15 @@ CAPS = {
     "brand": (["zentrum", "kinder"], ["kinder"]),
 }
 # Allgemeine Stufen, die einer genaueren Angabe der anderen Recherche nicht widersprechen
-WEAK = {"stroke": {"ja"}, "herz": {"pci"}, "geburt": {"klinik"}}
+# Von der schwächsten an: „tele“ (nur Telemedizin) weicht jeder Stroke Unit, „ja“ (Stroke Unit laut Krankenhausplan) einer zertifizierten.
+# (Geburt gehört nicht dazu: „Kreißsaal“ gegen „Perinataler Schwerpunkt“ sind zwei Einstufungen desselben Hauses, also ein Widerspruch)
+WEAK = {"stroke": ["tele", "ja"], "herz": ["pci"]}
 FACH = ["augen", "hno", "uro", "mkg", "gyn", "neuro", "haut", "gefaess", "herzchir", "kinderchir"]
 TEL = ["zna", "kinder", "kreisssaal", "zentrale"]
 FOREIGN = re.compile(r"nemocnice|szpital|léčeb|lázně|zakład|pečovatel|ośrodek|pogotowie|centrum medyczne|územní|hospic v ", re.I)
 ER_WORDS = re.compile(r"^(Notaufnahme|keine (allgemeine )?Notaufnahme.*|Fachklinik ohne allgemeine Notaufnahme)$")
-NEEDS = {"Notaufnahme": lambda h: h.get("er") == 1, "Schlaganfall": lambda h: "stroke" in h.get("caps", {}),
+NEEDS = {"Notaufnahme": lambda h: h.get("er") == 1, "Schlaganfall (Stroke Unit)": lambda h: h.get("caps", {}).get("stroke", ["tele"])[0] != "tele",
+         "Schlaganfall (nur Telemedizin, zählt nicht)": lambda h: h.get("caps", {}).get("stroke", [""])[0] == "tele",
          "Thrombektomie": lambda h: "tx" in h.get("caps", {}).get("stroke", []),
          "Herz (Katheter 24 h)": lambda h: h.get("caps", {}).get("herz", [""])[0] == "pci24",
          "Herz (Katheter, 24 h nicht belegt)": lambda h: h.get("caps", {}).get("herz", [""])[0] == "pci",
@@ -140,10 +157,11 @@ class Merge:
         """Ein Klinik-Eintrag → geprüfte Angaben (nur was die Datei wirklich sagt)"""
         name = str(k.get("name", ""))
         e = {"who": who, "name": name}
-        if "er" in k and k["er"] in (True, False): e["er"] = k["er"]
+        final = who == "entscheid"           # dort zählt auch „null“ und die leere Liste
+        if "er" in k and (k["er"] in (True, False) or final and k["er"] is None): e["er"] = k["er"]
         eq = self.qlist(k.get("er_q") or k.get("erq") or k.get("q_er") or [], own)
         if eq: e["eq"] = eq
-        if k.get("stufe") in (1, 2, 3): e["stufe"] = k["stufe"]
+        if k.get("stufe") in (1, 2, 3) or final and "stufe" in k and k["stufe"] is None: e["stufe"] = k["stufe"]
         elif k.get("stufe") not in (None, 0, ""): self.dropped.append(f"{who}: {name}: Notfallstufe `{k['stufe']}` unbekannt")
         tel = []
         for t in k.get("tel") or []:
@@ -152,10 +170,12 @@ class Merge:
                 self.dropped.append(f"{who}: {name}: Telefon `{json.dumps(t, ensure_ascii=False)}` nicht verwertbar"); continue
             i = self.source(t.get("q"), own)
             tel.append([t["art"], nr, -1 if i is None else i])
-        if tel: e["tel"] = tel
+        if tel or final and "tel" in k: e["tel"] = tel
         caps = {}
         for key, c in (k.get("caps") or {}).items():
-            if c is None: caps[key] = None; continue          # nur in entscheid.json sinnvoll: Fähigkeit streichen
+            if c is None:                                     # nur in entscheid.json: Fähigkeit streichen
+                if final and key in CAPS: caps[key] = None
+                continue
             if key not in CAPS or not isinstance(c, dict) or c.get("lvl") not in CAPS[key][0]:
                 self.dropped.append(f"{who}: {name}: Fähigkeit `{key}` mit Stufe `{(c or {}).get('lvl') if isinstance(c, dict) else c}` unbekannt"); continue
             q = self.qlist(c.get("q") or [], own)
@@ -169,12 +189,12 @@ class Merge:
         for f in k.get("fach") or []:
             if f in FACH: fach.append(f)
             else: self.dropped.append(f"{who}: {name}: Fachabteilung `{f}` steht nicht in der Liste")
-        if fach:
+        if fach or final and "fach" in k:
             e["fach"] = fach
             fq = self.qlist(k.get("fach_q") or [], own)
             if fq: e["fq"] = fq
-            else: self.notes.append(f"{who}: {name}: Fachabteilungen ohne Quellenangabe (`fach_q`)")
-        if isinstance(k.get("anm"), str) and k["anm"].strip(): e["anm"] = k["anm"].strip()
+            elif fach: self.notes.append(f"{who}: {name}: Fachabteilungen ohne Quellenangabe (`fach_q`)")
+        if isinstance(k.get("anm"), str) and (k["anm"].strip() or final): e["anm"] = k["anm"].strip()
         return e
 
     def read(self):
@@ -187,6 +207,7 @@ class Merge:
                 pid, name = str(k.get("id", "")), str(k.get("name", ""))
                 pid = self.new_house(k, who) if pid.startswith("neu:") else self.resolve(pid, who, name)
                 if pid: self.by_id.setdefault(pid, []).append(self.entry(k, who, own))
+        for g in (self.decide or {}).get("dubletten") or []: raw_dups.append(("entscheid", g))
         self.alias = self.duplicates(raw_dups)
         for a, b in self.alias.items():           # Angaben zum gestrichenen Eintrag gehören zum behaltenen
             if a in self.by_id: self.by_id.setdefault(b, []).extend(self.by_id.pop(a))
@@ -211,8 +232,12 @@ class Merge:
 
     def duplicates(self, raw):
         want = {}                                # gestrichene ID → {wer: behaltene ID}
+        apart = {self.old_alias.get(i, i) for who, g in raw if who == "entscheid" and g.get("trennen") for i in g.get("ids") or []}
+        for i in sorted(apart): self.decided.append(f"`{i}` ({self.points[i][2] if i in self.points else '?'}): bleibt eigener Eintrag")
         for who, g in raw:
             ids = [self.old_alias.get(i, i) for i in g.get("ids") or []]
+            if g.get("trennen"): continue
+            if who != "entscheid" and apart & set(ids): continue
             keep = self.old_alias.get(g.get("behalten"), g.get("behalten"))
             if keep is None and ids and all(i in self.points for i in ids):       # kein Krankenhaus: streichen
                 for i in ids: self.gone.setdefault(i, []).append(f"{who}: {g.get('grund', '')}")
@@ -223,10 +248,11 @@ class Merge:
                 if i != keep: want.setdefault(i, {})[who] = (keep, g.get("grund", ""))
         alias = {}
         for drop, by in sorted(want.items()):
+            if "entscheid" in by: by = {"entscheid": by["entscheid"]}
             keeps = {k for k, _ in by.values()}
             p = self.points.get(drop)
             line = f"`{drop}` ({p[2] if p else '?'}) → " + ", ".join(f"{w}: `{k}` ({self.points[k][2] if k in self.points else '?'}; {g})" for w, (k, g) in by.items())
-            if len(keeps) > 1 or drop in {k for d in want.values() for k, _ in d.values()}:
+            if len(keeps) > 1 or "entscheid" not in by and drop in {k for d in want.values() for k, _ in d.values()}:
                 self.dups.append("NICHT zusammengelegt (a und b nennen verschiedene Einträge zum Behalten): " + line); continue
             keep = keeps.pop(); q = self.points.get(keep)
             dist = meters(p[3], p[4], q[3], q[4]) if p and q else 0
@@ -263,6 +289,7 @@ class Merge:
         er = {e["who"]: e["er"] for e in entries if "er" in e}
         if er:
             v = self.agree(pid, "Notaufnahme", er, lambda _: None)
+            if v is None and "entscheid" in er: h["er"] = None      # ausdrücklich zurückgenommen: auch der alte Stand gilt nicht
             if v is not None:
                 h["er"] = int(v)
                 eq = [i for e in entries if e.get("er") == v for i in e.get("eq", [])]
@@ -273,8 +300,8 @@ class Merge:
         if st:
             v = self.agree(pid, "Notfallstufe", st, lambda _: None)
             if v: h["st"] = v
-        tel = {}
-        for e in entries:
+        tel, last = {}, next((e for e in entries if e["who"] == "entscheid"), {})
+        for e in ([last] if "tel" in last else entries):
             for art, nr, q in e.get("tel", []):
                 key = (art, re.sub(r"\D", "", nr).lstrip("0").removeprefix("49"))
                 if key not in tel or (tel[key][2] < 0 <= q): tel[key] = [art, nr, q]
@@ -285,14 +312,16 @@ class Merge:
             if not got: continue
             if "entscheid" in got:
                 c = got["entscheid"]
-                self.decided.append(f"{self.label(pid)}: {key} = `{c and c['lvl']}`")
+                self.decided.append(f"{self.label(pid)}: {key} = `{c['lvl'] + ''.join(' +' + f for f in flags if c['flags'].get(f)) if c else 'entfernt'}`"
+                                    f" (Recherche: {', '.join(w + ': ' + x['lvl'] for w, x in got.items() if w != 'entscheid') or 'nichts'})")
                 if c: caps[key] = [c["lvl"], c["q"]] + [f for f in flags if c["flags"].get(f)]
                 continue
             said = {w: c["lvl"] for w, c in got.items()}
-            exact = {w: v for w, v in said.items() if v not in WEAK.get(key, ())}
-            if exact and len(exact) < len(said) and len(set(exact.values())) == 1:
-                self.single.append(f"{self.label(pid)}: {key} = {next(iter(exact.values()))} nur {'/'.join(exact)} (sonst allgemein „{'/'.join(sorted(set(said.values()) - set(exact.values())))}“)")
-                said = exact
+            for weak in WEAK.get(key, ()):
+                exact = {w: v for w, v in said.items() if v != weak}
+                if exact and len(exact) < len(said):
+                    self.single.append(f"{self.label(pid)}: {key} = {'/'.join(sorted(set(exact.values())))} nur {'/'.join(exact)} (sonst „{weak}“)")
+                    said = exact
             lvl = self.agree(pid, key, said, lambda vs: max(vs, key=levels.index))
             out = [lvl, sorted({i for c in got.values() for i in c["q"]})]
             for f in flags:
@@ -304,13 +333,13 @@ class Merge:
             if many and len(got) < 2: self.single.append(f"{self.label(pid)}: {key} = {lvl} nur {'/'.join(got)}")
             caps[key] = out
         if caps: h["caps"] = caps
-        fach = [f for f in FACH if any(f in e.get("fach", []) for e in entries)]
+        fach = [f for f in FACH if any(f in e.get("fach", []) for e in ([last] if "fach" in last else entries))]
         if fach:
             h["fach"] = fach
             fq = sorted({i for e in entries for i in e.get("fq", [])})
             if fq: h["fq"] = fq
-        anm = list(dict.fromkeys(e["anm"] for e in entries if e.get("anm")))
-        if anm: h["anm"] = " / ".join(anm)[:300]
+        anm = list(dict.fromkeys(e["anm"] for e in ([last] if "anm" in last else entries) if e.get("anm")))
+        if anm: h["anm"] = " / ".join(anm)[:800]
         return h
 
     def run(self):
@@ -321,12 +350,15 @@ class Merge:
                 pid = self.alias.get(self.old_alias.get(str(k.get("id")), str(k.get("id"))), self.old_alias.get(str(k.get("id")), str(k.get("id"))))
                 if pid in self.points or any(r[0] == pid for r in self.new): self.by_id.setdefault(pid, []).append(self.entry(k, "entscheid", own))
                 else: self.dropped.append(f"entscheid: unbekannte ID `{pid}`")
+        for pid, entries in self.by_id.items():
+            for f in ("tel", "fach", "anm"):
+                if any(e["who"] == "entscheid" and f in e for e in entries): self.decided.append(f"{self.label(pid)}: {f} ersetzt")
         houses = {}
         self.gone = {i: g for i, g in self.gone.items() if i not in self.alias and i not in self.alias.values()}
         for pid in sorted(self.by_id):
             if pid in self.gone: continue
             h = self.house(pid, self.by_id[pid])
-            if h: houses[pid] = h
+            if h or "er" in h: houses[pid] = h
         # Neue Häuser: Notaufnahme und Hinweistext wie in points.json
         for row in self.new:
             er = houses.get(row[0], {}).get("er")
@@ -337,8 +369,8 @@ class Merge:
         for pid, h in houses.items():
             p = self.points.get(pid)
             if p and "er" in h and (p[9] if len(p) > 9 else None) != h["er"]:
-                was = {1: "ja", 0: "nein", None: "unbekannt"}[p[9] if len(p) > 9 else None]
-                self.changes.append(f"{self.label(pid)}: bisher {was}, jetzt {'ja' if h['er'] else 'nein'}{'' if h.get('eq') else ' (ohne eigene Quellenangabe)'}")
+                word = {1: "ja", 0: "nein", None: "unbekannt"}
+                self.changes.append(f"{self.label(pid)}: bisher {word[p[9] if len(p) > 9 else None]}, jetzt {word[h['er']]}{'' if h.get('eq') or h['er'] is None else ' (ohne eigene Quellenangabe)'}")
         stand = max((str(d.get("stand", "")) for _, d in self.files), default="")
         self.houses = houses
         return {"stand": german(stand), "quellen": self.sources, "alias": dict(sorted(self.alias.items())), "weg": sorted(self.gone), "neu": self.new, "h": houses}
@@ -368,7 +400,11 @@ class Merge:
         section("Entschieden über entscheid.json", self.decided)
         section("Verworfen oder nicht verwertbar", self.dropped)
         section("Hinweise", self.notes)
-        section("Nur von einer Recherche belegt (übernommen)", self.single)
+        per = {}
+        for x in self.single:
+            house, what = x.split("`): ", 1)
+            per.setdefault(house + "`)", []).append(what)
+        section("Nur von einer Recherche belegt (übernommen; a = Krankenhausplan und b = Fachregister ergänzen sich)", [f"{k}: {'; '.join(v)}" for k, v in per.items()])
         for who, d in self.files:
             section(f"Offen laut Recherche {who}", [str(x) for x in d.get("offen") or []])
         return "\n".join(L) + "\n"

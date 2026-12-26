@@ -10,7 +10,7 @@ const ready = new Promise(resolve => {
     try {
       const { load, answer } = await import('./engine.js'), net = await load();
       date = net.date;
-      post = q => { try { done({ id: q.id, res: answer(net, q) }); } catch (e) { done({ id: q.id, error: String(e) }); } };
+      post = async q => { try { done({ id: q.id, res: await answer(net, q) }); } catch (e) { done({ id: q.id, error: String(e) }); } };
       resolve(true);
     } catch (e) { console.warn('Straßennetz fehlt:', e); resolve(false); }
   };
@@ -72,6 +72,28 @@ export const router = {
   async route(from, to, veh) {
     try { return await ask({ op: 'route', from: spot(from), to: spot(to), veh }); }
     catch (e) { console.warn('Route:', e); return null; }
+  },
+  /**
+   * Straßennamen suchen, offline und ohne Hausnummern. Der Text bleibt auf dem Gerät und wird nirgends gespeichert.
+   * Gleichnamige Straßen in verschiedenen Orten sind getrennte Treffer; „bahnhofstr pirna“ grenzt auf den Ort ein.
+   * Die Namensliste (1,8 MB) lädt mit der ersten Suche. Ohne Netz/Datei: [].
+   * @param {{lat:number,lon:number}} [near] Treffer in der Nähe zuerst, dann mit km (Luftlinie)
+   * @returns {Promise<{name:string, lat:number, lon:number, town:string, kind:number, km?:number}[]>}
+   *   town wie catalog.areaLabel; kind 0 Straße, 1 Zufahrt/Fußgängerzone, 2 Wald-/Feldweg
+   */
+  async streets(q, near, limit = 20) {
+    if (String(q ?? '').trim().length < 2) return [];
+    try { return await ask({ op: 'streets', q: String(q).slice(0, 80), near: near && { lat: near.lat, lon: near.lon }, limit }) || []; }
+    catch { console.warn('Straßensuche nicht möglich'); return []; }   // ohne Suchtext im Protokoll
+  },
+  /**
+   * Nächste Straße zu einem Standort. name oder ref können leer sein (Autobahn: nur ref).
+   * @returns {Promise<{name:string, ref:string, m:number}|null>} null = keine Straße im Umkreis von 1 km oder kein Netz
+   */
+  async nearestRoad(pos) {
+    if (!Number.isFinite(pos?.lat) || !Number.isFinite(pos?.lon)) return null;
+    try { return await ask({ op: 'near', at: { lat: pos.lat, lon: pos.lon } }); }
+    catch { return null; }
   },
 };
 export default router;

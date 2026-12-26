@@ -213,7 +213,11 @@ section('navigieren', 'ein Tipp navigiert mit richtigem Ziel; Weblink nur ohne A
   const url = await navigated(s, () => sign(p).click());
   const t = await M(p, ({ catalog }) => catalog.target('w478312798'));
   assert.ok(dest(url) && close(dest(url), t), `Ziel falsch: ${url} statt ${t.lat},${t.lon}`);
-  await until(() => p.evaluate(() => window.__opened.length === 1), 'Weblink als Rückfall', 3000);
+  // Safari blockt ein spät geöffnetes Fenster: der Weblink kommt nicht von selbst, sondern als Hinweis mit eigenem Tipp
+  await button(p, /Im Browser öffnen/).waitFor({ timeout: 4000 });
+  assert.deepEqual(await p.evaluate(() => window.__opened), [], 'Weblink öffnet sich ohne eigenen Tipp');
+  await button(p, /Im Browser öffnen/).click();
+  await until(() => p.evaluate(() => window.__opened.length === 1), 'Weblink nach Tipp', 3000);
   assert.match(await p.evaluate(() => window.__opened[0]), /^https:\/\/www\.google\.com\/maps\/dir/);
   await p.evaluate(() => { window.__opened = []; });
   await p.waitForTimeout(500);
@@ -222,6 +226,7 @@ section('navigieren', 'ein Tipp navigiert mit richtigem Ziel; Weblink nur ohne A
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await p.waitForTimeout(1600);
   assert.deepEqual(await p.evaluate(() => window.__opened), [], 'nach Rückkehr aus Maps folgt ein zweiter Sprung');
+  assert.equal(await button(p, /Im Browser öffnen/).count(), 0, 'nach Rückkehr aus Maps erscheint der Weblink-Hinweis');
 });
 
 section('suche', 'Uniklinik, Rettungspunkt-Nummer, Tippfehler, Umlaute, kein Treffer, Filter', async (s, p) => {
@@ -252,7 +257,7 @@ section('ziel', 'Ziel öffnen: Fahrzeit, Route auf der Karte, weitere Eingänge,
   await navButton(p).waitFor();
   await see(p, rx(c.name));
   await until(() => p.evaluate(() => window.__routes.some(n => n > 2)), 'Route auf der Karte (showRoute)', 15000);
-  await until(async () => /ca\.\s*\d+\s*min/.test(await text(p)), 'Fahrzeit „ca. … min“');
+  await until(async () => /ca\.\s*\d+(:\d+)?\s*(min|h)/.test(await text(p)), 'Fahrzeit „ca. … min“ oder „ca. … h“');
   const t = await text(p);
   assert.match(t, /\d+(,\d+)?\s*km/);
   for (const r of c.plan.routes.slice(0, 3)) assert.ok(t.includes(r.zna), 'Eingang fehlt: ' + r.zna);

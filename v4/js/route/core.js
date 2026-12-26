@@ -359,3 +359,14 @@ function limitsOf(net, legs, veh) {
   }
   return out;
 }
+
+/**
+ * Nächste Straße zu einem Standort, für die Durchsage „ich stehe an der …“.
+ * Eine benannte Straße geht einer namenlosen Zufahrt vor, wenn sie höchstens 150 m weiter weg ist.
+ * @returns {{name:string, ref:string, m:number}|null} m = Abstand in Metern; null = weiter als 1 km von jeder Straße
+ */
+export function nearestRoad(net, P) {
+  const s = snap(net, P, 1000, e => net.name[e] || net.ref[e] ? 0 : 150)[0];
+  if (!s) return null;
+  return { name: net.names[net.name[s.e]] || '', ref: (net.refs[net.ref[s.e]] || '').split(';').map(r => r.trim()).filter(Boolean).join(' / '), m: Math.round(s.d) };
+}

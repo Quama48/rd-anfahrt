@@ -1,6 +1,6 @@
 // Ziele, Suche und Ortsangaben. Reine Daten: eigene Orte kommen aus dem Tresor und bleiben im Speicher.
 import { CATS } from './cats.js';
-import { km, norm } from '../core/geo.js';
+import { km, norm, clean, typoDist } from '../core/geo.js';
 import { on } from '../core/state.js';
 
 const BASE = new URL('../../data/', import.meta.url);
@@ -16,8 +16,6 @@ let placeGrid = new Map(), vocab = new Set(), loading = null, vault = null, date
 let raw = null, prof = { stand: '', quellen: [], h: {} }, needs = [], bar = {};
 
 // ---------- Aufbereitung ----------
-/** Suchtext: wie norm(), Satzzeichen werden Wortgrenzen, „Str.“ wird „Strasse“ */
-const clean = s => norm(s).replace(/str\./g, 'strasse ').replace(/[^a-z0-9ąćęłńóśźżčřšžěďťňů]+/g, ' ').trim();
 const FOREIGN = /nemocnice|szpital|léčeb|lécebna|lázně|zakład|pečovatel|ośrodek|pogotowie|centrum medyczne|územní|hospic v /i;
 // Häuser und Eingänge, die nicht als „nächste Notaufnahme“ taugen
 const SPECIAL = /psychiatr|forensi|\breha|kurklinik|tagesklinik|hospiz|augenklinik|hautkrank|orthopad|poliklinik|\bmvz\b|arztehaus|epilepsie|kinder|kopfklinik|nachteingang|urologie|selbsthilfe/;
@@ -55,7 +53,9 @@ function index(p) {
   const n = ' ' + clean(p.name) + ' ';
   const k = kliniken[p.id];
   const extra = routesOf(p).map(r => r.zna).join(' ');
-  const h = n + clean([p.town, p.addr, p.info, CATS[p.cat]?.n, p.cat === 'kh' ? 'Krankenhaus' : '', p.sub, extra].join(' ')) + ' ';
+  // Was das Haus laut Steckbrief kann, ist auch suchbar („stroke unit“, „kreißsaal“, „urologie“)
+  const s = prof.h[p.id], can = s ? [...Object.entries(s.caps || {}).map(([k, c]) => { const t = capText(k, c); return t ? t.label.replace(', keine eigene Stroke Unit', '') + ' ' + t.detail.replace(/\S+ nicht belegt|kein \S+|nur Kinder und Jugendliche/g, '') : ''; }), ...(s.fach || []).map(f => FACH[f])].join(' ') : '';
+  const h = n + clean([p.town, p.addr, p.info, CATS[p.cat]?.n, p.cat === 'kh' ? 'Krankenhaus' : '', p.sub, extra, can].join(' ')) + ' ';
   Object.defineProperty(p, '_s', { value: { n, h }, enumerable: false, configurable: true });
   for (const w of h.split(' ')) if (w.length > 2 && !/\d/.test(w)) vocab.add(w);
   return p;
@@ -95,14 +95,15 @@ on('vault', readVault);
 function load() {
   return loading ||= (async () => {
     const soft = (n, d) => readJson(n).catch(() => d);
-    const [pts, places, meta, kl, lim, pf] = await Promise.all([readJson('points.json'), readJson('places.json'),
-      soft('meta.json', {}), readJson('plans.json').catch(() => soft('kliniken.json', {})), soft('limits.json', []), soft('profile.json', null)]);
+    const [pts, places, meta, kl, lim, pf, gem] = await Promise.all([readJson('points.json'), readJson('places.json'),
+      soft('meta.json', {}), readJson('plans.json').catch(() => soft('kliniken.json', {})), soft('limits.json', []), soft('profile.json', null), soft('gemeinden.json', null)]);
     raw = { pts, kl, meta }; date = meta.date || '';
     lims = lim.map(([lat, lon, h, w, name, ref, kind]) => ({ lat, lon, h, w, name, ref, kind }));
+    setBorders(gem);
     placeGrid = new Map();
     for (const [name, type, lat, lon] of places) {
       const key = cell(lat, lon); if (!placeGrid.has(key)) placeGrid.set(key, []);
-      placeGrid.get(key).push({ name: name.split(' - ')[0], type, lat, lon });
+      placeGrid.get(key).push({ name: name.split(' - ')[0], type, lat, lon, g: muniAt(lat, lon) });
     }
     build(pf);
     try { const m = await import('./vault.js'); vault = m.vault || m.default; } catch { /* Tresor noch nicht da */ }
@@ -110,8 +111,6 @@ function load() {
     return catalog;
   })().catch(e => { loading = null; throw e; });
 }
-const ONLY = /^(laut Krankenhausplan \d+ )?nur .*Notf/;
-const ER_WORDS = /^(Notaufnahme|Notaufnahme geschlossen|keine (allgemeine )?Notaufnahme( lt\. OSM| laut Krankenhausplan)?|Fachklinik ohne allgemeine Notaufnahme)$/;
 /** Ziele aus den Rohdaten und den Klinik-Steckbriefen (data/profile.json) aufbauen */
 function build(pf) {
   prof = { stand: pf?.stand || '', quellen: pf?.quellen || [], h: pf?.h || {} };
@@ -124,14 +123,15 @@ function build(pf) {
   for (const k of Object.values(kliniken)) k.routes?.sort((a, b) => SPECIAL.test(norm(a.zna)) - SPECIAL.test(norm(b.zna)));
   const drop = new Set([...Object.keys(merged), ...pf?.weg || []]);   // weg = laut Recherche kein Krankenhaus
   points = raw.pts.filter(a => !drop.has(a[0])).concat(pf?.neu || []).map(make); byId = new Map(points.map(p => [p.id, p]));
-  // Notaufnahme ja/nein: Der Steckbrief geht vor, wo er etwas belegt
+  // Für Häuser mit Steckbrief gilt, was dort belegt ist: Notaufnahme ja/nein/zurückgenommen geht der Zielliste vor,
+  // deren alte Zusätze („nur Herz-Notfälle“, Fachrichtungen laut OSM) entfallen
   for (const [id, h] of Object.entries(prof.h)) {
-    const p = byId.get(id), er = h.er == null ? null : !!h.er;
-    if (!p || p.cat !== 'kh' || er === null || p.er === er) continue;
-    p.er = er;
-    p.info = [er ? 'Notaufnahme' : 'keine allgemeine Notaufnahme', ...p.info.split(' · ').filter(x => x && !ER_WORDS.test(x) && !(er && ONLY.test(x)))].join(' · ');
+    const p = byId.get(id); if (!p || p.cat !== 'kh') continue;
+    const was = p.er;
+    if ('er' in h) p.er = h.er == null ? null : !!h.er;
+    p.info = [p.er ? 'Notaufnahme' : p.er === false ? 'keine allgemeine Notaufnahme' : '', p.outside ? 'außerhalb Sachsens' : ''].filter(Boolean).join(' · ');
     // Neu belegte allgemeine Notaufnahme: Die alte Einschränkung am Eingang („nur Kinder-Notfallversorgung“) gilt nicht mehr
-    const k = er && kliniken[id];
+    const k = p.er && !was && kliniken[id];
     if (k?.routes) kliniken[id] = { ...k, routes: k.routes.map(r => ({ ...r, zna: r.zna.replace(/\s*\(nur [^)]*\)/, '') })) };
   }
   for (const id in kliniken) { const p = byId.get(id); if (p) { p.plan = true; if (kliniken[id].routes?.length && p.er === null && p.outside) p.er = true; } }
@@ -158,7 +158,8 @@ const get = id => byId.get(id) || own.find(p => p.id === id) || byId.get(alias[i
 //   {er: 1|0, eq: [Quelle…], st: Notfallstufe, tel: [[art, nr, Quelle]], caps: {stroke: [Stufe, [Quelle…], Zusatz…]}, fach: […], fq: [Quelle…], anm}
 // Bezeichnungen so, wie man sie im Rettungsdienst sagt. Stufe → [label, Einschränkung?]
 const CAPS = {
-  stroke: { lvl: { ueberregional: ['Stroke Unit, überregional'], regional: ['Stroke Unit, regional'], tele: ['Stroke Unit, telemedizinisch angebunden'], ja: ['Stroke Unit', 'Zertifikat nicht belegt'] },
+  stroke: { lvl: { ueberregional: ['Stroke Unit, überregional'], regional: ['Stroke Unit, regional'], telesu: ['Tele-Stroke-Unit, DSG-zertifiziert'],
+    ja: ['Stroke Unit', 'Zertifikat nicht belegt'], tele: ['Schlaganfall-Telemedizin, keine eigene Stroke Unit'] },
     more: { tx: 'Thrombektomie' } },
   herz: { lvl: { pci24: ['Herzkatheter rund um die Uhr'], pci: ['Herzkatheter', '24 h nicht belegt'] }, more: { cpu: 'Chest Pain Unit', chir: 'Herzchirurgie' } },
   trauma: { lvl: { uetz: ['Überregionales Traumazentrum'], rtz: ['Regionales Traumazentrum'], ltz: ['Lokales Traumazentrum'] } },
@@ -172,11 +173,13 @@ const FACH = { augen: 'Augenheilkunde', hno: 'HNO', uro: 'Urologie', mkg: 'Mund-
   haut: 'Dermatologie', gefaess: 'Gefäßchirurgie', herzchir: 'Herzchirurgie', kinderchir: 'Kinderchirurgie' };
 const TEL = { zna: 'Notaufnahme', kinder: 'Kindernotaufnahme', kreisssaal: 'Kreißsaal', zentrale: 'Zentrale' };
 const STUFE = { 1: 'Basisnotfallversorgung', 2: 'Erweiterte Notfallversorgung', 3: 'Umfassende Notfallversorgung' };
-// cap: Fähigkeit im Steckbrief · sure: nur diese Stufen decken den Bedarf sicher · flag: Zusatz muss belegt sein · fach: Fachabteilung genügt
+// cap: Fähigkeit im Steckbrief · sure: nur diese Stufen decken den Bedarf sicher · flag: Zusatz muss belegt sein · test: eigene Bedingung
+// fach: Fachabteilung genügt
 // door: Eingang im Klinikplan, der für diesen Bedarf der richtige ist
 const NEED = [
   { key: 'zna', chip: 'Notaufnahme', sign: 'Nächste Notaufnahme', main: true },
-  { key: 'stroke', chip: 'Schlaganfall', sign: 'Nächste Stroke Unit', main: true, cap: 'stroke' },
+  // Nur telemedizinisch angebundene Häuser haben keine Stroke Unit: nie als Ziel, höchstens als Hinweis „näher“
+  { key: 'stroke', chip: 'Schlaganfall', sign: 'Nächste Stroke Unit', main: true, cap: 'stroke', sure: ['ueberregional', 'regional', 'telesu', 'ja'] },
   // Ein Katheterlabor ohne belegte 24-h-Bereitschaft ist nachts eine Falle: zählt nicht, wird aber als „näher“ gemeldet
   { key: 'herz', chip: 'Herz', sign: 'Nächster Herzkatheter', main: true, cap: 'herz', sure: ['pci24'], door: /herz/ },
   { key: 'trauma', chip: 'Trauma', sign: 'Nächstes Traumazentrum', main: true, cap: 'trauma' },
@@ -185,7 +188,9 @@ const NEED = [
   { key: 'psych', chip: 'Psychiatrie', sign: 'Nächste Psychiatrie', main: true, cap: 'psych' },
   { key: 'tx', chip: 'Thrombektomie', sign: 'Nächste Thrombektomie', cap: 'stroke', flag: 'tx' },
   { key: 'neurochir', chip: 'Neurochirurgie', sign: 'Nächste Neurochirurgie', cap: 'neurochir' },
-  { key: 'brand', chip: 'Verbrennung', sign: 'Nächstes Zentrum für Schwerbrandverletzte', cap: 'brand' },
+  // Erwachsene und Kinder getrennt: Die Kinderzentren (Unikliniken) nehmen keine Erwachsenen und umgekehrt
+  { key: 'brand', chip: 'Verbrennung', sign: 'Nächstes Zentrum für Schwerbrandverletzte', cap: 'brand', test: c => c[0] === 'zentrum' },
+  { key: 'brandkind', chip: 'Verbrennung Kind', sign: 'Nächstes Zentrum für brandverletzte Kinder', cap: 'brand', test: c => c[0] === 'kinder' || c.includes('kinder', 2) },
   { key: 'kjp', chip: 'Kinderpsychiatrie', sign: 'Nächste Kinder- und Jugendpsychiatrie', cap: 'psych', flag: 'kjp' },
   { key: 'herzchir', chip: 'Herzchirurgie', sign: 'Nächste Herzchirurgie', cap: 'herz', flag: 'chir', fach: 'herzchir', door: /herz/ },
   { key: 'kinderchir', chip: 'Kinderchirurgie', sign: 'Nächste Kinderchirurgie', cap: 'kind', flag: 'chir', fach: 'kinderchir', door: /kinder/ },
@@ -208,6 +213,7 @@ function fits(p, d) {
   if (d.fach && h.fach?.includes(d.fach)) return 2;
   const c = d.cap && h.caps?.[d.cap]; if (!c) return 0;
   if (d.flag) return c.includes(d.flag, 2) ? 2 : 0;
+  if (d.test) return d.test(c) ? 2 : 0;
   return !d.sure || d.sure.includes(c[0]) ? 2 : 1;
 }
 /** Deckt das Ziel den Bedarf laut Quellen? Unbekannter Bedarf: nein. */
@@ -218,7 +224,8 @@ function suits(point, need) {
 function capText(key, c) {
   const t = CAPS[key], [label, limit] = t?.lvl[c[0]] || [];
   if (!label) return null;
-  return { label, detail: [limit, ...c.slice(2).map(f => t.more?.[f])].filter(Boolean).join(' · ') };
+  // „auch Kinder“ sagt bei einem reinen Kinderzentrum nichts
+  return { label, detail: [limit, ...c.slice(2).filter(f => !(key === 'brand' && c[0] === 'kinder')).map(f => t.more?.[f])].filter(Boolean).join(' · ') };
 }
 const source = i => {
   const q = prof.quellen[i]; if (!q) return null;
@@ -297,19 +304,6 @@ function parse(q) {
     if (f !== w) alts.push(f, ...(SYN[f] || []));
     return { w, alts, num: /^\d+$/.test(w) };
   });
-}
-/** Abstand (mit Buchstabendrehern) zwischen w und dem besten Wortanfang von t */
-function typoDist(w, t) {
-  let prev2 = null, prev = Array.from({ length: t.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= w.length; i++) {
-    const cur = [i];
-    for (let j = 1; j <= t.length; j++) {
-      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (w[i - 1] === t[j - 1] ? 0 : 1));
-      if (i > 1 && j > 1 && w[i - 1] === t[j - 2] && w[i - 2] === t[j - 1]) cur[j] = Math.min(cur[j], prev2[j - 2] + 1);
-    }
-    prev2 = prev; prev = cur;
-  }
-  return Math.min(...prev);
 }
 const fuzzyCache = new Map();
 /** Tippfehler: nur wenn das Wort nirgends vorkommt, ähnliche Wörter aus dem Bestand einsetzen */
@@ -445,21 +439,72 @@ function setProfile(pf) {
 }
 
 // ---------- Orte ----------
+// Gemeindegrenzen (data/gemeinden.json, tools/gemeinden.py): Die Gemeinde kommt aus der Fläche, nicht vom nächsten Ortspunkt –
+// sonst hieße Radebeul-Kötzschenbroda „Friedewald-Kötzschenbroda“. Der Standort wird so durchgesagt.
+let munis = [], muniCells = new Map(), muniQ = 1e-4, lastMuni = -1;
+const MC = 0.05;   // Rasterzelle in Grad für die Vorauswahl
+function setBorders(d) {
+  munis = []; muniCells = new Map(); lastMuni = -1;
+  if (d?.v !== 1) return;
+  muniQ = d.q;
+  for (const [name, rings] of d.g) {
+    const m = { name, rings: [], s: Infinity, w: Infinity, n: -Infinity, e: -Infinity };
+    for (const r of rings) {
+      const ys = new Int32Array(r.length / 2), xs = new Int32Array(r.length / 2);
+      for (let i = 0, y = 0, x = 0; i < ys.length; i++) {
+        ys[i] = y += r[2 * i]; xs[i] = x += r[2 * i + 1];
+        if (y < m.s) m.s = y; if (y > m.n) m.n = y; if (x < m.w) m.w = x; if (x > m.e) m.e = x;
+      }
+      m.rings.push([ys, xs]);
+    }
+    const k = MC / muniQ, id = munis.push(m) - 1;
+    for (let i = Math.floor(m.s / k); i <= Math.floor(m.n / k); i++) for (let j = Math.floor(m.w / k); j <= Math.floor(m.e / k); j++) {
+      const key = i * 10000 + j; if (!muniCells.has(key)) muniCells.set(key, []);
+      muniCells.get(key).push(id);
+    }
+  }
+}
+/** Liegt (y, x) in der Gemeinde? Ungerade Zahl von Ringen = innen (Enklaven sind eigene Ringe). */
+function inMuni(m, y, x) {
+  if (y < m.s || y > m.n || x < m.w || x > m.e) return false;
+  let inside = false;
+  for (const [ys, xs] of m.rings) for (let i = 0, j = ys.length - 1; i < ys.length; j = i++)
+    if (ys[i] > y !== ys[j] > y && x < (xs[j] - xs[i]) * (y - ys[i]) / (ys[j] - ys[i]) + xs[i]) inside = !inside;
+  return inside;
+}
+/** Index der Gemeinde, in der der Punkt liegt, oder -1 (außerhalb der bekannten Grenzen: Ausland, Rand) */
+function muniAt(lat, lon) {
+  const y = lat / muniQ, x = lon / muniQ;
+  // Entlang einer Route liegt der nächste Punkt meist in derselben Gemeinde
+  if (lastMuni >= 0 && inMuni(munis[lastMuni], y, x)) return lastMuni;
+  for (const id of muniCells.get(Math.floor(lat / MC) * 10000 + Math.floor(lon / MC)) || []) if (inMuni(munis[id], y, x)) return lastMuni = id;
+  return -1;
+}
+
 const cell = (lat, lon) => Math.round(lat * 10) + ',' + Math.round(lon * 10);
-function nearestPlace(lat, lon, types, maxKm) {
+function nearestPlace(lat, lon, types, maxKm, ok) {
   let best = null, bd = maxKm;
   const r = Math.ceil(maxKm / 7), y = Math.round(lat * 10), x = Math.round(lon * 10);
   for (let i = y - r; i <= y + r; i++) for (let j = x - r; j <= x + r; j++) for (const p of placeGrid.get(i + ',' + j) || []) {
-    if (!types.includes(p.type)) continue;
+    if (!types.includes(p.type) || ok && !ok(p)) continue;
     const d = km(lat, lon, p.lat, p.lon); if (d <= bd) { bd = d; best = p; }
   }
   return best && { ...best, d: bd };
 }
-/** „Gemeinde“ oder „Gemeinde-Ortsteil“ */
+/**
+ * „Gemeinde“ oder „Gemeinde-Ortsteil“. Die Gemeinde stammt aus den Gemeindegrenzen; der Ortsteil ist der nächste Ortspunkt
+ * derselben Gemeinde im Umkreis von 2 km. Außerhalb der bekannten Grenzen (Ausland, Teile des Rands): der nächste Ort dort, ohne Ortsteil.
+ */
 function areaLabel(lat, lon) {
-  const s = nearestPlace(lat, lon, 'ctv', 12), sub = nearestPlace(lat, lon, 'sq', 1.5);
-  if (!s) return 'unbekannter Ort';
-  return sub && sub.name !== s.name ? s.name + '-' + sub.name : s.name;
+  if (!munis.length) {   // ohne Grenzdatei wie bis v3
+    const s = nearestPlace(lat, lon, 'ctv', 12), sub = nearestPlace(lat, lon, 'sq', 1.5);
+    return !s ? 'unbekannter Ort' : sub && sub.name !== s.name ? s.name + '-' + sub.name : s.name;
+  }
+  const g = muniAt(lat, lon);
+  if (g < 0) return nearestPlace(lat, lon, 'ctv', 12, p => p.g < 0)?.name || 'unbekannter Ort';
+  // Im Kernort (der Punkt mit dem Namen der Gemeinde ist der nächste) steht kein Ortsteil; Großstädte zeigen immer den Stadtteil
+  const name = munis[g].name, sub = nearestPlace(lat, lon, 'tvhsq', 2, p => p.g === g);
+  return !sub || name.startsWith(sub.name) ? name : sub.name.startsWith(name) ? sub.name : name + '-' + sub.name;   // „Stollberg/Erzgebirge“, „Freiberg Süd“
 }
 /** Orte entlang einer Route [[lat,lon],…] in Fahrtreihenfolge, höchstens 15 */
 function townsAlong(coords, maxKm = 1.5) {
@@ -479,6 +524,8 @@ function townsAlong(coords, maxKm = 1.5) {
 
 export const catalog = {
   load, get, query, target, nextEr, nextErs, nextFor, suits, profile, areaLabel, townsAlong, setOwn, setProfile,
+  /** Gemeinde an einem Punkt laut Gemeindegrenzen oder '' (Ausland, unbekannt) */
+  town: (lat, lon) => munis[muniAt(lat, lon)]?.name || '',
   /** Bedarfe mit mindestens einem Haus: [{key, chip, sign, main}]; main = Taste auf dem Start, sonst unter „Mehr“. Vor load(): nur Notaufnahme. */
   get NEEDS() { return needs.length ? needs : needs = [Object.freeze((({ key, chip, sign }) => ({ key, chip, sign, main: true }))(NEED[0]))]; },
   /** Plan wie in kliniken.json (img relativ zu v4/) */

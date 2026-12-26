@@ -25,7 +25,11 @@ export function toast(msg, ms = 2800) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
 
-/** Karten-Apps öffnen. Google zuerst als App, sonst Web. */
+/**
+ * Karten-Apps öffnen. Google zuerst als App. Geht sie nicht auf, meldet das Ereignis „rd:nomaps“ den Weblink:
+ * Safari blockt ein Fenster, das später als etwa 1 s nach dem Tipp geöffnet wird, deshalb braucht der Weblink einen eigenen Tipp
+ * (shell.js zeigt dafür einen Hinweis mit Knopf).
+ */
 export function navigate(app, { lat, lon }) {
   const ll = lat.toFixed(6) + ',' + lon.toFixed(6);
   if (app === 'apple') { location.href = 'https://maps.apple.com/?daddr=' + ll + '&dirflg=d'; return; }
@@ -34,6 +38,7 @@ export function navigate(app, { lat, lon }) {
   location.href = 'comgooglemaps://?daddr=' + ll + '&directionsmode=driving';
   setTimeout(() => {
     document.removeEventListener('visibilitychange', gone);
-    if (!left && !document.hidden) window.open('https://www.google.com/maps/dir/?api=1&destination=' + ll + '&travelmode=driving', '_blank', 'noopener');
+    if (left || document.hidden) return;
+    document.dispatchEvent(new CustomEvent('rd:nomaps', { detail: { url: 'https://www.google.com/maps/dir/?api=1&destination=' + ll + '&travelmode=driving' } }));
   }, 1200);
 }

@@ -1,0 +1,2587 @@
+{
+ "stand": "2026-12-26",
+ "quellen": {
+  "dsg": {
+   "titel": "Deutsche Schlaganfall-Gesellschaft, Liste zertifizierter Stroke Units (Datendatei der Übersichtsseite, Stand 01.12.2026), abgerufen 26.12.2026",
+   "url": "https://www.dsg-info.de/stroke-units-neurovaskulaere-netzwerke/"
+  },
+  "sostele": {
+   "titel": "SOS-NET, SOS-TeleNET mit Kooperationskliniken, abgerufen 26.12.2026",
+   "url": "https://www.sos-net.de/das-netzwerk/struktur/sos-telenet-mit-kooperationskliniken"
+  },
+  "tessa": {
+   "titel": "Klinikum St. Georg Leipzig, Presseinformation 13/2025 vom 17.09.2025 (Hintergrund TESSA: Partnerkrankenhäuser), abgerufen 26.12.2026",
+   "url": "https://www.sanktgeorg.de/fileadmin/user_upload/Pi_13_Rezertifizierung_Stroke_Unit.pdf"
+  },
+  "kc": {
+   "titel": "Klinikum Chemnitz, Stroke Unit / Schlaganfallzentrum und Notfallnummern, abgerufen 26.12.2026",
+   "url": "https://www.klinikumchemnitz.de/kliniken-bereiche/behandlungszentren/stroke-unit-schlaganfallzentrum"
+  },
+  "cpu": {
+   "titel": "Deutsche Gesellschaft für Kardiologie, zertifizierte Chest Pain Units (Stand 13.11.2026), abgerufen 26.12.2026",
+   "url": "https://cpu.dgk.org/zertifizierte-cpus/"
+  },
+  "pnz": {
+   "titel": "perinatalzentren.org, Standortliste (Versorgungsstufe nach eigener Angabe der Häuser), abgerufen 26.12.2026",
+   "url": "https://perinatalzentren.org/standortliste/"
+  },
+  "dgv": {
+   "titel": "Deutsche Gesellschaft für Verbrennungsmedizin, Brandverletztenzentren, abgerufen 26.12.2026",
+   "url": "https://verbrennungsmedizin.de/brandverletztenzentren"
+  },
+  "tnwst": {
+   "titel": "BG Klinikum Bergmannstrost Halle, Zentrumsbericht Traumazentrum 2025 (Kliniken im TraumaNetzwerk Sachsen-Anhalt), abgerufen 26.12.2026",
+   "url": "https://www.bg-kliniken.de/fileadmin/09_Halle/QM/2025_Zentrumsbericht_Traumazentrum.pdf"
+  },
+  "khp": {
+   "titel": "Krankenhausplan des Freistaates Sachsen 2026, Teil III (Stand 01.01.2027), abgerufen 26.12.2026",
+   "url": "https://www.gesunde.sachsen.de/download/KHP_2026_Teil_III.pdf"
+  }
+ },
+ "kliniken": [
+  {
+   "id": "w23411134",
+   "name": "Städtisches Klinikum Dresden-Friedrichstadt",
+   "ort": "Dresden",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/d29cb087796524e5/ausstattung"
+     ],
+     "tx": true
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/d29cb087796524e5/ausstattung",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "uetz",
+     "q": [
+      "https://www.klinikum-dresden.de/zentren/medizinische-zentren/traumazentrum/leistungen",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/d29cb087796524e5/start"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 351 480-1552",
+     "q": "https://www.klinikum-dresden.de/notfall"
+    }
+   ]
+  },
+  {
+   "id": "r6205279",
+   "name": "Universitätsklinikum Carl Gustav Carus",
+   "ort": "Dresden",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg",
+      "https://www.uniklinikum-dresden.de/de/das-klinikum/universitaetscentren/dresdner-neurovaskulaerescentrum-dnvc/download/das-dnvc/qualitatsbericht_dnvc_2023.pdf"
+     ],
+     "tx": true
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "khp"
+     ]
+    },
+    "trauma": {
+     "lvl": "uetz",
+     "q": [
+      "https://www.klinikum-dresden.de/zentren/medizinische-zentren/traumazentrum/leistungen",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/79f402f615ba32a4/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz1",
+     "q": [
+      "pnz"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp",
+      "https://www.uniklinikum-dresden.de/de/notaufnahme",
+      "https://www.uniklinikum-dresden.de/de/das-klinikum/kliniken-polikliniken-institute/kik/patienten-besucher/notfallnummern"
+     ],
+     "zna": true,
+     "chir": true,
+     "its": true
+    },
+    "brand": {
+     "lvl": "kinder",
+     "q": [
+      "dgv"
+     ],
+     "kinder": true
+    }
+   },
+   "anm": "24-h-Herzkatheter am Haus nicht belegt; Herzzentrum Dresden mit Chest Pain Unit liegt nebenan (Fetscherstraße 76). Schwerbrandverletzte: nur Kinder. Notaufnahme-Nummer gilt für Haus 32 (chirurgisch, neurologisch, HNO, Augen); Haus 27 (internistisch, urologisch) hat 0351 458-2221",
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 351 458-7050",
+     "q": "https://www.uniklinikum-dresden.de/de/notaufnahme"
+    },
+    {
+     "art": "kinder",
+     "nr": "+49 351 458-7050",
+     "q": "https://www.uniklinikum-dresden.de/de/notaufnahme"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 351 458-2365",
+     "q": "https://www.uniklinikum-dresden.de/de/notaufnahme"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 351 458-0",
+     "q": "https://www.uniklinikum-dresden.de/de/das-klinikum/kliniken-polikliniken-institute/kik/patienten-besucher/notfallnummern"
+    }
+   ]
+  },
+  {
+   "id": "w422279813",
+   "name": "Sächsisches Krankenhaus Arnsdorf",
+   "ort": "Arnsdorf",
+   "caps": {
+    "stroke": {
+     "lvl": "regional",
+     "q": [
+      "dsg"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w776357436",
+   "name": "Elblandklinikum Meißen",
+   "ort": "Meißen",
+   "caps": {
+    "stroke": {
+     "lvl": "regional",
+     "q": [
+      "dsg"
+     ]
+    },
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.elblandkliniken.de/fachbereiche-zentren/radebeul-elz-orthopaedie-und-unfallchirurgie/traumazentren",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/4ed9b11a9327806d/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "anm": "DSG: Regionale Comprehensive Stroke Unit",
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3521 743 3314",
+     "q": "https://www.elblandkliniken.de/fachbereiche-zentren/notfallzentrum"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3521 743 3340",
+     "q": "https://www.elblandkliniken.de/patienten-besucher/geburt"
+    }
+   ]
+  },
+  {
+   "id": "w120408509",
+   "name": "Städtisches Klinikum Görlitz",
+   "ort": "Görlitz",
+   "caps": {
+    "stroke": {
+     "lvl": "regional",
+     "q": [
+      "dsg"
+     ]
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/82e59811ac70cece/ausstattung"
+     ]
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.klinikum-goerlitz.de/unsere-leistungen/medizinische-zentren/regionales-unfallzentrum/"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3581 37-1237",
+     "q": "https://www.klinikum-goerlitz.de/hilfe-im-notfall/"
+    },
+    {
+     "art": "kinder",
+     "nr": "+49 3581 37-1401",
+     "q": "https://www.klinikum-goerlitz.de/hilfe-im-notfall/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3581 37-1407",
+     "q": "https://www.klinikum-goerlitz.de/hilfe-im-notfall/"
+    }
+   ]
+  },
+  {
+   "id": "r2405092",
+   "name": "Lausitzer Seenland Klinikum",
+   "ort": "Hoyerswerda",
+   "caps": {
+    "stroke": {
+     "lvl": "regional",
+     "q": [
+      "dsg"
+     ]
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/ba01baa7760f7750/ausstattung"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3571 44-3267",
+     "q": "https://www.sana.de/seenlandklinikum/medizin-pflege/interdisziplinaere-notfallaufnahme"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 3571 44-0",
+     "q": "https://www.sana.de/seenlandklinikum/medizin-pflege/interdisziplinaere-notfallaufnahme"
+    }
+   ]
+  },
+  {
+   "id": "w402967441",
+   "name": "Universitätsklinikum Leipzig",
+   "ort": "Leipzig",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/fa8fbc89fda6cc91/ausstattung"
+     ],
+     "tx": true
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/fa8fbc89fda6cc91/ausstattung",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "uetz",
+     "q": [
+      "https://www.l-iz.de/melder/wortmelder/2026/01/schwerverletzte-haben-am-ukl-ueberdurchschnittlich-gute-ueberlebensprognose-643453",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/fa8fbc89fda6cc91/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz1",
+     "q": [
+      "pnz"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp",
+      "https://www.uniklinikum-leipzig.de/aufenthalt-besuch/orientierung-am-ukl/kindernotaufnahme",
+      "https://student.uniklinikum-leipzig.de/pj/doc/curricula/PJ-Curriculum_Paediatrie.pdf"
+     ],
+     "zna": true,
+     "chir": true,
+     "its": true
+    },
+    "brand": {
+     "lvl": "kinder",
+     "q": [
+      "dgv"
+     ],
+     "kinder": true
+    }
+   },
+   "anm": "DSG-Adresse Liebigstr. 20. Schwerbrandverletzte: nur Kinder. Telefonnummern und Kinder-Notaufnahme nur über Suchmaschinen-Auszüge der Klinikseite gelesen (Seite nicht direkt abrufbar), vor Nutzung gegenprüfen",
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 341 97-17800",
+     "q": "https://www.uniklinikum-leipzig.de/einrichtungen/notaufnahme"
+    },
+    {
+     "art": "kinder",
+     "nr": "+49 341 97-26242",
+     "q": "https://www.uniklinikum-leipzig.de/aufenthalt-besuch/orientierung-am-ukl/kindernotaufnahme"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 341 97-23611",
+     "q": "https://www.uniklinikum-leipzig.de/einrichtungen/geburtsmedizin/en/Pages/about-us.aspx"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 341 97-109",
+     "q": "https://www.uniklinikum-leipzig.de/einrichtungen/notaufnahme"
+    }
+   ]
+  },
+  {
+   "id": "r5333051",
+   "name": "Städtisches Klinikum St. Georg",
+   "ort": "Leipzig",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/3eebfaf55636b5d9/ausstattung"
+     ],
+     "tx": true
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/3eebfaf55636b5d9/ausstattung",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "uetz",
+     "q": [
+      "https://www.sanktgeorg.de/fileadmin/Partner_und_Einweiser/Unternehmenskommunikation/Pressemitteilungen/2022/Pi_25_Rezertifizierung_Traumazentrum.pdf",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/3eebfaf55636b5d9/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz2",
+     "q": [
+      "pnz"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp",
+      "https://www.sanktgeorg.de/medizinische-bereiche/notaufnahmen.html"
+     ],
+     "zna": true,
+     "chir": true
+    },
+    "brand": {
+     "lvl": "zentrum",
+     "q": [
+      "dgv"
+     ]
+    }
+   },
+   "anm": "Schwerbrandverletzte: Erwachsene. Notaufnahme-Nummer gilt laut Klinikseite auch für Kinder",
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 341 909-3404",
+     "q": "https://www.sanktgeorg.de/medizinische-bereiche/notaufnahmen.html"
+    }
+   ]
+  },
+  {
+   "id": "r12256066",
+   "name": "Sächsisches Krankenhaus Altscherbitz",
+   "ort": "Schkeuditz",
+   "caps": {
+    "stroke": {
+     "lvl": "regional",
+     "q": [
+      "dsg"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w124086076",
+   "name": "Sana Klinikum Borna",
+   "ort": "Borna",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/b06b708bb069ee2a/ausstattung"
+     ],
+     "tx": true
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/b06b708bb069ee2a/ausstattung",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/b06b708bb069ee2a/fachabteilung/10/leistungsangebot/auswahlliste"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp",
+      "https://www.sana.de/leipzigerland/medizin-pflege/notfall-und-akutmedizin/rufnummern-fuer-den-notfall"
+     ],
+     "zna": true
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3433 21-2902",
+     "q": "https://www.sana.de/leipzigerland/medizin-pflege/notfall-und-akutmedizin/rufnummern-fuer-den-notfall"
+    },
+    {
+     "art": "kinder",
+     "nr": "+49 3433 21-1615",
+     "q": "https://www.sana.de/leipzigerland/medizin-pflege/notfall-und-akutmedizin/rufnummern-fuer-den-notfall"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3433 21-1430",
+     "q": "https://www.sana.de/leipzigerland/medizin-pflege/notfall-und-akutmedizin/rufnummern-fuer-den-notfall"
+    }
+   ]
+  },
+  {
+   "id": "w151344935",
+   "name": "Fachkrankenhaus Hubertusburg",
+   "ort": "Wermsdorf",
+   "caps": {
+    "stroke": {
+     "lvl": "regional",
+     "q": [
+      "dsg"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zentrale",
+     "nr": "+49 34364 6-0",
+     "q": "https://www.sanktgeorg.de/medizinische-bereiche/notaufnahmen.html"
+    }
+   ]
+  },
+  {
+   "id": "w162613711",
+   "name": "Heinrich-Braun-Klinikum, Standort Karl-Keil-Straße",
+   "ort": "Zwickau",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/a11965179ece1c3c/ausstattung"
+     ],
+     "tx": true
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/a11965179ece1c3c/ausstattung",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "uetz",
+     "q": [
+      "https://www.heinrich-braun-klinikum.de/unfallchirurgie-leistungen.php",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/a11965179ece1c3c/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz2",
+     "q": [
+      "pnz"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ],
+     "chir": true
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 375 51-4703",
+     "q": "https://www.heinrich-braun-klinikum.de/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 375 51-4000",
+     "q": "https://www.heinrich-braun-klinikum.de/"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 375 51-0",
+     "q": "https://www.heinrich-braun-klinikum.de/"
+    }
+   ]
+  },
+  {
+   "id": "w44687805",
+   "name": "Helios Klinikum Aue",
+   "ort": "Aue-Bad Schlema",
+   "caps": {
+    "stroke": {
+     "lvl": "regional",
+     "q": [
+      "dsg"
+     ]
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/931b36868af3de44/ausstattung",
+      "https://www.helios-gesundheit.de/kliniken/aue/unser-angebot/unsere-fachbereiche/kardiologie/station-c3/",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.helios-gesundheit.de/standorte-angebote/kliniken/aue/leistungen/fachbereiche/unfallchirurgie-handchirurgie/"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz2",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "anm": "DSG: Regionale Comprehensive Stroke Unit",
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3771 58-2222",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/aue/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3771 58-2116",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/aue/"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 3771 58-0",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/aue/"
+    }
+   ]
+  },
+  {
+   "id": "w199053738",
+   "name": "Helios Vogtland-Klinikum Plauen",
+   "ort": "Plauen",
+   "caps": {
+    "stroke": {
+     "lvl": "regional",
+     "q": [
+      "dsg"
+     ]
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/db8566e0da05dcd1/ausstattung",
+      "https://www.helios-gesundheit.de/standorte-angebote/kliniken/plauen/leistungen/fachbereiche/kardiologie-angiologie/",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.helios-gesundheit.de/standorte-angebote/kliniken/plauen/leistungen/fachbereiche/notaufnahme/"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "anm": "Thrombektomie: Gerät laut Deutschem Krankenhaus-Verzeichnis vorhanden, aber nicht rund um die Uhr",
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3741 49-13822",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/plauen/leistungen/fachbereiche/notaufnahme/"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 3741 49-0",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/plauen/leistungen/fachbereiche/notaufnahme/"
+    }
+   ]
+  },
+  {
+   "id": "n146511946",
+   "name": "Diakomed",
+   "ort": "Hartmannsdorf",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "dsg"
+     ]
+    },
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.diakomed.de/kliniken/klinik-fuer-orthopaedie-und-unfallchirurgie/"
+     ]
+    }
+   },
+   "anm": "DSG-zertifiziert als telemedizinisch vernetzte Stroke Unit",
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3722 76-2409",
+     "q": "https://www.diakomed.de/abteilungen/notfallaufnahme/"
+    }
+   ]
+  },
+  {
+   "id": "w357141688",
+   "name": "Kreiskrankenhaus Freiberg",
+   "ort": "Freiberg",
+   "caps": {
+    "stroke": {
+     "lvl": "regional",
+     "q": [
+      "dsg"
+     ]
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/6b58cf8a02577d03/ausstattung"
+     ]
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/6b58cf8a02577d03/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zentrale",
+     "nr": "+49 3731 77-0",
+     "q": "https://www.kkh-freiberg.com/notfallnummern/"
+    }
+   ]
+  },
+  {
+   "id": "w26480964",
+   "name": "Sana Kliniken Niederlausitz",
+   "ort": "",
+   "caps": {
+    "stroke": {
+     "lvl": "regional",
+     "q": [
+      "dsg"
+     ]
+    },
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "cpu",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/be27a034ad2d57f0/ausstattung"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.sana.de/niederlausitz/medizin-pflege/unfallchirurgie"
+     ]
+    }
+   },
+   "anm": "Chest Pain Unit seit 12.09.2025 zertifiziert; Deutsches Krankenhaus-Verzeichnis (Berichtsjahr 2024) nennt den Herzkatheter noch ohne 24-h-Verfügbarkeit"
+  },
+  {
+   "id": "w131823815",
+   "name": "Medizinische Universität Lausitz – Carl Thiem",
+   "ort": "Cottbus",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/0d7352a2fbb5d47f/ausstattung"
+     ],
+     "tx": true
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/0d7352a2fbb5d47f/ausstattung",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "uetz",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/0d7352a2fbb5d47f/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz1",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "anm": "DSG-Liste nennt Zertifikat gültig bis 09.10.2026 (am Abruftag abgelaufen, Eintrag noch gelistet)",
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 355 46-2959",
+     "q": "https://mul-ct.de/kontakt"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 355 46-2233",
+     "q": "https://mul-ct.de/kontakt"
+    }
+   ]
+  },
+  {
+   "id": "w206817866",
+   "name": "Klinikum Altenburger Land",
+   "ort": "Altenburg",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg"
+     ]
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/7ac1145f121d4d48/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w24733974",
+   "name": "BG Klinikum Bergmannstrost Halle (Saale)",
+   "ort": "Halle (Saale)",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/f0f85aeb64bf9a45/ausstattung"
+     ],
+     "tx": true
+    },
+    "trauma": {
+     "lvl": "uetz",
+     "q": [
+      "tnwst"
+     ]
+    },
+    "brand": {
+     "lvl": "zentrum",
+     "q": [
+      "dgv"
+     ]
+    }
+   },
+   "anm": "Schwerbrandverletzte: Erwachsene"
+  },
+  {
+   "id": "w26383640",
+   "name": "Universitätsklinikum Halle (Saale)",
+   "ort": "Halle (Saale)",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/9df99701a2f3bf80/ausstattung"
+     ],
+     "tx": true
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/9df99701a2f3bf80/ausstattung",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "uetz",
+     "q": [
+      "tnwst"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz1",
+     "q": [
+      "pnz"
+     ]
+    },
+    "brand": {
+     "lvl": "kinder",
+     "q": [
+      "dgv"
+     ],
+     "kinder": true
+    }
+   },
+   "anm": "Schwerbrandverletzte: nur Kinder"
+  },
+  {
+   "id": "w184130233",
+   "name": "Christliches Klinikum Halle (Saale) - Standort Dölau",
+   "ort": "Halle (Saale)",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/41801d951be637bc/ausstattung"
+     ],
+     "tx": true
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/41801d951be637bc/ausstattung"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w706095879",
+   "name": "SRH Wald-Klinikum Gera",
+   "ort": "Gera",
+   "caps": {
+    "stroke": {
+     "lvl": "ueberregional",
+     "q": [
+      "dsg"
+     ]
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.waldklinikumgera.de/fachbereiche-praxen/unsere-fachbereiche/traumazentrum/"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz2",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 365 828-2910",
+     "q": "https://www.waldklinikumgera.de/"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 365 828-0",
+     "q": "https://www.waldklinikumgera.de/"
+    }
+   ]
+  },
+  {
+   "id": "w573158881",
+   "name": "Sana Klinikum Hof",
+   "ort": "Hof",
+   "caps": {
+    "stroke": {
+     "lvl": "regional",
+     "q": [
+      "dsg"
+     ]
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/74f631b7c2021af4/ausstattung"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 9281 98-2720",
+     "q": "https://www.sana.de/hof/medizin-pflege/notfallmedizin-zentrale-notaufnahme"
+    }
+   ]
+  },
+  {
+   "id": "w1147445163",
+   "name": "Asklepios Klinik Sebnitz",
+   "ort": "Sebnitz",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 35971 61595",
+     "q": "https://www.asklepios.com/sebnitz/notfall"
+    }
+   ]
+  },
+  {
+   "id": "r7128679",
+   "name": "Asklepios-ASB Klinik Radeberg",
+   "ort": "Radeberg",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3528 459-105",
+     "q": "https://www.asklepios.com/radeberg/anmeldung-aufenthalt/kontakt-anfahrt/stationen"
+    }
+   ]
+  },
+  {
+   "id": "w298578620",
+   "name": "Helios Weißeritztal-Kliniken Klinikum Freital",
+   "ort": "Freital",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.helios-gesundheit.de/standorte-angebote/kliniken/weisseritztal/leistungen/zentren/traumazentrum/",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/7385030df34425d3/start"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 351 646-7297",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/weisseritztal/aktuelles/unsere-haeuser/notfall-informationen/"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 351 646-60",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/weisseritztal/aktuelles/unsere-haeuser/notfall-informationen/"
+    }
+   ]
+  },
+  {
+   "id": "w1353805061",
+   "name": "Klinikum Pirna",
+   "ort": "Pirna",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/8c11815cfc784a65/ausstattung",
+      "https://www.helios-gesundheit.de/standorte-angebote/kliniken/pirna/leistungen/fachbereiche/kardiologie/"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp",
+      "https://www.helios-gesundheit.de/standorte-angebote/kliniken/pirna/aktuelles/unser-haus/notfall-informationen/"
+     ],
+     "zna": true
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3501 7118-4005",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/pirna/aktuelles/unser-haus/notfall-informationen/"
+    },
+    {
+     "art": "kinder",
+     "nr": "+49 3501 7118-2255",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/pirna/aktuelles/unser-haus/notfall-informationen/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3501 7118-2455",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/pirna/aktuelles/unser-haus/notfall-informationen/"
+    }
+   ]
+  },
+  {
+   "id": "w74130654",
+   "name": "Klinikum Oberlausitzer Bergland",
+   "ort": "Zittau",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/2d90ee1f8ae78972/ausstattung"
+     ]
+    },
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://klinikum-oberlausitzer-bergland.de/leistungen/unfallchirurgie-und-orthopaedie/"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3583 88 1100",
+     "q": "https://klinikum-oberlausitzer-bergland.de/leistungen/notfallaufnahme/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3583 88 1290",
+     "q": "https://klinikum-oberlausitzer-bergland.de/leistungen/notfallaufnahme/"
+    }
+   ]
+  },
+  {
+   "id": "w189403676",
+   "name": "Klinikum Oberlausitzer Bergland",
+   "ort": "Ebersbach-Neugersdorf",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3586 762 3103",
+     "q": "https://klinikum-oberlausitzer-bergland.de/leistungen/notfallaufnahme/"
+    }
+   ]
+  },
+  {
+   "id": "w1550424508",
+   "name": "Kreiskrankenhaus Weißwasser",
+   "ort": "Weißwasser/O.L.",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3576 267 248",
+     "q": "https://kreiskrankenhaus-weisswasser.de/leistungen/notfallaufnahme/"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 3576 267-0",
+     "q": "https://kreiskrankenhaus-weisswasser.de/leistungen/notfallaufnahme/"
+    }
+   ]
+  },
+  {
+   "id": "w530231569",
+   "name": "Krankenhaus Emmaus Niesky",
+   "ort": "Niesky",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3588 264-565",
+     "q": "https://www.diako-dresden.de/medizinische-versorgung/krankenhaus-emmaus-niesky/notaufnahme/"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 3588 264-0",
+     "q": "https://www.diako-dresden.de/medizinische-versorgung/krankenhaus-emmaus-niesky/notaufnahme/"
+    }
+   ]
+  },
+  {
+   "id": "w290598921",
+   "name": "St. Johannes Krankenhaus",
+   "ort": "Kamenz",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    },
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/b29fabeca2be47ae/start"
+     ]
+    }
+   },
+   "anm": "Geburtshilfe schließt zum Jahresende 2026 (https://johannes-kamenz.de/uncategorized/faq-zur-schliessung-der-klinik-fuer-gynaekologie-und-geburtsmedizin/)",
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3578 786-240",
+     "q": "https://johannes-kamenz.de/notaufnahme/"
+    }
+   ]
+  },
+  {
+   "id": "w162129467",
+   "name": "Oberlausitz-Kliniken",
+   "ort": "Bautzen",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    },
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/8d0f580cc2750b3d/ausstattung"
+     ]
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.oberlausitz-kliniken.de/im-notfall/zna-bautzen/ausstattung/"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp",
+      "https://www.oberlausitz-kliniken.de/im-notfall/"
+     ],
+     "zna": true
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3591 363-2100",
+     "q": "https://www.oberlausitz-kliniken.de/im-notfall/zna-bautzen/"
+    },
+    {
+     "art": "kinder",
+     "nr": "+49 3591 363-2315",
+     "q": "https://www.oberlausitz-kliniken.de/im-notfall/zna-bautzen/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3591 363-2344",
+     "q": "https://www.oberlausitz-kliniken.de/im-notfall/zna-bautzen/"
+    }
+   ]
+  },
+  {
+   "id": "w37030783",
+   "name": "Krankenhaus Bischofswerda",
+   "ort": "Bischofswerda",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    },
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.oberlausitz-kliniken.de/im-notfall/zna-bischofswerda/"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3594 787-3400",
+     "q": "https://www.oberlausitz-kliniken.de/im-notfall/"
+    }
+   ]
+  },
+  {
+   "id": "w232633239",
+   "name": "Krankenhaus St. Joseph-Stift",
+   "ort": "Dresden",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "sostele"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 351 4440 2329",
+     "q": "https://www.josephstift-dresden.de/notaufnahme"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 351 4440 2257",
+     "q": "https://www.josephstift-dresden.de/geburtsklinik"
+    }
+   ]
+  },
+  {
+   "id": "w89058781",
+   "name": "Sana Klinikum Wurzen",
+   "ort": "Wurzen",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "tessa"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3437 9378-3560",
+     "q": "https://www.sana.de/wurzen/medizin-pflege/notaufnahme-wurzen"
+    }
+   ]
+  },
+  {
+   "id": "w779049608",
+   "name": "Sana Klinikum Grimma",
+   "ort": "Grimma",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "tessa"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3437 9378-4560",
+     "q": "https://www.sana.de/grimma/medizin-pflege/notaufnahme-grimma"
+    }
+   ]
+  },
+  {
+   "id": "w265966761",
+   "name": "HELIOS Klinik Leisnig",
+   "ort": "Leisnig",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "tessa"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 34321 8-2680",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/leisnig/fachbereiche/notaufnahme/"
+    }
+   ],
+   "anm": "Anmeldung Polytrauma laut Klinikseite 034321 8-2807"
+  },
+  {
+   "id": "w18117043",
+   "name": "Kreiskrankenhaus Torgau „J. Kentmann“",
+   "ort": "Torgau",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "tessa"
+     ]
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.kkh-torgau.de/fachbereiche-zentren/traumazentrum/"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp",
+      "https://www.kkh-torgau.de/fachbereiche-zentren/kinder-und-jugendmedizin/"
+     ],
+     "zna": true
+    }
+   },
+   "anm": "Traumazentrum: Klinikseite „regional“, Deutsches Krankenhaus-Verzeichnis „lokal“. Kinder-Notfallambulanz nicht für chirurgische Fälle",
+   "tel": [
+    {
+     "art": "zentrale",
+     "nr": "+49 3421 77-0",
+     "q": "https://www.kkh-torgau.de/notfall/"
+    },
+    {
+     "art": "kinder",
+     "nr": "+49 3421 77 2850",
+     "q": "https://www.kkh-torgau.de/notfall/"
+    }
+   ]
+  },
+  {
+   "id": "w449382601",
+   "name": "Collm Klinik Oschatz",
+   "ort": "Oschatz",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "tessa"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3435 941319",
+     "q": "https://www.collm-klinik-oschatz.de/notfall"
+    }
+   ]
+  },
+  {
+   "id": "w43137382",
+   "name": "Kreiskrankenhaus Delitzsch",
+   "ort": "Delitzsch",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "tessa"
+     ]
+    },
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.kliniken-delitzsch-eilenburg.de/media/public/gsdownloads__downloads/01JSGXVA2SXF7A1TB8E53Y3FB8/file/Jahresbericht_Chirurgie2024-WEB.pdf"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zentrale",
+     "nr": "+49 34202 767-0",
+     "q": "https://www.kliniken-delitzsch-eilenburg.de/kontakt"
+    }
+   ],
+   "anm": "Zentrale nur über Suchmaschinen-Auszug gelesen, durch Bundes-Klinik-Atlas gestützt"
+  },
+  {
+   "id": "w397312810",
+   "name": "Klinik Eilenburg",
+   "ort": "Eilenburg",
+   "caps": {
+    "stroke": {
+     "lvl": "tele",
+     "q": [
+      "tessa"
+     ]
+    },
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zentrale",
+     "nr": "+49 3423 667-0",
+     "q": "https://www.kliniken-delitzsch-eilenburg.de/kontakt"
+    }
+   ],
+   "anm": "Zentrale nur über Suchmaschinen-Auszug gelesen, durch Bundes-Klinik-Atlas gestützt"
+  },
+  {
+   "id": "w23035602",
+   "name": "Klinikum Flemmingstraße",
+   "ort": "Chemnitz",
+   "caps": {
+    "stroke": {
+     "lvl": "ja",
+     "q": [
+      "kc",
+      "https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/neurologie/leistungsbereiche",
+      "https://www.klinikumchemnitz.de/aktuelles/news/detail/welt-schlaganfall-tag-2025-gemeinsam-gegen-den-schlaganfall"
+     ],
+     "tx": true
+    },
+    "trauma": {
+     "lvl": "uetz",
+     "q": [
+      "https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/zentrale-notaufnahme/ueber-uns"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz1",
+     "q": [
+      "pnz"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp",
+      "https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/klinik-fuer-kinder-und-jugendmedizin/kontakt"
+     ],
+     "zna": true,
+     "chir": true
+    }
+   },
+   "anm": "Stroke Unit (10 Betten) am Standort Flemmingstraße 2 laut Klinikseite; am 26.12.2026 nicht in der DSG-Liste. Herzkatheter und Chest Pain Unit des Klinikums liegen am Standort Küchwald, Bürgerstraße 2. Kreißsaal: Flemmingstraße 4, Haus C. Kinder-Notfälle: tags 7:30–19:30 Flemmingstraße 4, Haus B, nachts Haus D; Kinderchirurgie Flemmingstraße 2",
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 371 333 35500",
+     "q": "https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/zentrale-notaufnahme/ueber-uns"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 371 333 0",
+     "q": "https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/zentrale-notaufnahme/ueber-uns"
+    },
+    {
+     "art": "kinder",
+     "nr": "+49 371 333 24242",
+     "q": "https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/klinik-fuer-kinder-und-jugendmedizin/kontakt"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 371 333 24350",
+     "q": "https://www.klinikumchemnitz.de/"
+    }
+   ]
+  },
+  {
+   "id": "w686464216",
+   "name": "Städtisches Klinikum Dessau - Standort Auenweg",
+   "ort": "Dessau-Roßlau",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/3dda0b152f1cd34a/ausstattung",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "uetz",
+     "q": [
+      "tnwst"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz2",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "anm": "Thrombektomie laut Deutschem Krankenhaus-Verzeichnis 24 h verfügbar; nicht in der Liste zertifizierter Stroke Units"
+  },
+  {
+   "id": "w81148433",
+   "name": "Elblandklinikum Riesa",
+   "ort": "Riesa",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/6f2c80dddc1e3c6c/ausstattung"
+     ]
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.elblandkliniken.de/fachbereiche-zentren/radebeul-elz-orthopaedie-und-unfallchirurgie/traumazentren",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/6f2c80dddc1e3c6c/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3525 75 3200",
+     "q": "https://www.elblandkliniken.de/fachbereiche-zentren/notfallzentrum"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3525 75 3710",
+     "q": "https://www.elblandkliniken.de/patienten-besucher/geburt"
+    }
+   ]
+  },
+  {
+   "id": "w573225357",
+   "name": "Herzzentrum Leipzig",
+   "ort": "Leipzig",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/5a7278ebee23b68f/ausstattung",
+      "cpu",
+      "khp"
+     ],
+     "cpu": true,
+     "chir": true
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 341 865-252222",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/leipzig-herzzentrum/aufenthalt/aufnahme-besucher/notaufnahme/"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 341 865-0",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/leipzig-herzzentrum/aufenthalt/aufnahme-besucher/notaufnahme/"
+    }
+   ],
+   "anm": "Nummer ist die 24-h-Hotline der Chest Pain Unit"
+  },
+  {
+   "id": "w324754549",
+   "name": "Klinikum Döbeln",
+   "ort": "Döbeln",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/f0de9364a8a4d93b/ausstattung"
+     ]
+    },
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://klinikum-doebeln.de/unsere-leistungen/kliniken/klinik-fuer-orthopaedie-und-unfallchirurgie/"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zentrale",
+     "nr": "+49 3431 722-0",
+     "q": "https://www.klinikum-doebeln.de/"
+    }
+   ]
+  },
+  {
+   "id": "neu:herzzentrum-dresden",
+   "name": "Herzzentrum Dresden",
+   "ort": "Dresden",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/8825f6d7036c5ab2/ausstattung",
+      "cpu",
+      "khp"
+     ],
+     "cpu": true,
+     "chir": true
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 351 450-1414",
+     "q": "https://www.sana.de/herzzentrum-dresden/notfall"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 351 450-0",
+     "q": "https://www.sana.de/herzzentrum-dresden/notfall"
+    }
+   ],
+   "lat": 51.05838,
+   "lon": 13.77823,
+   "adresse": "Fetscherstraße 76, 01307 Dresden"
+  },
+  {
+   "id": "w989866000",
+   "name": "Carl-von-Basedow-Klinikum",
+   "ort": "Merseburg",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/b718f92f3e93556b/ausstattung",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "tnwst"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w303956275",
+   "name": "Christliches Klinikum Halle (Saale) - Standort St. Elisabeth",
+   "ort": "Halle (Saale)",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/14c7386cd724ab17/ausstattung",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "geburt": {
+     "lvl": "pnz1",
+     "q": [
+      "pnz"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w143475661",
+   "name": "Ev. Krankenhaus Paul Gerhardt Stift",
+   "ort": "Wittenberg",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/922415dbe6d531b8/ausstattung"
+     ]
+    },
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "tnwst"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w26735250",
+   "name": "Goitzsche Klinikum",
+   "ort": "Bitterfeld-Wolfen",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/8ec5bf27fb21891d/ausstattung",
+      "cpu"
+     ],
+     "cpu": true
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "tnwst"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w129102425",
+   "name": "Klinik Köthen",
+   "ort": "Köthen",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/803625e48f131f98/ausstattung"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w194815022",
+   "name": "Klinik Weißenfels",
+   "ort": "Weißenfels",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/99a2e1079fd46a10/ausstattung"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w536390909",
+   "name": "Kliniken Hochfranken - Klinik Naila",
+   "ort": "Naila",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/d886cdacd55c826e/ausstattung",
+      "cpu"
+     ],
+     "cpu": true
+    }
+   }
+  },
+  {
+   "id": "n1606659673",
+   "name": "Klinikum Fichtelgebirge (Haus Marktredwitz)",
+   "ort": "Marktredwitz",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/8d36dbe853f94873/ausstattung"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 9231 809-2120",
+     "q": "https://www.klinikum-fichtelgebirge.de/"
+    }
+   ]
+  },
+  {
+   "id": "w25323416",
+   "name": "Kreiskrankenhaus Greiz",
+   "ort": "Greiz",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/d77f71bea1aea51d/ausstattung"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3661 46-4270",
+     "q": "https://www.kreiskrankenhaus-greiz.de/"
+    }
+   ]
+  },
+  {
+   "id": "w164779980",
+   "name": "Krankenhaus Küchwald",
+   "ort": "Chemnitz",
+   "caps": {
+    "herz": {
+     "lvl": "pci24",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/a98bf4111ec0a4ea/ausstattung",
+      "https://www.klinikumchemnitz.de/kliniken-bereiche/kliniken/innere-medizin-i",
+      "cpu"
+     ],
+     "cpu": true
+    }
+   },
+   "anm": "Standort der Kardiologie des Klinikums Chemnitz; allgemeine Notaufnahme in der Flemmingstraße 2. 24-h-Bereitschaft des Herzkatheters im Verzeichnis für beide Standorte gemeinsam angegeben"
+  },
+  {
+   "id": "w133196882",
+   "name": "Erzgebirgsklinikum Annaberg",
+   "ort": "Annaberg-Buchholz",
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/3bb4b9c629717d73/ausstattung"
+     ]
+    },
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.erzgebirgsklinikum.de/haus/annaberg/kliniken/klinik-fuer-orthopaedie-und-unfallchirurgie/"
+     ]
+    },
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp",
+      "https://www.erzgebirgsklinikum.de/haus/annaberg/kliniken/klinik-fuer-kinder-und-jugendmedizin/"
+     ],
+     "zna": true
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3733 80-2000",
+     "q": "https://www.erzgebirgsklinikum.de/medizin/zentrale-notaufnahmen/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3733 80-1300",
+     "q": "https://www.erzgebirgsklinikum.de/haus/annaberg/kliniken/klinik-fuer-gynaekologie-und-geburtshilfe/"
+    }
+   ]
+  },
+  {
+   "id": "w364588888",
+   "name": "Städtisches Klinikum Dresden-Neustadt",
+   "ort": "Dresden",
+   "caps": {
+    "herz": {
+     "lvl": "pci",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/9a1fa855b4fcbdeb/ausstattung"
+     ]
+    },
+    "trauma": {
+     "lvl": "rtz",
+     "q": [
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/9a1fa855b4fcbdeb/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "pnz2",
+     "q": [
+      "pnz"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp",
+      "https://www.klinikum-dresden.de/notfall"
+     ],
+     "zna": true,
+     "chir": true
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 351 856-2380",
+     "q": "https://www.klinikum-dresden.de/notfall"
+    },
+    {
+     "art": "kinder",
+     "nr": "+49 351 856-2580",
+     "q": "https://www.klinikum-dresden.de/ueber-uns/engagement/kinderschutz"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 351 856-2460",
+     "q": "https://www.klinikum-dresden.de/kliniken/neustadt-trachau/geburtshilfe"
+    }
+   ]
+  },
+  {
+   "id": "w209237561",
+   "name": "Klinikum Weißer Hirsch",
+   "ort": "Dresden",
+   "caps": {},
+   "anm": "Internistische Versorgung am Standort laut Klinikseite am 23.12.2026 beendet, Kardiologie wechselt nach Dresden-Neustadt/Trachau: für Herz-Notfälle nicht mehr anfahren (https://www.klinikum-dresden.de/kliniken/weisser-hirsch/6-medizinische-klinik-kardiologie)"
+  },
+  {
+   "id": "w478312798",
+   "name": "Elblandklinikum Radebeul",
+   "ort": "Radebeul",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.elblandkliniken.de/fachbereiche-zentren/radebeul-elz-orthopaedie-und-unfallchirurgie/traumazentren",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/1f8347285589932f/start"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 351 833 3390",
+     "q": "https://www.elblandkliniken.de/fachbereiche-zentren/notfallzentrum"
+    }
+   ]
+  },
+  {
+   "id": "w1149816910",
+   "name": "Kliniken Erlabrunn",
+   "ort": "Breitenbrunn/Erzgeb.",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.erlabrunn.de/kliniken-und-bereiche/klinik-fuer-orthopaedie-und-unfallchirurgie"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3773 6-1666",
+     "q": "https://www.erlabrunn.de/"
+    }
+   ]
+  },
+  {
+   "id": "w42807680",
+   "name": "Kreiskrankenhaus Zschopau",
+   "ort": "Zschopau",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.erzgebirgsklinikum.de/haus/zschopau/kliniken/klinik-fuer-orthopaedie-und-unfallchirurgie/",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/73c7588c3362a098/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "anm": "Kreißsaal laut Presse vom 28.10.2026 vor dem Aus, Schließung nicht bestätigt (https://www.volksstimme.de/panorama/geburtshilfe-unter-druck-parteien-fordern-gesamtplan-4346314)",
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3725 40-3110",
+     "q": "https://www.erzgebirgsklinikum.de/medizin/zentrale-notaufnahmen/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3725 40-1841",
+     "q": "https://www.erzgebirgsklinikum.de/haus/zschopau/kliniken/klinik-fuer-gynaekologie-und-geburtshilfe/"
+    }
+   ]
+  },
+  {
+   "id": "w233304989",
+   "name": "Rudolf Virchow Klinikum Glauchau",
+   "ort": "Glauchau",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.klinikum-glauchau.de/kliniken/unfallchirurgie-und-orthopaedie/",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/9876f2a3dbe01aee/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "klinik",
+     "q": [
+      "khp"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3763 43-1150",
+     "q": "https://www.klinikum-glauchau.de/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3763 43-1450",
+     "q": "https://www.klinikum-glauchau.de/"
+    }
+   ]
+  },
+  {
+   "id": "w400738359",
+   "name": "Evangelisches Diakonissenkrankenhaus Leipzig",
+   "ort": "Leipzig",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.diako-leipzig.de/trauma-netzwerk"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 341 444-4",
+     "q": "https://www.diako-leipzig.de/notaufnahme/team"
+    }
+   ],
+   "anm": "Notaufnahme über die Hauptnummer"
+  },
+  {
+   "id": "w573225362",
+   "name": "Helios Park-Klinikum Leipzig",
+   "ort": "Leipzig",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.helios-gesundheit.de/standorte-angebote/kliniken/leipzig/leistungen/fachbereiche/orthopaedie/traumazentrum/"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 341 864-2445",
+     "q": "https://www.helios-gesundheit.de/standorte-angebote/kliniken/leipzig/leistungen/fachbereiche/notfallmedizin/"
+    }
+   ]
+  },
+  {
+   "id": "w196967433",
+   "name": "Landkreis Mittweida Krankenhaus",
+   "ort": "Mittweida",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.lmkgmbh.de/medizin-pflege/zentren-kompetenzen/lokales-traumazentrum-dgur"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    },
+    "kind": {
+     "lvl": "klinik",
+     "q": [
+      "khp",
+      "https://www.lmkgmbh.de/"
+     ],
+     "zna": true
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3727 99 1178",
+     "q": "https://www.lmkgmbh.de/"
+    },
+    {
+     "art": "kinder",
+     "nr": "+49 3727 99 1252",
+     "q": "https://www.lmkgmbh.de/"
+    }
+   ]
+  },
+  {
+   "id": "w400767601",
+   "name": "Klinikum Obergöltzsch",
+   "ort": "Rodewisch",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.klinikum-obergoeltzsch.de/fachabteilungen/klinik-fuer-unfall-gelenk-und-handchirurgie/trauma-netzwerk-westsachsen.html"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zentrale",
+     "nr": "+49 3744 361-0",
+     "q": "https://bundes-klinik-atlas.de/krankenhaussuche/krankenhaus/771157/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3744 361-5170",
+     "q": "https://www.klinikum-obergoeltzsch.de/"
+    }
+   ]
+  },
+  {
+   "id": "w627275751",
+   "name": "Pleißental-Klinik",
+   "ort": "Werdau",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.pleissental-klinik.de/fachabteilungen-und-zentren/orthopaedie-und-unfallchirurgie",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/ed79408fa70828de/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 3761 444-450",
+     "q": "https://www.pleissental-klinik.de/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 3761 444-334",
+     "q": "https://www.pleissental-klinik.de/"
+    }
+   ]
+  },
+  {
+   "id": "w205402586",
+   "name": "Zeisigwaldkliniken Bethanien Chemnitz",
+   "ort": "Chemnitz",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.bethanien-chemnitz.de/kliniken-bereiche/lokales-traumazentrum"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 371 430-1190",
+     "q": "https://www.bethanien-chemnitz.de/kliniken-bereiche/zentrale-notaufnahme"
+    }
+   ]
+  },
+  {
+   "id": "w1199902953",
+   "name": "St. Elisabeth-Krankenhaus",
+   "ort": "Leipzig",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://ek-leipzig.de/fachbereiche-ambulanzen/organzentren/traumazentrum.html",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/4738ab3722c961ed/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 341 3959-6300",
+     "q": "https://ek-leipzig.de/notfallambulanz/notfall-ambulanz-notrufnummern.html"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 341 3959-6260",
+     "q": "https://ek-leipzig.de/notfallambulanz/notfall-ambulanz-notrufnummern.html"
+    },
+    {
+     "art": "zentrale",
+     "nr": "+49 341 3959-0",
+     "q": "https://ek-leipzig.de/notfallambulanz/notfall-ambulanz-notrufnummern.html"
+    }
+   ]
+  },
+  {
+   "id": "r5378217",
+   "name": "Diakonissenkrankenhaus",
+   "ort": "Dresden",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "https://www.diako-dresden.de/fileadmin/user_upload/documents/Flyer___Broschueren/Kurzinfo_Unfallchirurgie_und_Orthopaedie_2017.pdf",
+      "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/79bfb4bce155d23f/start"
+     ]
+    },
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 351 810-1708",
+     "q": "https://www.diako-dresden.de/medizinische-versorgung/geburtshilfe/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 351 810-1520",
+     "q": "https://www.diako-dresden.de/medizinische-versorgung/geburtshilfe/"
+    }
+   ]
+  },
+  {
+   "id": "w87442055",
+   "name": "SRH Klinikum Zeitz",
+   "ort": "Zeitz",
+   "caps": {
+    "trauma": {
+     "lvl": "ltz",
+     "q": [
+      "tnwst"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w32611814",
+   "name": "DRK Krankenhaus Chemnitz-Rabenstein",
+   "ort": "Chemnitz",
+   "caps": {
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   },
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 371 832 3100",
+     "q": "https://rab.drk-khs.de/notfall/"
+    },
+    {
+     "art": "kreisssaal",
+     "nr": "+49 371 832 4401",
+     "q": "https://rab.drk-khs.de/notfall/"
+    }
+   ]
+  },
+  {
+   "id": "w194999002",
+   "name": "Krankenhaus Lauchhammer",
+   "ort": "Lauchhammer",
+   "caps": {
+    "geburt": {
+     "lvl": "schwerpunkt",
+     "q": [
+      "pnz"
+     ]
+    }
+   }
+  },
+  {
+   "id": "w1214032585",
+   "name": "DRK Krankenhaus Lichtenstein",
+   "ort": "Lichtenstein/Sachsen",
+   "caps": {},
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 37204 32 4100",
+     "q": "https://li.drk-khs.de/"
+    }
+   ]
+  },
+  {
+   "id": "w358200461",
+   "name": "Erzgebirgsklinikum Haus Stollberg",
+   "ort": "Stollberg",
+   "caps": {},
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 37296 53-8115",
+     "q": "https://www.erzgebirgsklinikum.de/medizin/zentrale-notaufnahmen/"
+    }
+   ]
+  },
+  {
+   "id": "w271975433",
+   "name": "Erzgebirgsklinikum gGmbH Haus Olbernhau",
+   "ort": "Olbernhau",
+   "caps": {},
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 37360 10-538",
+     "q": "https://www.erzgebirgsklinikum.de/medizin/zentrale-notaufnahmen/"
+    }
+   ]
+  },
+  {
+   "id": "w182446870",
+   "name": "Klinik Schöneck",
+   "ort": "Schöneck/Vogtl.",
+   "caps": {},
+   "tel": [
+    {
+     "art": "zna",
+     "nr": "+49 37464 85-1200",
+     "q": "https://www.paracelsus-kliniken.de/startseite-schoeneck"
+    }
+   ]
+  },
+  {
+   "id": "w145024401",
+   "name": "Krankenhaus Elsterwerda",
+   "ort": "Elsterwerda",
+   "caps": {},
+   "tel": [
+    {
+     "art": "zentrale",
+     "nr": "+49 3533 603-0",
+     "q": "https://www.ee-klinikum.de/notfall"
+    }
+   ]
+  },
+  {
+   "id": "w689719522",
+   "name": "Krankenhaus Finsterwalde",
+   "ort": "",
+   "caps": {},
+   "tel": [
+    {
+     "art": "zentrale",
+     "nr": "+49 3531 503-0",
+     "q": "https://www.ee-klinikum.de/notfall"
+    }
+   ]
+  },
+  {
+   "id": "w658361876",
+   "name": "Elbe-Elster Klinikum Herzberg",
+   "ort": "Herzberg (Elster)",
+   "caps": {},
+   "tel": [
+    {
+     "art": "zentrale",
+     "nr": "+49 3535 491-0",
+     "q": "https://www.ee-klinikum.de/notfall"
+    }
+   ]
+  }
+ ],
+ "dubletten": [],
+ "offen": [
+  "Traumastufe: DGU-Register (traumanetzwerk-dgu.de) nicht erreichbar. Stufen stammen aus Klinikseiten, Zertifikatsangaben im Deutschen Krankenhaus-Verzeichnis (DKV) und Netzwerkberichten.",
+  "Traumazentrum ohne belegte Stufe, deshalb nicht eingetragen: Pirna (w1353805061, DKV: TraumaNetzwerk-Zertifikat bis 05.2027), Stollberg (w358200461), Radeberg (r7128679), Hoyerswerda (r2405092), Grimma (w779049608, nur Portal kliniken.de: lokal), Marktredwitz (n1606659673, Klinikseite widersprüchlich lokal/regional), Hof (w573158881, Netzwerk Oberfranken).",
+  "Kein Beleg für ein Traumazentrum gefunden: Wurzen, Oschatz, Leisnig, Eilenburg, Lichtenstein, Schöneck, Rabenstein, Niesky, Weißwasser, Sebnitz, Olbernhau, St. Joseph-Stift.",
+  "Thrombektomie nicht eingetragen: Plauen (w199053738, DKV: nicht 24 h), Freital (w298578620, DKV „Ja“, aber ohne Stroke Unit unplausibel), Görlitz (w120408509, Klinikseite beschreibt das Verfahren, Durchführung im Haus unklar), Dessau (w686464216, DKV „Ja“, ohne Stroke-Zertifikat).",
+  "Thrombektomie Uniklinikum Dresden (r6205279): Fallzahlen aus dem Qualitätsbericht 2023 belegt, 24-h-Verfügbarkeit dort nicht ausdrücklich genannt.",
+  "Herzkatheter nicht eingetragen: Mittweida (w196967433) und Ebersbach (w189403676) stehen im DKV mit 24 h „Ja“, haben im Krankenhausplan aber keine Leistungsgruppe interventionelle Kardiologie.",
+  "Uniklinikum Dresden (r6205279): 24-h-Herzkatheter am Haus nicht belegt; deshalb nur pci.",
+  "Weißer Hirsch (w209237561): internistische Versorgung am 23.12.2026 beendet (https://www.klinikum-dresden.de/kliniken/weisser-hirsch/6-medizinische-klinik-kardiologie). In liste.json steht noch „nur Herz-Notfälle (CPU)“, das ist überholt.",
+  "Weißwasser (w1550424508): perinatalzentren.org führt einen Schwerpunkt, der Krankenhausplan (Stand 01.01.2027) keine Geburtshilfe. Nicht eingetragen.",
+  "Borna (w124086076): perinatalzentren.org Schwerpunkt, Krankenhausplan mit Leistungsgruppe Perinatalzentrum Level 2. Eingetragen ist der vorsichtigere Wert.",
+  "Hof (w573158881): perinatalzentren.org Schwerpunkt, eigene Seite nennt einen höheren Level.",
+  "Zschopau (w42807680): Kreißsaal laut Presse vor dem Aus; vor Veröffentlichung prüfen.",
+  "Kinder-Intensivstation nur für Uniklinika Dresden und Leipzig eingetragen; die DKV-Angabe „Neonatologische/Pädiatrische Intensivmedizin“ unterscheidet Früh- und Kinderintensiv nicht. Chemnitz und Zwickau nennen eigene Kinderintensivmedizin, Umfang ungeprüft.",
+  "Görlitz (w120408509): „Kinderstation / Notfallambulanz“ hat eine Nummer, eine eigene Kindernotaufnahme ist nicht eindeutig belegt.",
+  "brand: Stufe „kinder“ (nur Kinder) wird benutzt, weil V4.md nur „auch Kinder“ kennt; tools/profile.py versteht sie.",
+  "Nur die Zentrale gefunden, keine Nummer der Notaufnahme: Delitzsch, Eilenburg, Döbeln, Obergöltzsch, Freiberg, Torgau.",
+  "Freital (w298578620): eine ältere Klinikseite nennt für die Notaufnahme 0351 646-7290 statt -7297.",
+  "Schlaganfallnetz Südwestsachsen (TNS-NET): Liste der Partnerkliniken nicht gefunden, dort können Tele-Häuser fehlen.",
+  "Tschechische und polnische Häuser nicht bearbeitet (Auftrag: nur deutsche Häuser)."
+ ]
+}

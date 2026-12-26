@@ -482,3 +482,9 @@ export function notice({ id, icon: ic = 'info', title, text = '', action, run })
   $('.zu', n).onclick = () => n.remove();
   box.append(n); return () => n.remove();
 }
+// Google Maps ging nicht auf (App fehlt oder Rückfrage abgelehnt): Weblink anbieten, mit eigenem Tipp (siehe navigate() in core/dom.js)
+globalThis.document?.addEventListener('rd:nomaps', e => notice({
+  id: 'nomaps', icon: 'navigate', title: 'Google Maps hat sich nicht geöffnet',
+  text: 'Ist die App installiert? Sonst geht es im Browser weiter. Apple Karten kannst du in den Einstellungen wählen.',
+  action: 'Im Browser öffnen', run: () => window.open(e.detail.url, '_blank', 'noopener'),
+}));

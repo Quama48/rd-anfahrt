@@ -230,16 +230,17 @@ function lookStreets() {
   allStreets = allHits = false;
   if (text.length < 3 || parseCoords(text) || /https?:\/\/|goo\.gl/i.test(text)) { streets = []; streetsFor = text; return; }
   streetTimer = setTimeout(async () => {
-    const o = origin(), ask = async s => { try { return await router.streets(s, o, 20) || []; } catch (e) { console.warn('Straßen', e.message); return []; } }, short = text.replace(/\s+\d+\s*[a-z]?$/i, '');
-    let found = await ask(text), cutNo = false;
-    if (!found.length && short !== text) { found = await ask(short); cutNo = true; }
-    await catalog.load().catch(() => {});
+    const o = origin(), found = await router.streets(text, o, 20);
+    const t = o && found.length ? await router.times(o, found.map((s, i) => ({ id: 's' + i, lat: s.lat, lon: s.lon })), { vh: state.settings.vh, vw: state.settings.vw }) : new Map();
     if (my !== streetSeq) return;
-    const put = list => { streets = list; streetsFor = text; bare = cutNo; if (ui.el.scrollTop > 40) allHits = true; if (searching) drawList(); };
-    put(found.map(s => ({ ...s, place: catalog.areaLabel(s.lat, s.lon), km: s.km ?? (o ? dist(o, s) : null), min: null })));
-    if (!o || !found.length) return;
-    const t = await router.times(o, streets.map((s, i) => ({ id: 's' + i, lat: s.lat, lon: s.lon })), { vh: state.settings.vh, vw: state.settings.vw });
-    if (my === streetSeq && t.size) put(streets.map((s, i) => ({ ...s, ...t.get('s' + i) })));
+    // Erst mit den Fahrzeiten zeigen, dann springt nichts. Gleichnamige nach Fahrzeit, sonst bleibt die Reihenfolge der Suche.
+    const names = found.map(s => norm(s.name)), rank = s => names.indexOf(norm(s.name));
+    streets = found.map((s, i) => ({ ...s, place: s.town || catalog.areaLabel(s.lat, s.lon), km: s.km ?? null, min: null, ...t.get('s' + i) }))
+      .sort((a, b) => rank(a) - rank(b) || (a.min ?? 1e9) - (b.min ?? 1e9));
+    const no = text.match(/(?:^|\s)(\d+)\s*[a-z]?(?=[\s,]|$)/i)?.[1];
+    streetsFor = text; bare = !!no && !found.some(s => s.name.includes(no));
+    if (ui.el.scrollTop > 40) allHits = true;            // schon beim Blättern: Liste nicht mehr kürzen
+    if (searching) drawList();
   }, 120);
 }
 const dropStreets = () => { clearTimeout(streetTimer); streetSeq++; streets = []; streetsFor = ''; allStreets = allHits = false; };

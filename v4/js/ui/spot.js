@@ -1,7 +1,7 @@
 // Zwei Ansichten ohne eigenes Ziel im Katalog: „Punkt auf der Karte“ (Straßentreffer, Koordinaten, Link) und „Mein Standort“.
 // Beides steht nur im Arbeitsspeicher; nach einem Neuladen ist der Punkt weg.
 import { html, navigate, on as delegate, render, toast, $ } from '../core/dom.js';
-import * as geo from '../core/geo.js';
+import { dist, fmtCoords, fmtKm, fmtM } from '../core/geo.js';
 import { origin, posNote, set, state } from '../core/state.js';
 import { catalog } from '../data/catalog.js';
 import { router } from '../route/router.js';
@@ -11,10 +11,9 @@ import { limitText } from './check-view.js';
 import { zeit } from './home.js';
 import { app, go, view } from './shell.js';
 
-const { dist, fmtKm, fmtM } = geo, fmtCoords = geo.fmtCoords || ((lat, lon) => ({ dd: `${lat.toFixed(5)}, ${lon.toFixed(5)}`, dmm: '', utm: '' }));   // VORLAEUFIG
 /** Nächste Straße: {text, name, ref, m} oder null */
 export async function near(p) {
-  const r = await (async () => router.nearestRoad(p))().catch(() => null), text = r && (r.name || r.ref);
+  const r = await router.nearestRoad(p).catch(() => null), text = r && (r.name || r.ref);
   return text ? { ...r, text } : null;
 }
 const copy = (text, ok) => (navigator.clipboard?.writeText(text) ?? Promise.reject()).then(() => toast(ok), () => toast('Kopieren hat nicht geklappt.'));

@@ -3,7 +3,7 @@
 
 Warum nicht MiniBrowser: dessen Fenster ist mindestens 447 px breit, hat keinen simulierbaren Standort und keinen
 bleibenden Speicher. Hier: Fenster genau 390 × 844 ohne Rahmen, Standort über WebKitGeolocationManager (echter Weg
-durch navigator.geolocation), Profilordner auf der Platte, Downloads in einen Ordner, Konsole in eine Datei.
+durch navigator.geolocation), Profilordner auf der Platte, Downloads in einen Ordner, Fehler der Seite in eine Datei.
 
 Umgebung (alles optional):
   RD_PROFILE   Ordner für Speicher, Downloads und Protokolle (Pflicht für bleibenden Speicher)
@@ -11,14 +11,14 @@ Umgebung (alles optional):
   RD_GEO       "lat,lon,genauigkeit" | "deny" | "none" (Anfrage bleibt unbeantwortet)
   RD_DARK      "1" = prefers-color-scheme: dark
   RD_UA        User-Agent (z. B. iPhone-Safari), leer = WebKitGTK-Standard
-Protokolle im Profilordner: console.log (Konsole der Seite), events.jsonl (Navigationen, neue Fenster, Downloads, Standort).
+Protokolle im Profilordner: events.jsonl (Fehler und Warnungen der Seite, Navigationen, neue Fenster, Downloads, Standort), console.log (Ausgabe von WebKit).
 """
 import json, os, sys, time
 
 profile = os.environ.get('RD_PROFILE') or ''
 if profile:
     os.makedirs(profile, exist_ok=True)
-    # Konsole der Seite landet auf stdout der Web-Prozesse: in eine Datei umlenken, bevor sie starten
+    # Ausgabe der Web-Prozesse in eine Datei umlenken, bevor sie starten
     fd = os.open(os.path.join(profile, 'console.log'), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
     os.dup2(fd, 1); os.dup2(fd, 2)
 
@@ -50,7 +50,6 @@ else:
 context.set_automation_allowed(True)
 
 settings = WebKit2.Settings()
-settings.set_enable_write_console_messages_to_stdout(True)
 settings.set_enable_developer_extras(True)
 settings.set_enable_webgl(True)
 settings.set_javascript_can_open_windows_automatically(False)   # Popup-Blocker wie in Safari
@@ -117,8 +116,22 @@ def on_crash(view, reason):
     event('web-process-terminated', reason=int(reason))
 
 
+# Die Konsole auf stdout kommt gepuffert und unvollständig an; Fehler der Seite meldet darum ein eigenes Skript
+CONSOLE_JS = '''(() => {
+  const h = webkit.messageHandlers.konsole, say = (k, a) => { try { h.postMessage(k + ': ' + a.map(x => x && x.stack ? x + ' @ ' + String(x.stack).split('\\n')[0] : String(x)).join(' ').slice(0, 400)); } catch {} };
+  for (const k of ['error', 'warn']) { const f = console[k]; console[k] = (...a) => { say(k, a); f.apply(console, a); }; }
+  addEventListener('error', e => say('error', e.target && e.target !== window ? ['lädt nicht:', e.target.src || e.target.href] : [e.message, (e.filename || '') + ':' + e.lineno]), true);
+  addEventListener('unhandledrejection', e => say('error', ['Promise', e.reason]));
+  addEventListener('securitypolicyviolation', e => say('error', ['CSP', e.violatedDirective, e.blockedURI]));
+})()'''
+
+
 def new_view(automation):
-    view = WebKit2.WebView(web_context=context, settings=settings, is_controlled_by_automation=automation)
+    content = WebKit2.UserContentManager()
+    content.register_script_message_handler('konsole')
+    content.connect('script-message-received::konsole', lambda m, r: event('console', text=r.get_js_value().to_string()))
+    content.add_script(WebKit2.UserScript.new(CONSOLE_JS, WebKit2.UserContentInjectedFrames.TOP_FRAME, WebKit2.UserScriptInjectionTime.START, None, None))
+    view = WebKit2.WebView(web_context=context, settings=settings, is_controlled_by_automation=automation, user_content_manager=content)
     view.connect('permission-request', on_permission)
     view.connect('decide-policy', on_policy)
     view.connect('create', on_create)
@@ -131,6 +144,9 @@ def new_view(automation):
     win.show_all()
     win.move(0, 0)
     windows.append(win)
+    # Sitzungsende: Der Treiber schließt das Fenster. Ohne Fenster ist der Browser fertig, sonst bliebe er liegen.
+    view.connect('close', lambda v: win.destroy())
+    win.connect('destroy', lambda w: (windows.remove(win), windows or GLib.timeout_add(300, Gtk.main_quit)))
     return view
 
 
@@ -166,6 +182,5 @@ if '--automation' not in sys.argv:
     # Von Hand: ./browser.py URL
     v = new_view(False)
     v.load_uri(next((a for a in sys.argv[1:] if not a.startswith('-')), 'about:blank'))
-    windows[0].connect('destroy', Gtk.main_quit)
 
 Gtk.main()

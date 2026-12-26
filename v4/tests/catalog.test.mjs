@@ -156,9 +156,13 @@ test('Bedarf: Tasten nur, wo es ein Haus gibt', () => {
 
 test('Bedarf: nächstes Haus mit belegter Fähigkeit, passender Eingang', () => withDemo(() => {
   const stroke = catalog.nextFor('stroke', DD, null, 4);
-  assert.deepEqual(stroke.map(r => r.point.id), ['w23411134', UKD, 'r7128679']);
+  // Radeberg ist nur telemedizinisch angebunden: keine Stroke Unit, nie Ziel
+  assert.deepEqual(stroke.map(r => r.point.id), ['w23411134', UKD]);
   assert.deepEqual(stroke[1].cap, { label: 'Stroke Unit, überregional', detail: 'Thrombektomie' });
-  assert.equal(stroke[2].cap.label, 'Stroke Unit, telemedizinisch angebunden');
+  const near = catalog.nextFor('stroke', { lat: 51.1234, lon: 13.9305 })[0];
+  assert.equal(near.point.id, UKD); assert.equal(near.nearer.point.id, 'r7128679');
+  assert.deepEqual(near.nearer.cap, { label: 'Schlaganfall-Telemedizin, keine eigene Stroke Unit', detail: '' });
+  assert.ok(!catalog.query({ q: 'stroke unit', limit: 500 }).some(r => r.point.id === 'r7128679'), 'Suche „stroke unit“ findet kein Tele-Haus');
   assert.ok(stroke.every(r => r.target && r.km > 0 && r.est === true && !r.unsure));
   // Fahrzeit schlägt Luftlinie
   assert.equal(catalog.nextFor('stroke', DD, new Map([[UKD, { km: 4, min: 1 }]]))[0].point.id, UKD);
@@ -185,13 +189,14 @@ test('Bedarf: suits und query({need})', () => withDemo(() => {
   const p = id => catalog.get(id);
   assert.equal(catalog.suits(p(UKD), 'stroke'), true);
   assert.equal(catalog.suits(p('r7128679'), 'herz'), false, 'Katheter ohne belegte 24 h deckt „Herz“ nicht');
-  assert.equal(catalog.suits(p('r7128679'), 'stroke'), true);
+  assert.equal(catalog.suits(p('r7128679'), 'stroke'), false, 'Telemedizin ist keine Stroke Unit');
   assert.equal(catalog.suits(p('w23411134'), 'trauma'), false);
   assert.equal(catalog.suits(p(UKD), 'zna'), true);
   assert.equal(catalog.suits(p('r7128679'), 'zna'), false, 'Steckbrief sagt: keine Notaufnahme');
   assert.equal(catalog.suits(p(UKD), 'unsinn'), false); assert.equal(catalog.suits(null, 'zna'), false);
   assert.deepEqual(catalog.query({ need: 'herz', origin: DD }).map(r => r.point.id), ['w23411134', UKD]);
-  assert.deepEqual(catalog.query({ need: 'stroke', q: 'radeberg', origin: DD }).map(r => r.point.id), ['r7128679']);
+  assert.deepEqual(catalog.query({ need: 'stroke', q: 'radeberg', origin: DD }), []);
+  assert.deepEqual(catalog.query({ need: 'stroke', q: 'friedrichstadt', origin: DD }).map(r => r.point.id), ['w23411134']);
   assert.deepEqual(catalog.query({ need: 'psych', q: 'friedrichstadt' }), []);
   assert.ok(catalog.query({ need: 'zna', origin: DD, limit: 500 }).every(r => r.point.er === true));
   assert.equal(catalog.query({ need: 'unsinn' }).length, 0);
@@ -250,6 +255,28 @@ test('Herz: solange kein Haus 24 h belegt, zählen alle Katheterlabore – mit d
   } finally { catalog.setProfile(SHIPPED); }
 });
 
+test('Verbrennung: Erwachsene und Kinder sind getrennte Bedarfe', () => {
+  const h = { [UKD]: { caps: { brand: ['kinder', [0], 'kinder'] } }, w23411134: { caps: { brand: ['zentrum', [0]] } }, r7128679: { caps: { brand: ['zentrum', [0], 'kinder'] } } };
+  catalog.setProfile({ ...DEMO, h });
+  try {
+    assert.deepEqual(catalog.nextFor('brand', DD).map(r => r.point.id), ['w23411134', 'r7128679']);
+    assert.deepEqual(catalog.nextFor('brandkind', DD).map(r => [r.point.id, r.cap.label, r.cap.detail]),
+      [[UKD, 'Zentrum für brandverletzte Kinder', 'nur Kinder und Jugendliche'], ['r7128679', 'Zentrum für Schwerbrandverletzte', 'auch Kinder']]);
+    assert.equal(catalog.suits(catalog.get(UKD), 'brand'), false);
+    assert.ok(catalog.query({ q: 'schwerbrandverletzte' }).some(r => r.point.id === 'w23411134'), 'Fähigkeiten sind suchbar');
+  } finally { catalog.setProfile(SHIPPED); }
+});
+
+test('Schlaganfall: zertifizierte Tele-Stroke-Unit zählt, bloße Telemedizin nicht', () => {
+  catalog.setProfile({ ...DEMO, h: { r7128679: { caps: { stroke: ['telesu', [0]] } }, w23411134: { caps: { stroke: ['tele', [0]] } }, [UKD]: { caps: { stroke: ['ja', [0]] } } } });
+  try {
+    const r = catalog.nextFor('stroke', DD);
+    assert.deepEqual(r.map(x => [x.point.id, x.cap.label, x.cap.detail]), [[UKD, 'Stroke Unit', 'Zertifikat nicht belegt'], ['r7128679', 'Tele-Stroke-Unit, DSG-zertifiziert', '']]);
+    assert.equal(r[0].nearer.point.id, 'w23411134'); assert.ok(r.every(x => !x.unsure));
+    assert.equal(catalog.profile('w23411134').caps[0].label, 'Schlaganfall-Telemedizin, keine eigene Stroke Unit');
+  } finally { catalog.setProfile(SHIPPED); }
+});
+
 test('Nachbarn auf einem Gelände bleiben getrennte Häuser', () => {
   const h = { [UKD]: { caps: { herz: ['pci24', [0]] } }, k5105813778: { er: 0, caps: { herz: ['pci24', [0], 'chir'] } } };
   catalog.setProfile({ ...DEMO, h, neu: [['k5105813778', 'kh', 'Herzzentrum Test', 51.05838, 13.77823, 'Dresden', '', '', 0, 0]] });
@@ -257,8 +284,8 @@ test('Nachbarn auf einem Gelände bleiben getrennte Häuser', () => {
 });
 
 test('ausgelieferter Steckbrief: jede Angabe mit Quelle, jede ID bekannt', () => {
-  const LVL = { stroke: ['ueberregional', 'regional', 'tele', 'ja'], herz: ['pci24', 'pci'], trauma: ['uetz', 'rtz', 'ltz'], kind: ['klinik'],
-    geburt: ['pnz1', 'pnz2', 'schwerpunkt', 'klinik'], psych: ['ja'], neurochir: ['ja'], brand: ['zentrum'] };
+  const LVL = { stroke: ['ueberregional', 'regional', 'telesu', 'tele', 'ja'], herz: ['pci24', 'pci'], trauma: ['uetz', 'rtz', 'ltz'], kind: ['klinik'],
+    geburt: ['pnz1', 'pnz2', 'schwerpunkt', 'klinik'], psych: ['ja'], neurochir: ['ja'], brand: ['zentrum', 'kinder'] };
   const src = i => Number.isInteger(i) && i >= 0 && i < SHIPPED.quellen.length;
   for (const q of SHIPPED.quellen) assert.match(q[1], /^https?:\/\//);
   for (const [id, h] of Object.entries(SHIPPED.h)) {
@@ -294,7 +321,7 @@ test('Steckbriefe zusammenführen: tools/profile.py', async t => {
   const a = { stand: '2026-12-26', quellen: q, offen: ['offen a'], kliniken: [
     { id: UKD, name: 'UKD', er: true, stufe: 3, tel: [{ art: 'zna', nr: '+49 351 4580', q: 'https://example.org/t' }],
       caps: { stroke: { lvl: 'ueberregional', tx: true, q: ['khp'] }, trauma: { lvl: 'uetz', q: 'khp' }, brand: { lvl: 'zentrum' }, herz: { lvl: 'kathet', q: ['khp'] } }, fach: ['augen', 'zahn'] },
-    { id: 'w164779980', name: 'Küchwald', er: false, caps: { herz: { lvl: 'pci', q: ['khp'] } } },
+    { id: 'w164779980', name: 'Küchwald', er: false, caps: { herz: { lvl: 'pci', q: ['khp'] }, stroke: { lvl: 'ja', q: ['khp'] } } },
     { id: 'n10312085617', name: 'UKD (alte ID)', caps: { neurochir: { lvl: 'ja', q: ['khp'] } } },
     { id: 'w999', name: 'unbekannt', er: true },
     { id: 'neu:test', name: 'Testklinik', ort: 'Neuhausen', lat: 50.68, lon: 13.47, adresse: 'Testweg 1', er: true, caps: { psych: { lvl: 'ja', q: ['khp'] } } }],
@@ -302,7 +329,7 @@ test('Steckbriefe zusammenführen: tools/profile.py', async t => {
   const b = { stand: '2026-12-27', quellen: { p: { titel: '', url: KHP } }, kliniken: [
     { id: UKD, name: 'Uniklinikum', er: true, stufe: 2, tel: [{ art: 'zna', nr: '0351 4580', q: 'p' }],
       caps: { stroke: { lvl: 'regional', tx: false, q: ['p'] }, trauma: { lvl: 'uetz', q: ['https://example.org/dgu'] }, kind: { lvl: 'klinik', its: true, q: ['p'] } }, fach: ['uro'] },
-    { id: 'w164779980', name: 'Küchwald', er: true },
+    { id: 'w164779980', name: 'Küchwald', er: true, caps: { herz: { lvl: 'pci24', cpu: true, q: ['p'] }, stroke: { lvl: 'tele', q: ['p'] } } },
     { id: 'neu:t2', name: 'Test-Klinik', lat: 50.6805, lon: 13.4705, stufe: 1 }] };
   try {
     writeFileSync(dir + '/a.json', JSON.stringify(a)); writeFileSync(dir + '/b.json', JSON.stringify(b));
@@ -319,19 +346,29 @@ test('Steckbriefe zusammenführen: tools/profile.py', async t => {
     assert.equal(u.tel.length, 1, 'gleiche Nummer in zwei Schreibweisen');
     assert.equal(p.quellen.find(x => x[1] === KHP)[0], 'Plan');
     assert.equal(p.h.w164779980.er, undefined, 'Widerspruch: bisheriger Stand bleibt');
+    assert.deepEqual(p.h.w164779980.caps.herz.filter((_, i) => i !== 1), ['pci24', 'cpu'], 'genauere Stufe ist kein Widerspruch');
+    assert.equal(p.h.w164779980.caps.stroke[0], 'ja', 'Stroke Unit laut Plan schlägt bloße Telemedizin');
     assert.deepEqual(p.alias, { w224483705: 'w224483704' }, 'weit entfernte „Dublette“ bleibt getrennt');
     assert.equal(p.neu.length, 1); assert.match(p.neu[0][0], /^k\d{10}$/); assert.equal(p.neu[0][8], 0); assert.equal(p.neu[0][9], 1);
     assert.equal(p.h[p.neu[0][0]].st, 1, 'a und b meinen dasselbe neue Haus');
     for (const w of [/Notfallstufe \| a: `3` · b: `2` \| nicht belegt/, /stroke \| a: `"ueberregional"` · b: `"regional"` \| `regional`/, /stroke\.tx .* entfällt/, /Küchwald.*Notaufnahme \| a: `false` · b: `true`/,
       /unbekannte ID `w999`/, /`brand` ohne gültige Quelle/, /`zahn`/, /NICHT zusammengelegt/, /offen a/]) assert.match(md, w);
     // Entscheidung gewinnt und räumt den Widerspruch ab
-    writeFileSync(dir + '/entscheid.json', JSON.stringify({ quellen: q, kliniken: [{ id: 'w164779980', er: true }, { id: UKD, stufe: 3, caps: { stroke: { lvl: 'ueberregional', tx: true, q: ['khp'] } } }] }));
+    writeFileSync(dir + '/entscheid.json', JSON.stringify({ quellen: q, kliniken: [{ id: 'w164779980', er: true, caps: { herz: null, stroke: { lvl: 'telesu', q: ['khp'] } } },
+      { id: UKD, stufe: 3, tel: [], fach: ['hno'], anm: '', caps: { stroke: { lvl: 'ueberregional', tx: true, q: ['khp'] }, trauma: { lvl: 'rtz', q: ['khp'] } } }, { id: 'w23411134', er: null }],
+      dubletten: [{ ids: ['w224483705', 'w224483704'], trennen: true }, { ids: ['w1092857813'], behalten: null }] }));
     run();
     const p2 = JSON.parse(readFileSync(dir + '/p.json')), md2 = readFileSync(dir + '/w.md', 'utf8');
     assert.equal(p2.h.w164779980.er, 1); assert.equal(p2.h[UKD].st, 3); assert.deepEqual(p2.h[UKD].caps.stroke.slice(2), ['tx']); assert.equal(p2.h[UKD].caps.stroke[0], 'ueberregional');
     assert.match(md2, /Widersprüche zwischen den Recherchen \(0\)/);
+    // zurücknehmen, entfernen, zurückstufen, Listen ersetzen
+    assert.equal(p2.h.w164779980.caps.herz, undefined, 'Fähigkeit entfernt'); assert.equal(p2.h.w164779980.caps.stroke[0], 'telesu');
+    assert.equal(p2.h[UKD].caps.trauma[0], 'rtz', 'zurückgestuft'); assert.equal(p2.h[UKD].tel, undefined); assert.deepEqual(p2.h[UKD].fach, ['hno']); assert.equal(p2.h[UKD].anm, undefined);
+    assert.ok('er' in p2.h.w23411134 && p2.h.w23411134.er === null, 'Notaufnahme ausdrücklich zurückgenommen');
+    assert.deepEqual(p2.alias, {}, 'Zusammenlegen verhindert'); assert.deepEqual(p2.weg, ['w1092857813']);
     // und der Katalog kann das Ergebnis lesen
     catalog.setProfile(p2);
     assert.equal(catalog.get('w164779980').er, true); assert.equal(catalog.profile(UKD).caps[0].detail, 'Thrombektomie');
+    assert.equal(catalog.get('w23411134').er, null, 'zurückgenommen gilt auch gegen die alte Zielliste');
   } finally { catalog.setProfile(SHIPPED); rmSync(dir, { recursive: true, force: true }); }
 });

@@ -66,3 +66,52 @@ export function parseCoords(s) {
 
 /** Suchtext vereinheitlichen: klein, ohne Umlaut-Punkte, ß → ss */
 export const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
+
+/** Suchtext: wie norm(), Satzzeichen werden Wortgrenzen, „Str.“ wird „Strasse“ */
+export const clean = s => norm(s).replace(/str\./g, 'strasse ').replace(/[^a-z0-9ąćęłńóśźżčřšžěďťňů]+/g, ' ').trim();
+
+/** Tippfehler-Abstand (mit Buchstabendrehern) zwischen w und dem besten Wortanfang von t */
+export function typoDist(w, t) {
+  let prev2 = null, prev = Array.from({ length: t.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= w.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= t.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (w[i - 1] === t[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && w[i - 1] === t[j - 2] && w[i - 2] === t[j - 1]) cur[j] = Math.min(cur[j], prev2[j - 2] + 1);
+    }
+    prev2 = prev; prev = cur;
+  }
+  return Math.min(...prev);
+}
+
+// ---------- Koordinaten zum Durchsagen ----------
+const A = 6378137, F = 1 / 298.257223563, N = F / (2 - F), K0 = 0.9996;   // WGS 84
+const AM = A / (1 + N) * (1 + N * N / 4 + N ** 4 / 64);
+const ALPHA = [N / 2 - 2 * N * N / 3 + 5 * N ** 3 / 16, 13 * N * N / 48 - 3 * N ** 3 / 5, 61 * N ** 3 / 240];
+/** WGS 84 → UTM {zone, band, e, n} in Metern (Krüger-Reihe, auf Millimeter genau). Ohne die Sonderzonen um Norwegen. */
+export function utm(lat, lon) {
+  const zone = Math.min(60, Math.floor(((lon + 180) % 360 + 360) % 360 / 6) + 1);
+  const p = lat * rad, l = (lon - (zone * 6 - 183)) * rad, c = 2 * Math.sqrt(N) / (1 + N);
+  const t = Math.sinh(Math.atanh(Math.sin(p)) - c * Math.atanh(c * Math.sin(p)));
+  const xi = Math.atan2(t, Math.cos(l)), eta = Math.atanh(Math.sin(l) / Math.hypot(1, t));
+  let e = eta, n = xi;
+  ALPHA.forEach((a, i) => { const j = 2 * (i + 1); e += a * Math.cos(j * xi) * Math.sinh(j * eta); n += a * Math.sin(j * xi) * Math.cosh(j * eta); });
+  return { zone, band: 'CDEFGHJKLMNPQRSTUVWXX'[Math.max(0, Math.min(20, Math.floor((lat + 80) / 8)))], e: 500000 + K0 * AM * e, n: (lat < 0 ? 1e7 : 0) + K0 * AM * n };
+}
+/**
+ * Ein Standort in den drei Schreibweisen, die Leitstelle und Hubschrauber verstehen.
+ * @returns {{dd:string, dmm:string, utm:string}} z. B. {dd: '51.10440, 13.64280', dmm: 'N 51° 06,264′ E 013° 38,568′', utm: '33U 404982 5662311'}
+ */
+export function fmtCoords(lat, lon) {
+  // Minuten erst als ganze Tausendstel runden, sonst entsteht „59,9996 → 60,000“
+  const part = (v, pos, neg, w) => {
+    const k = Math.round(Math.abs(v) * 60000), d = Math.floor(k / 60000), m = k % 60000;
+    return `${v < 0 ? neg : pos} ${String(d).padStart(w, '0')}° ${String(Math.floor(m / 1000)).padStart(2, '0')},${String(m % 1000).padStart(3, '0')}′`;
+  };
+  const u = utm(lat, lon);
+  return {
+    dd: `${lat.toFixed(5)}, ${lon.toFixed(5)}`,
+    dmm: `${part(lat, 'N', 'S', 2)} ${part(lon, 'E', 'W', 3)}`,
+    utm: `${u.zone}${u.band} ${String(Math.round(u.e)).padStart(6, '0')} ${String(Math.round(u.n)).padStart(7, '0')}`,
+  };
+}
