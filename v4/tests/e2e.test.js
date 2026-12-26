@@ -740,7 +740,14 @@ section('wache', 'Meine Wache: festlegen, Zeile auf dem Start, Navigieren, gespe
 
   assert.ok(await M(p, ({ vault }, pin) => vault.setPin(pin), PIN), 'PIN gesetzt');
   await go(p, 'settings'); await tap(p, /(Jetzt )?sperren/i); await until(() => M(p, ({ vault }) => vault.status === 'locked'), 'gesperrt');
-  const hidden = async when => { await full(p); const t = await text(p); assert.ok(!/Zur Wache/.test(t) && !t.includes(W) && !await nav().count(), when + ': Wache trotz Sperre sichtbar'); };
+  const traces = [];                                                    // erst am Ende werten, damit der Rest des Abschnitts trotzdem läuft
+  const hidden = async when => {
+    await full(p); const t = await text(p);
+    assert.ok(!/Zur Wache/.test(t) && !await nav().count(), when + ': Zeile „Zur Wache“ trotz Sperre sichtbar');
+    if (t.includes(W)) traces.push(`${when}: Start nennt „${W}“ (${t.split('\n').filter((l, i, a) => a[i + 1]?.includes(W)).join('; ')})`);
+    const keys = await p.evaluate(id => Object.keys(localStorage).filter(k => localStorage[k].includes(id)), w.id);
+    if (keys.length) traces.push(`${when}: ID der Wache lesbar im localStorage (${keys.join(', ')})`);
+  };
   await go(p, 'home'); await sign(p).waitFor(); await hidden('nach dem Sperren');
   await p.reload(); await start(s); await sign(p).waitFor({ timeout: 20000 }); await hidden('nach dem Neuladen');
   assert.ok(!/"?base"?/.test(await p.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify(history.state))), 'Wache liegt außerhalb des Tresors');
@@ -751,6 +758,7 @@ section('wache', 'Meine Wache: festlegen, Zeile auf dem Start, Navigieren, gespe
   await row().click(); await navButton(p).waitFor(); await full(p); await tap(p, /Nicht mehr meine Wache/);
   await button(p, /Als meine Wache festlegen/).waitFor(); await tap(p, /^Zurück/); await sign(p).waitFor();
   await until(async () => !await row().count() && !await nav().count(), 'Zeile „Zur Wache“ verschwindet');
+  assert.deepEqual(traces, [], 'Spuren der eigenen Wache bei gesperrtem Tresor');
 });
 
 section('standort', 'Mein Standort: Straße, Ort, drei Schreibweisen, Kopieren; ohne Standort klare Meldung', async (s, p) => {
@@ -784,6 +792,8 @@ section('strassen', 'Straßen suchen: Gruppe mit Ort, Fahrzeit, von hier aus, al
   await start(s); await sign(p).waitFor({ timeout: 20000 });
   await search(p).fill('Meißner Straße'); await vis(p.getByRole('heading', { name: 'Straßen', exact: true })).waitFor({ timeout: 10000 });
   await until(async () => /ca\./.test(await streetHit(/Meißner Straße.*Radebeul/s).innerText()), 'Treffer Meißner Straße, Radebeul mit Fahrzeit');
+  const y = async n => (await vis(p.getByRole('heading', { name: n, exact: true })).boundingBox())?.y;
+  if (await p.getByRole('heading', { name: 'Treffer', exact: true }).filter({ visible: true }).count()) assert.ok(await y('Straßen') < await y('Treffer'), 'bei Eingabe eines Straßennamens stehen die Straßen nicht oben');
   await quiet('Suche');
   await search(p).fill('bahnhofstr pirna');
   const row = streetHit(/Bahnhofstraße.*Pirna/s); await row.waitFor({ timeout: 10000 }); await shot(s, 'strassen');

@@ -227,9 +227,13 @@ const sessions = {
       await br.go('home'); await br.go('detail', { id: RADEBEUL }); await until(() => br.js(() => !!document.querySelector('.foot-detail .wegweiser')?.getClientRects().length), 'Knopf Navigieren'); const n = br.events().length; await br.click('.foot-detail .wegweiser');
       const e = await newEvents(n, e => e.kind === 'nav' && /^comgooglemaps:/.test(e.uri), 'Sprung zu comgooglemaps://'); must(e.gesture, 'Sprung ohne Nutzergeste'); return e.uri.slice(0, 60);
     });
-    await step('Rückfall auf Weblink nach 1,2 s', async () => {
+    await step('Ohne Google Maps: Hinweis mit Knopf, Weblink nach eigenem Tipp', async () => {
+      // WebKit blockt ein Fenster, das später als etwa 1 s nach dem Tipp aufgeht. Deshalb bietet die App den Weblink als Hinweis mit Knopf an.
       const n = br.events().length; await br.click('.foot-detail .wegweiser'); await sleep(2500);
-      const e = br.events().slice(n).find(e => /google\.com\/maps\/dir/.test(e.uri || '')); must(e, 'window.open kam nicht durch: Fehlt Google Maps, passiert nach dem Tipp nichts (js/core/dom.js, navigate)'); return `Geste ${e.gesture}`;
+      must(!br.events().slice(n).some(e => /google\.com\/maps\/dir/.test(e.uri || '')), 'Weblink ging ohne eigenen Tipp auf');
+      must(await br.js(() => /Im Browser öffnen/.test(document.querySelector('#hinweise')?.innerText || '')), 'Hinweis „Im Browser öffnen“ fehlt: Ohne Google Maps passiert nach dem Tipp nichts');
+      const k = br.events().length; await br.tap(/Im Browser öffnen/, '#hinweise'); await sleep(1500);
+      const e = br.events().slice(k).find(e => /google\.com\/maps\/dir/.test(e.uri || '')); must(e, 'Weblink kam auch nach eigenem Tipp nicht durch'); return `Geste ${e.gesture}`;
     });
     await step('In Claude fragen', async () => {
       const n = br.events().length; await br.tap(/In Claude fragen/, '.view-detail');
