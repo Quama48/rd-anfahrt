@@ -34,8 +34,8 @@ export const HINT = 'Google Maps kann anders fahren. Ohne Gewähr, Meldungen kö
 
 // ---------- Strecke ----------
 const meter = n => n.toFixed(2).replace('.', ',') + ' m';
-/** Privat ist auch ein Start, der auf einem eigenen Ort liegt („Von hier starten“) */
-const isPrivate = (point, start) => !!point.own || (!!state.ref && vault.data.own.some(o => dist(o, start) < 0.05));
+/** Privat ist auch ein Start, der auf einem eigenen Ort liegt („Von hier starten“), und die eigene Wache: wohin man täglich zurückfährt, verrät den Arbeitsort */
+const isPrivate = (point, start) => !!point.own || point.id === vault.data.base || (!!state.ref && vault.data.own.some(o => dist(o, start) < 0.05));
 const destOf = p => catalog.target(p.id) || { lat: p.lat, lon: p.lon };
 
 /** Beschreibung für Claude. Einzige Stelle, an der der Text entsteht, der das Gerät verlässt. */
@@ -99,8 +99,13 @@ function save(key, rec) {
   LS.set('checks', Object.fromEntries([...recs].filter(([, r]) => !r.private).slice(-20)));
   emit('check');
 }
-// Beim Sperren auch private Verläufe vergessen
+// Beim Sperren auch private Verläufe vergessen. Wird ein Ziel zur eigenen Wache, gelten auch seine älteren Prüfungen als privat.
 on('vault', () => {
+  const base = vault.status === 'open' && vault.data.base;
+  if (base && [...recs.values()].some(r => r.destId === base && !r.private)) {
+    for (const r of recs.values()) if (r.destId === base) r.private = true;
+    LS.set('checks', Object.fromEntries([...recs].filter(([, r]) => !r.private).slice(-20)));
+  }
   if (vault.status !== 'locked') return;
   for (const [k, r] of recs) if (r.private && !live.has(k)) drop(k);
   routes.clear(); emit('check');
@@ -143,7 +148,7 @@ export function run(point, { force = false } = {}) {
   const key = keyOf(point, start), from = { lat: start.lat, lon: start.lon }, a = coarse(from);
   const rec = {
     state: 'running', t: Date.now(), destId: point.id, private: isPrivate(point, from),
-    start: catalog.areaLabel(a.lat, a.lon), dest: point.own ? 'Eigener Ort' : point.name,
+    start: catalog.areaLabel(a.lat, a.lon), dest: point.own ? 'Eigener Ort' : point.id === vault.data.base ? 'Meine Wache' : point.name,
     exact: false, autobahn: [], land: [], landStand: null, limits: [], warnings: [],
   };
   const log = []; logs.set(key, log); last = key;

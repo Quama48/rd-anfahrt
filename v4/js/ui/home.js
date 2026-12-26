@@ -158,7 +158,7 @@ function drawOwn() {
 // ---------- Hinweise ----------
 const LEVEL_ICON = { running: 'works', frei: 'check', hinweise: 'works', sperrung: 'closed', partial: 'warning' };
 function drawHints() {
-  const last = loaded && check.latest(), lv = last && check.level(last.rec), key = last && `${last.point.id}/${last.rec.t}/${lv}`;
+  const last = loaded && check.latest(), lv = last && check.level(last.rec), key = last && `${last.rec.private ? 'privat' : last.point.id}/${last.rec.t}/${lv}`;   // „weggetippt“ steht im offenen Speicher: keine private ID hinein
   const urgent = lv === 'sperrung';
   // Ohne API-Key gleiche Symbole wie in der Prüfansicht
   const sign = { leer: 'info', hinweise: 'works' }[last && check.officialOnly(last.rec)] || LEVEL_ICON[lv];
@@ -279,6 +279,12 @@ function remember(id) {
   if (!p.own) LS.set('recent', add(LS.get('recent', [])));
   else if (vault.status === 'open' && vault.data.recent?.[0]?.[0] !== id) vault.change(d => { d.recent = add(d.recent); });
 }
+
+// Wird ein Ziel zur eigenen Wache, verschwindet es aus dem offenen Verlauf: Sonst stünde es dort auch bei gesperrtem Tresor
+on('vault', () => {
+  const b = vault.status === 'open' && vault.data.base, list = LS.get('recent', []);
+  if (b && list.some(r => r[0] === b)) LS.set('recent', list.filter(r => r[0] !== b));
+});
 
 // ---------- Handlungen ----------
 const ll = ({ lat, lon }) => ({ lat, lon }), here = () => parseCoords(q);
