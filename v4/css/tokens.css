@@ -1,0 +1,89 @@
+/* Schriften: Barlow und Barlow Semi Condensed, OFL 1.1 (fonts/OFL.txt). Lokal, damit offline alles gleich aussieht. */
+@font-face { font-family: 'Barlow'; font-weight: 400; font-style: normal; font-display: swap;
+  src: url('../fonts/barlow-latin-ext-400-normal.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-weight: 400; font-style: normal; font-display: swap;
+  src: url('../fonts/barlow-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow'; font-weight: 500; font-style: normal; font-display: swap;
+  src: url('../fonts/barlow-latin-ext-500-normal.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-weight: 500; font-style: normal; font-display: swap;
+  src: url('../fonts/barlow-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow'; font-weight: 600; font-style: normal; font-display: swap;
+  src: url('../fonts/barlow-latin-ext-600-normal.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-weight: 600; font-style: normal; font-display: swap;
+  src: url('../fonts/barlow-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow'; font-weight: 700; font-style: normal; font-display: swap;
+  src: url('../fonts/barlow-latin-ext-700-normal.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-weight: 700; font-style: normal; font-display: swap;
+  src: url('../fonts/barlow-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 600; font-style: normal; font-display: swap;
+  src: url('../fonts/barlow-semi-condensed-latin-ext-600-normal.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 600; font-style: normal; font-display: swap;
+  src: url('../fonts/barlow-semi-condensed-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 700; font-style: normal; font-display: swap;
+  src: url('../fonts/barlow-semi-condensed-latin-ext-700-normal.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 700; font-style: normal; font-display: swap;
+  src: url('../fonts/barlow-semi-condensed-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+:root {
+  /* Schilderfarben: in Hell und Dunkel gleich, ein Schild wechselt nachts nicht die Farbe */
+  --gelb: #ffc800; --gelb-druck: #eab400; --auf-gelb: #14120a;   /* nur Navigieren und aktive Route (und B-Schild) */
+  --auf-rot: #fff;
+  --blau: #1457b8; --auf-blau: #fff;                             /* nur Autobahn */
+
+  /* Schrift: ganze Kurzform, also  font: var(--f-titel)  */
+  --schrift: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --schrift-sc: 'Barlow Semi Condensed', 'Barlow', system-ui, -apple-system, sans-serif;
+  --f-zeit-xl: 700 4rem/.9 var(--schrift-sc);
+  --f-zeit: 700 1.75rem/1 var(--schrift-sc);
+  --f-titel: 700 1.625rem/1.15 var(--schrift);
+  --f-abschnitt: 600 1.1875rem/1.25 var(--schrift);
+  --f-text: 400 1.0625rem/1.45 var(--schrift);
+  --f-klein: 500 .9375rem/1.4 var(--schrift);
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s7: 32px; --s8: 48px;
+  --rand: var(--s4);       /* Seitenrand im Sheet */
+  --r: 14px; --r-s: 6px; --r-sheet: 20px; --r-pille: 999px;
+  --tap: 48px; --tap-nav: 64px;
+
+  --t: 200ms; --t-sheet: 260ms; --kurve: cubic-bezier(.2, .8, .2, 1);
+
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+
+  --z-karte: 0; --z-knoepfe: 10; --z-sheet: 20; --z-voll: 30; --z-modal: 40; --z-toast: 50;
+}
+
+/* Dunkel ist die Grundlage. Hell steht zweimal da (System / von Hand), weil light-dark() erst ab iOS 17.5 geht. */
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1a1c; --surface: #102326; --raised: #1a3236;
+  --press: #274449;        /* gedrückt auf --raised */
+  --line: #355257;         /* Trennlinie, nur Deko */
+  --control: #789a9f;      /* Rand bedienbarer Teile, ≥ 3:1 */
+  --ink: #eef5f3; --muted: #a3bab9;
+  --rot: #d3202b; --rot-text: #ff8a80; --ok: #7ad6a0;
+  --schatten: 0 -6px 24px rgb(0 0 0 / .35);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #e4ebe8; --surface: #fafcfb; --raised: #eaf0ee;
+    --press: #d6e0dd;
+    --line: #c3d0cd;
+    --control: #5f7372;
+    --ink: #0f1f21; --muted: #4a5f60;
+    --rot: #c4161f; --rot-text: #b3121b; --ok: #17693c;
+    --schatten: 0 -6px 24px rgb(15 31 33 / .14);
+  }
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #e4ebe8; --surface: #fafcfb; --raised: #eaf0ee;
+  --press: #d6e0dd;
+  --line: #c3d0cd;
+  --control: #5f7372;
+  --ink: #0f1f21; --muted: #4a5f60;
+  --rot: #c4161f; --rot-text: #b3121b; --ok: #17693c;
+  --schatten: 0 -6px 24px rgb(15 31 33 / .14);
+}
+@media (prefers-reduced-motion: reduce) { :root { --t: 0ms; --t-sheet: 0ms; } }

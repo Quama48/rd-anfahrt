@@ -1,0 +1,6 @@
+/* Spitze der Nadel sitzt genau auf der gemeldeten Kartenmitte */
+.place-pin { position: absolute; z-index: 0; translate: -50% -96%; pointer-events: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .4)); }
+.view-place .view-body { display: flex; flex-direction: column; gap: var(--s4); }
+.view-place .view-body > * { flex: none; }
+.place-pos { margin-top: calc(-1 * var(--s2)); color: var(--muted); font: var(--f-klein); -webkit-user-select: text; user-select: text; }
+.view-place .feld > small:empty { display: none; }

@@ -1,0 +1,6 @@
+.view-welcome .view-body { display: flex; flex-direction: column; gap: var(--s3); }
+.view-welcome .view-body > * { flex: none; }
+.view-welcome .view-head { display: none; }
+.w-title { margin-top: var(--s2); font-size: 1.875rem; line-height: 1.1; }
+.w-lead { line-height: 1.4; }
+.w-old:empty { display: none; }

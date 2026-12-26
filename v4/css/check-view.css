@@ -1,0 +1,21 @@
+/* Prüfergebnis: Zeilen statt Kästen, nur das Urteil oben ist ein Banner */
+.pruefung h3 { margin: var(--s5) 0 var(--s1); font: 600 1.0625rem/1.3 var(--schrift); }
+.pruefung .btns { margin-top: var(--s4); }
+.pruefung .banner p { margin-top: 2px; }
+.pruefung .banner .dreher { --icon: 24px; }
+.meldung { display: flex; gap: var(--s3); padding: 10px 0; border-bottom: 1px solid var(--line); line-height: 1.35; -webkit-user-select: text; user-select: text; }
+.meldung:last-child { border-bottom: 0; }
+.meldung > svg { width: 24px; height: 24px; flex: none; color: var(--muted); }
+.meldung.zu > svg { color: var(--rot-text); }
+.meldung > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.meldung p { font: var(--f-klein); color: var(--muted); }
+.meldung a, .quellen a { display: flex; align-items: center; min-height: var(--tap); font: var(--f-klein); overflow-wrap: anywhere; }
+.offen { display: flex; gap: var(--s3); margin-top: var(--s3); font: var(--f-klein); }
+.offen svg { width: 24px; height: 24px; flex: none; color: var(--muted); }
+.fein { font: var(--f-klein); color: var(--muted); overflow-wrap: anywhere; }
+.pruefung > .fein { margin-top: var(--s3); }
+.pruefung > .fein + .fein { margin-top: var(--s1); }
+.quellen { margin-top: var(--s3); }
+.quellen summary { padding: 12px 0; font-weight: 600; }
+.pruef-ziel { margin-bottom: var(--s4); font: var(--f-abschnitt); }
+.view-check .pruefung + .btns { margin-top: var(--s6); }
