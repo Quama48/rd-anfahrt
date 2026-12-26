@@ -55,7 +55,16 @@ view('spot', {
     function hints(closed = []) {
       const bad = route?.limits.find(l => l.bad), out = closed.slice(0, 2).map(w => banner('closed', 'Gesperrt: ' + w.title, [w.text, w.zeitraum].filter(Boolean).join(' · '), '', true));
       if (bad) out.push(banner('warning', 'Fahrzeug passt nicht durch', `${limitText(bad)}${bad.name ? ' (' + bad.name + ')' : ''}. Dein Fahrzeug: ${fmtM(state.settings.vh)} hoch, ${fmtM(state.settings.vw)} breit.`, '', true));
-      else if (route?.avoided) out.push(banner('route', 'Umfahrung wegen Engstelle', 'Google Maps kennt deine Maße nicht: Vergleiche mit der Route hier auf der Karte.'));
+      // Umfahrene Vollsperrungen ruhig nennen, wie in der Zielansicht
+      const around = route?.around || [];
+      if (around.length) {
+        const name = w => w.str || w.ort || 'Straße ohne Namen', until = w => w.bis ? 'bis ' + w.bis.slice(0, 10).split('-').reverse().join('.') : '';
+        const more = route.extraMin >= 0.5 ? `ca. ${Math.round(route.extraMin)} min länger` : 'kaum länger';
+        out.push(around.length === 1
+          ? banner('route', `Umfährt die Sperrung ${name(around[0])}`, [[around[0].str && around[0].ort, until(around[0])].filter(Boolean).join(', '), more].filter(Boolean).join(' · '))
+          : banner('route', `Umfährt ${around.length} Sperrungen`, [...around.slice(0, 3).map(name), around.length > 3 && `${around.length - 3} weitere`, 'zusammen ' + more].filter(Boolean).join(' · ')));
+      }
+      if (bad) { /* steht schon oben */ } else if (route?.avoided) out.push(banner('route', 'Umfahrung wegen Engstelle', 'Google Maps kennt deine Maße nicht: Vergleiche mit der Route hier auf der Karte.'));
       render($('.spot-hinweise', el), out);
     }
     async function drive(fit) {
@@ -67,7 +76,8 @@ view('spot', {
       if (r) app.map.showRoute(r.coords, { limits: r.limits, fit }); else { app.map.showRoute(null); if (fit) app.map.fit([[o.lat, o.lon], [lat, lon]]); }
       head(); hints(); if (!r) return;
       const { items } = await land.load().catch(() => ({ items: [] })); if (my !== seq || ctx.signal.aborted) return;
-      const closed = land.onRoute(items, r.coords).filter(w => w.blocked); if (closed.length) hints(closed);
+      // Sperrungen, die die Route sicher nicht durchfährt (umfahren, Gegenfahrbahn, Parallelstraße), zählen nicht
+      const closed = land.onRoute(items.filter(w => !(w.art === 'D' && r.clear?.includes(w.id))), r.coords).filter(w => w.blocked); if (closed.length) hints(closed);
     }
     ctx.on(['pos', 'ref'], c => { const o = origin(); if (c.has('ref') || !from || !o || dist(o, from) > .25) drive(!from || c.has('ref')); });
     ctx.on(['gps', 'stale'], head);

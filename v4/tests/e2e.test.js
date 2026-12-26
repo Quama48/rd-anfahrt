@@ -5,6 +5,7 @@
 const { chromium, devices } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 
 const BASE = process.env.BASE || 'http://localhost:8765';
 const APP = BASE + '/v4/';
@@ -31,7 +32,7 @@ async function session({ welcome = true, gps = true, sw = false, scheme = 'dark'
     ...(gps ? { geolocation: GPS, permissions: ['geolocation'] } : {}), ...ctxOpts,
   });
   ctx.setDefaultTimeout(5000);
-  const s = { ctx, errors: [], navs: [], opened: [], api: [], secrets: [KEY, OWN, NOTE], mock: null, offline: false };
+  const s = { ctx, errors: [], navs: [], opened: [], api: [], secrets: [KEY, OWN, NOTE], mock: null, offline: false, apple: null };
   await ctx.route(u => new URL(u).origin !== new URL(BASE).origin && !/^(data|blob):/.test(u.href || u), async route => {
     const r = route.request(), u = new URL(r.url()), body = r.postData() || '';
     s.api.push({ url: r.url(), host: u.host, body, headers: r.headers() });
@@ -40,6 +41,8 @@ async function session({ welcome = true, gps = true, sw = false, scheme = 'dark'
       if (s.mock?.claude) return route.fulfill(s.mock.claude(JSON.parse(body || '{}')));
       leaks.push(`${s.name}: Claude-Anfrage ohne Vortäuschung`); return route.abort();
     }
+    // Apple Karten ist ein gewöhnlicher Link: nur als Sprung der ganzen Seite und nur, wo der Abschnitt ihn erwartet. 204 lässt die App stehen.
+    if (u.host === 'maps.apple.com' && s.apple && r.isNavigationRequest()) { s.apple.push(r.url()); return route.fulfill({ status: 204 }); }
     leaks.push(`${s.name}: fremder Host ${u.host}`); return route.abort();
   });
   ctx.on('request', r => {
@@ -179,6 +182,10 @@ async function clinic(page, n = 0) {
 }
 const endSearch = async page => { await search(page).fill(''); await tap(page, /Suche beenden/); };
 const full = async page => { await M(page, ({ shell }) => shell.sheet.snap('full', { instant: true })); await page.waitForTimeout(200); };
+/** Angezeigte Fahrzeit „ca. 18 min“ oder „ca. 1:05 h“ in Minuten */
+const mins = t => { const m = /ca\.\s*(\d+)(?::(\d+))?\s*(min|h)/.exec(t); return m && (m[3] === 'h' ? +m[1] * 60 + +(m[2] || 0) : +m[1]); };
+/** Rote Meldungen auf dem Bildschirm */
+const red = async page => (await page.locator('.banner.sperrung').filter({ visible: true }).allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
 const addOwn = page => M(page, ({ vault }, a) => vault.change(d => {
   d.own.push({ id: 'ue2e1', name: a.OWN, cat: 'pfl', lat: 51.11317, lon: 13.66243, addr: 'Privatweg 7', town: 'Radebeul' }); d.notes.ue2e1 = a.NOTE; d.favs.push('ue2e1');
 }), { OWN, NOTE });
@@ -192,6 +199,10 @@ section('erststart', 'Erststart → Standort → nächste Notaufnahme mit Fahrze
   await see(p, /richtigen Zufahrt/i, 10000);
   assert.ok(!/PIN (festlegen|setzen)/.test(await text(p)), 'Erststart verlangt eine PIN');
   await shot(s, 'erststart');
+  const nav = p.getByRole('radiogroup', { name: 'Navigation mit' });
+  assert.deepEqual(await nav.getByRole('radio').evaluateAll(a => a.map(e => [e.labels[0].innerText.trim(), e.checked])), [['Google Maps', true], ['Apple Karten', false]], 'Wahl der Karten-App');
+  await nav.getByText('Apple Karten', { exact: true }).click();
+  assert.ok(await nav.getByRole('radio', { name: 'Apple Karten' }).isChecked(), 'Apple Karten lässt sich nicht wählen');
   await tap(p, /Standort erlauben/);
   await sign(p).waitFor({ timeout: 20000 });
   await until(async () => /ca\. \d+ Minuten/.test(await sign(p).getAttribute('aria-label')), 'Fahrzeit „ca. N Minuten“ statt Luftlinie', 15000);
@@ -203,6 +214,13 @@ section('erststart', 'Erststart → Standort → nächste Notaufnahme mit Fahrze
   await shot(s, 'start-dunkel');
   await p.reload(); await sign(p).waitFor({ timeout: 20000 });
   assert.equal(await p.getByText(/richtigen Zufahrt/i).filter({ visible: true }).count(), 0, 'Erststart erscheint erneut');
+  // Der allererste Tipp auf den Wegweiser geht schon zu Apple Karten
+  s.apple = []; await sign(p).click();
+  const url = await until(() => s.apple[0], 'Sprung zu maps.apple.com', 5000), to = await M(p, ({ catalog }) => catalog.target('w478312798'));
+  assert.ok(dest(url) && close(dest(url), to, 0.005), `Ziel falsch: ${url} statt ${to.lat},${to.lon}`);
+  await p.waitForTimeout(1500);
+  assert.ok(!s.navs.some(u => /^comgooglemaps:/.test(u)), 'springt trotz Wahl zu Google Maps');
+  assert.equal(await button(p, /Im Browser öffnen/).count(), 0, 'Hinweis auf Google Maps trotz Apple Karten');
 }, { welcome: false });
 
 section('ohnegps', 'Standort abgelehnt blockiert nichts, Startpunkt wählbar und aufhebbar', async (s, p) => {
@@ -241,9 +259,9 @@ section('navigieren', 'ein Tipp navigiert mit richtigem Ziel; Weblink nur ohne A
   assert.equal(await button(p, /Im Browser öffnen/).count(), 0, 'nach Rückkehr aus Maps erscheint der Weblink-Hinweis');
 });
 
-section('suche', 'Uniklinik, Rettungspunkt-Nummer, Tippfehler, Umlaute, kein Treffer, Filter', async (s, p) => {
+section('suche', 'Uniklinik, Rettungspunkt-Nummer, Tippfehler, Umlaute, kein Treffer, Bedarf, Autobahn, Orte, Enter, Filter', async (s, p) => {
   await start(s);
-  const q = async (input, want) => { await search(p).fill(input); await until(async () => want.test(await text(p)), `Suche „${input}“ zeigt ${want}`, 4000); };
+  const q = async (input, want) => { await search(p).fill(input); await until(async () => want.test(await text(p)), `Suche „${input}“ zeigt ${want}`, 6000); };
   await q('Uniklinik', /Carl Gustav Carus|Universitätsklinikum/);
   await q('2046', /Zeughausweg/);
   await q('Universitätsklinkum', /Universitätsklinikum/);
@@ -252,6 +270,53 @@ section('suche', 'Uniklinik, Rettungspunkt-Nummer, Tippfehler, Umlaute, kein Tre
   await q('goerlitz', /Görlitz/);
   await q('Elbland Radebeul', /Elblandklinikum Radebeul/);
   await q('qqzxqj', /kein|nichts/i);
+
+  // Bedarf eingetippt: genau die Häuser, die ihn decken, nach Fahrzeit
+  await until(() => M(p, ({ state }) => state.state.times?.size > 0), 'Fahrzeiten', 20000);
+  /** Zeilen unter einer Überschrift: [{id, text}], erst wenn alle eine Fahrzeit haben */
+  const under = async (input, head) => {
+    await search(p).fill(input); const h = vis(p.getByRole('heading', { name: head })); await h.waitFor({ timeout: 10000 });
+    return until(async () => {
+      const rows = await p.locator('section').filter({ has: h }).last().locator('button[data-id]').filter({ visible: true }).evaluateAll(a => a.map(e => ({ id: e.dataset.id, text: e.innerText.replace(/\u00ad/g, '') })));
+      return rows.length && rows.slice(0, 5).every(r => mins(r.text)) && rows;
+    }, `Treffer mit Fahrzeit für „${input}“`, 10000);
+  };
+  const rising = (rows, what) => { const t = rows.map(r => mins(r.text)).filter(Boolean); assert.deepEqual(t, [...t].sort((a, b) => a - b), what + ': nicht nach Fahrzeit sortiert'); };
+  const stroke = await under('Schlaganfall', 'Häuser für Schlaganfall, nach Fahrzeit');
+  assert.ok(stroke.some(r => /Städtisches Klinikum Dresden-Friedrichstadt/.test(r.text)), 'Friedrichstadt fehlt bei „Schlaganfall“: ' + stroke.map(r => r.text.split('\n')[0]));
+  assert.ok(!/St\. Joseph-Stift/.test(await text(p)), 'St. Joseph-Stift hat keine Stroke Unit, steht aber bei „Schlaganfall“');
+  assert.deepEqual(await M(p, ({ catalog }, ids) => ids.filter(id => !catalog.suits(catalog.get(id), 'stroke')), stroke.map(r => r.id)), [], 'Häuser ohne Stroke Unit bei „Schlaganfall“');
+  rising(stroke, 'Schlaganfall'); await shot(s, 'suche-bedarf');
+  const birth = await under('Kreißsaal', /^Häuser für .*nach Fahrzeit$/);
+  assert.match(birth[0].text, /Dresden-Neustadt/, 'erster Treffer für „Kreißsaal“'); rising(birth, 'Kreißsaal');
+  assert.deepEqual(await M(p, ({ catalog }, ids) => ids.filter(id => !catalog.suits(catalog.get(id), 'geburt')), birth.map(r => r.id)), [], 'Häuser ohne Geburtshilfe bei „Kreißsaal“');
+
+  // Autobahn: Anschlussstellen, egal wie geschrieben
+  const a4 = [];
+  for (const input of ['A4', 'a 4']) {
+    const rows = await under(input, 'Anschlüsse A 4, nach Fahrzeit'); rising(rows, input); a4.push(rows.map(r => r.id).join());
+    assert.deepEqual(await M(p, ({ catalog }, ids) => ids.map(id => catalog.get(id)).filter(x => x.cat !== 'az' || !/(^|\D)A ?4(\D|$)/.test(x.road)).map(x => x.name), rows.map(r => r.id)), [], `„${input}“ zeigt anderes als Anschlussstellen der A 4`);
+  }
+  assert.equal(a4[0], a4[1], '„A4“ und „a 4“ zeigen Verschiedenes');
+
+  // Ort: eigene Gruppe, Tipp zeigt den Punkt auf der Karte
+  const MORITZ = { lat: 51.16, lon: 13.68 }, atTown = async how => {
+    await vis(p.getByRole('heading', { name: 'Moritzburg', exact: true })).waitFor({ timeout: 10000 }); await button(p, /Von hier aus suchen/).waitFor(); await navButton(p).waitFor();
+    const at = await M(p, ({ shell }) => shell.app.view.name === 'spot' && shell.app.view.params);
+    assert.ok(at && close(at, MORITZ, 2.5), `${how}: Punkt liegt nicht in Moritzburg: ${JSON.stringify(at)}`);
+  };
+  await search(p).fill('Moritzburg'); await vis(p.getByRole('heading', { name: 'Orte', exact: true })).waitFor({ timeout: 10000 });
+  await vis(p.locator('div').filter({ has: p.getByRole('heading', { name: 'Orte', exact: true }) }).last().locator('..').getByRole('button', { name: /^\s*Moritzburg/ })).click();
+  await atTown('Tipp auf den Ort'); await see(p, /ca\.\s*\d+\s*min/, 10000); await shot(s, 'suche-ort');
+  await tap(p, /^Zurück/); await search(p).waitFor();
+
+  // Enter öffnet den obersten Treffer, auch wenn Orte und Straßen beim Tippen noch nicht da sind
+  await search(p).fill(''); await search(p).fill('Moritzburg'); await search(p).press('Enter'); await atTown('Enter');
+  await tap(p, /^Zurück/); await search(p).waitFor();
+  const top = (await under('Schlaganfall', 'Häuser für Schlaganfall, nach Fahrzeit'))[0];
+  await search(p).press('Enter'); await navButton(p).waitFor({ timeout: 10000 });
+  assert.equal(await M(p, ({ shell }) => shell.app.view.name === 'detail' && shell.app.view.params.id), top.id, 'Enter öffnet nicht den obersten Treffer');
+  await tap(p, /^Zurück/); await search(p).waitFor();
   await endSearch(p); await full(p);
   await tap(p, /Pflegeheime/);
   assert.equal(await button(p, /Pflegeheime/).getAttribute('aria-pressed'), 'true');
@@ -562,6 +627,16 @@ section('formate', 'Querformat und 1024 px: nichts ragt heraus, Sheet als Spalte
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} ${w}: Seite breiter als Fenster`);
       const b = await (name === 'home' ? sign(p) : navButton(p)).boundingBox();
       assert.ok(b && b.x >= 0 && b.x + b.width <= w && b.y >= 0 && b.y + b.height <= h + 1, `${name} ${w}×${h}: Hauptknopf nicht vollständig sichtbar ${JSON.stringify(b)}`);
+      if (name === 'home') {                                            // beide Kartenknöpfe frei tippbar, keiner unter dem anderen oder unter dem Wegweiser
+        const box = {}; for (const n of ['Einstellungen', 'Zu meinem Standort']) {
+          const e = vis(p.getByRole('button', { name: n, exact: true })); assert.equal(await e.count(), 1, `${w}×${h}: „${n}“ fehlt`);
+          const k = box[n] = await e.boundingBox();
+          assert.ok(k.x >= 0 && k.y >= 0 && k.x + k.width <= w && k.y + k.height <= h, `${w}×${h}: „${n}“ nicht ganz im Bild ${JSON.stringify(k)}`);
+          assert.ok(await e.evaluate(b => { const r = b.getBoundingClientRect(); return [[.5, .5], [.2, .2], [.8, .2], [.2, .8], [.8, .8]].every(([x, y]) => b.contains(document.elementFromPoint(r.x + r.width * x, r.y + r.height * y))); }), `${w}×${h}: „${n}“ ist verdeckt`);
+        }
+        const over = (a, c) => a.x < c.x + c.width && c.x < a.x + a.width && a.y < c.y + c.height && c.y < a.y + a.height, [e, l] = Object.values(box);
+        assert.ok(!over(e, l) && !over(e, b) && !over(l, b), `${w}×${h}: Knöpfe überdecken sich ${JSON.stringify([e, l, b])}`);
+      }
       if (w >= 900) { const sh = await p.locator('#sheet').boundingBox(); assert.ok(sh.x <= 1 && sh.width >= 380 && sh.width <= 460 && sh.height >= h - 2, 'keine linke Spalte: ' + JSON.stringify(sh)); }
     }
   }
@@ -617,6 +692,17 @@ section('bedarf', 'Bedarf: Tasten ändern Kopfzeile und Ziel, fällt nach dem Lo
     for (const id of [r.id, ...r.more]) {
       const f = await M(p, ({ catalog }, a) => ({ suits: catalog.suits(catalog.get(a.id), a.key), cap: !!catalog.profile(a.id)?.caps.some(c => c.key === a.key && c.src.length) }), { id, key });
       assert.ok(f.suits && f.cap && raw[id]?.caps?.[key], `${name}: ${id} ohne belegte Fähigkeit als Ziel`);
+    }
+    if (key === 'trauma') {                                              // Nächstes Haus ist nur ein lokales Zentrum: höhere Stufen stehen gleich darunter
+      const step = {}; for (const [w, re] of [['Höhere', /Höhere Stufe: \S/], ['Höchste', /Höchste Stufe: Überregionales Traumazentrum/]]) {
+        const e = button(p, re); await e.waitFor({ timeout: 6000 }).catch(() => { throw new Error(`Trauma: Zeile „${w} Stufe“ fehlt`); });
+        step[w] = { id: await e.getAttribute('data-id'), y: (await e.boundingBox()).y, min: mins(await e.innerText()) };
+      }
+      const rank = id => ['ltz', 'rtz', 'uetz'].indexOf(raw[id].caps.trauma[0]), g = await sign(p).boundingBox();
+      assert.ok(rank(step.Höhere.id) > rank(r.id) && rank(step.Höchste.id) === 2, `Traumastufen stimmen nicht: ${JSON.stringify([r.id, step])}`);
+      assert.ok(g.y + g.height <= step.Höhere.y && step.Höhere.y < step.Höchste.y, 'Stufen stehen nicht unter dem Wegweiser');
+      assert.ok(step.Höhere.min && step.Höchste.min >= step.Höhere.min, 'Stufen ohne Fahrzeit: ' + JSON.stringify(step));
+      await shot(s, 'bedarf-trauma');
     }
   }
   assert.ok(seen.size >= 2, 'alle Bedarfe zeigen dasselbe Haus');
@@ -703,9 +789,17 @@ section('steckbrief', 'Steckbrief: Fähigkeiten, Stufe, Quellen, Anrufen; Lücke
   assert.ok(tel.length, 'kein Anrufen-Knopf');
   assert.match(tel[0][1], /Notaufnahme anrufen/); assert.match(tel[0][0], /^tel:\+49351\d{3,8}$/, 'Nummer unplausibel: ' + tel[0][0]);
   assert.deepEqual(tel.map(x => x[0]).sort(), f.tel.map(x => 'tel:+' + x.nr.replace(/\D/g, '')).sort(), 'Nummern weichen vom Steckbrief ab');
+  for (const n of ['Chirurgische', 'Internistische']) assert.equal(tel.filter(x => new RegExp(n + ' Notaufnahme anrufen').test(x[1].replace(/\u00ad/g, ''))).length, 1, `kein eigener Anrufen-Knopf für die ${n} Notaufnahme`);
+  assert.equal(new Set(tel.map(x => x[0])).size, tel.length, 'zwei Anrufen-Knöpfe wählen dieselbe Nummer');
   assert.ok(tel.every(x => x[2] >= 44), 'Anrufen-Knopf zu niedrig');
   const odd = await M(p, ({ catalog }) => catalog.points.flatMap(k => (catalog.profile(k.id)?.tel || []).map(x => [k.name, x.nr])).filter(([, nr]) => !/^\+49[1-9]\d{5,12}$/.test(nr.replace(/[\s()\/-]/g, ''))));
   assert.deepEqual(odd, [], 'unplausible Telefonnummern');
+  // Arbeitsnotizen aus der Recherche gehören in keinen Steckbrief: erst alle Texte, dann alle Häuser mit Anmerkung so, wie sie dastehen
+  const WORK = /ungeprüft|gegen(zu)?prüf|Suchmaschine|nachprüfen|\bTODO\b/i;
+  const all = await M(p, ({ catalog }) => catalog.points.map(k => [k.id, k.name, catalog.profile(k.id)]).filter(x => x[2]));
+  assert.ok(all.length > 100, 'nur ' + all.length + ' Steckbriefe');
+  assert.deepEqual(all.filter(x => WORK.test(JSON.stringify(x[2]))).map(x => x[1] + ': ' + WORK.exec(JSON.stringify(x[2]))[0]), [], 'Arbeitsnotizen im Steckbrief');
+  assert.ok(!WORK.test(await text(p)), 'Arbeitsnotiz in der Zielansicht');
 
   // Ohne Notaufnahme, und mit einem Bedarf, den das Haus nicht deckt
   await tap(p, /^Zurück/); await endSearch(p); await chip(p, 'Schlaganfall').click(); await see(p, /Nächste Stroke Unit/);
@@ -756,9 +850,13 @@ section('wache', 'Meine Wache: festlegen, Zeile auf dem Start, Navigieren, gespe
   await go(p, 'home'); await sign(p).waitFor(); await hidden('nach dem Sperren');
   await p.reload(); await start(s); await sign(p).waitFor({ timeout: 20000 }); await hidden('nach dem Neuladen');
   assert.ok(!/"?base"?/.test(await p.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify(history.state))), 'Wache liegt außerhalb des Tresors');
-  await go(p, 'settings'); await tap(p, /Entsperren/);
-  const dlg = vis(p.getByRole('dialog')); await dlg.locator('input').first().fill(PIN); await dlg.getByRole('button', { name: /^Entsperren/ }).click();
-  await until(() => M(p, ({ vault }) => vault.status === 'open'), 'entsperrt'); await go(p, 'home'); await full(p);
+  // Gesperrt sagt der Start, warum die Wache fehlt; ein Tipp fragt nach der PIN
+  const shut = () => button(p, /Eigene Orte und Wache gesperrt/);
+  await shut().waitFor(); await shot(s, 'wache-gesperrt'); await shut().click();
+  const dlg = vis(p.getByRole('dialog')); await dlg.waitFor(); assert.match(await dlg.innerText(), /PIN/, 'Tipp auf die gesperrte Zeile fragt nicht nach der PIN');
+  await dlg.locator('input').first().fill(PIN); await dlg.getByRole('button', { name: /^Entsperren/ }).click();
+  await until(() => M(p, ({ vault }) => vault.status === 'open'), 'entsperrt'); await full(p); await row().waitFor();
+  assert.equal(await shut().count(), 0, 'Zeile „gesperrt“ bleibt nach dem Entsperren stehen');
 
   await row().click(); await navButton(p).waitFor(); await full(p); await tap(p, /Nicht mehr meine Wache/);
   await button(p, /Als meine Wache festlegen/).waitFor(); await tap(p, /^Zurück/); await sign(p).waitFor();
@@ -835,6 +933,85 @@ section('strassen', 'Straßen suchen: Gruppe mit Ort, Fahrzeit, von hier aus, al
   await p.reload(); await start(s); await see(p, /Diesen Punkt gibt es nicht mehr|Nächste Notaufnahme/, 15000); await quiet('Neuladen');
 });
 
+// ---------- Sperrungen umfahren ----------
+const SPERR = path.join(__dirname, '../data/sperrungen.json'), KOETZ = 'Kötzschenbrodaer Straße', FRIED = 'w23411134', FRIEDN = 'Städtisches Klinikum Dresden-Friedrichstadt';
+const iso = days => { const d = new Date(Date.now() - days * 864e5), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+/** Kleinster Abstand der Linie zum Punkt in Metern */
+const lineDist = (line, [lat, lon]) => {
+  const xy = ([a, o]) => [(o - lon) * 111320 * Math.cos(lat * Math.PI / 180), (a - lat) * 111320]; let best = Infinity;
+  for (let i = 1; i < line.length; i++) { const [ax, ay] = xy(line[i - 1]), [bx, by] = xy(line[i]), dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))); best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy)); }
+  return best;
+};
+section('umfahren', 'Vollsperrung umfahren: Hinweis mit Straße und Mehrzeit, nichts rot, gleiche Fahrzeit überall; alte Daten umfahren nichts', async (s, p) => {
+  const data = JSON.parse(fs.readFileSync(SPERR, 'utf8')), today = iso(0);
+  const shut = data.items.find(w => w.art === 'D' && w.str === KOETZ && w.ort === 'Radebeul' && w.von.slice(0, 10) <= today && (!w.bis || w.bis.slice(0, 10) > today));
+  if (!shut) { s.skip = `keine aktive Vollsperrung der ${KOETZ} in data/sperrungen.json (Stand ${data.stand}). Anderes Beispiel eintragen.`; return; }
+  let stand = data.stand < iso(1) ? today : data.stand, served = 0;     // liegt die Datei schon länger, zählt sie hier trotzdem als frisch
+  await p.route('**/data/sperrungen.json', r => { served++; return r.fulfill({ json: { ...data, stand } }); });
+  const l = shut.lines[0], n = l.length >> 1, mid = l.length > 2 ? l[n] : [(l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2];
+  const open = async () => {
+    await start(s); await sign(p).waitFor({ timeout: 20000 });
+    await M(p, ({ shell }) => { const f = shell.app.map.showRoute; shell.app.map.showRoute = (c, o) => { if (c?.length) window.__line = c; return f(c, o); }; });
+    await full(p);
+  };
+  const line = () => until(() => p.evaluate(() => window.__line), 'Route auf der Karte', 15000);
+  const listed = () => until(async () => mins(await vis(p.getByRole('list', { name: 'Weitere Häuser' }).getByRole('button', { name: rx(FRIEDN) })).innerText()), 'Friedrichstadt mit Fahrzeit in der Liste', 15000);
+  const there = async () => { await navButton(p).waitFor(); await see(p, rx(FRIEDN)); await full(p); const m = await until(async () => mins(await text(p)), 'Fahrzeit in der Zielansicht', 15000); await line(); return m; };
+
+  // Aus der Liste auf dem Start
+  await open(); assert.ok(served, 'Sperrdaten nicht geladen');
+  const inList = await listed();
+  await hit(p, FRIEDN); await there();
+  await see(p, /Umfährt (die Sperrung|\d+ Sperrungen)/, 15000);
+  const around = (await p.locator('.banner').filter({ hasText: 'Umfährt', visible: true }).first().innerText()).replace(/\u00ad/g, '');
+  assert.ok(around.includes(KOETZ), 'Hinweis nennt die Straße nicht: ' + around);
+  assert.match(around, /ca\. \d+ min länger|kaum länger/, 'Hinweis nennt die Mehrzeit nicht: ' + around);
+  const inDetail = mins(await text(p)), fresh = await line();
+  assert.equal(inList, inDetail, 'Fahrzeit in der Liste auf dem Start und in der Zielansicht verschieden');
+  assert.ok(lineDist(fresh, mid) > 20, 'Route führt trotz „Umfährt“ durch die Sperrung');
+  await until(() => button(p, /(Erneut|Neu) prüfen/).isVisible(), 'Prüfung fertig', 15000); await p.waitForTimeout(500);
+  assert.deepEqual(await red(p), [], 'rote Meldung, obwohl die Route die Sperrung umfährt'); await shot(s, 'umfahren');
+  await tap(p, /^Zurück/); await sign(p).waitFor(); assert.equal(await listed(), inDetail, 'Fahrzeit springt nach dem Ansehen');
+
+  // Vom Wegweiser: Bedarf, für den Friedrichstadt das nächste Haus ist
+  await full(p); await chip(p, 'Schlaganfall').click(); const r = await shown(p, 'stroke');
+  if (r.id === FRIED) {
+    const onSign = mins(await sign(p).innerText()); await tap(p, /^Ziel ansehen/); await there(); await see(p, /Umfährt/, 15000);
+    assert.equal(mins(await text(p)), onSign, 'Fahrzeit im Wegweiser und in der Zielansicht verschieden');
+    await tap(p, /^Zurück/); await sign(p).waitFor();
+  }
+
+  // Sperrdaten vier Tage alt: nichts umfahren, und die Prüfung sagt es
+  stand = iso(4); await p.evaluate(() => { window.__line = null; }); await open();
+  const oldList = await listed(); await hit(p, FRIEDN); const oldTime = await there();
+  await full(p); await checkButton(p).click();
+  await see(p, /Sperrungen des Freistaats sind alt \(Stand [\d.]+\)/, 15000); await shot(s, 'umfahren-alt');
+  assert.ok((await text(p)).includes(stand.split('-').reverse().join('.')), 'Alter der Sperrdaten falsch genannt');
+  assert.ok(!/Umfährt/.test(await text(p)), 'umfährt Sperrungen aus veralteten Daten');
+  assert.ok(lineDist(await line(), mid) < 20, 'Route weicht trotz veralteter Daten aus');
+  assert.ok(oldTime <= inDetail && oldList === oldTime, `Fahrzeiten mit alten Daten: Liste ${oldList}, Ziel ${oldTime}, umfahren ${inDetail}`);
+  // Diese Prüfung sah eine Sperrung, aber auf dem Weg zu einem anderen Haus als dem im Wegweiser
+  await tap(p, /^Zurück/); await sign(p).waitFor(); await p.waitForTimeout(1500);
+  assert.deepEqual(await red(p), [], 'rote Meldung auf dem Start für ein nur angesehenes Haus');
+});
+
+section('ruhig', 'Ansehen und Zurück: der Start bleibt ohne rote Meldung, „Sperrung gemeldet“ gibt es nicht mehr', async (s, p) => {
+  const js = []; const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (/\.js$/.test(f)) js.push(f); } };
+  walk(path.join(__dirname, '../js')); assert.ok(js.length > 20);
+  assert.deepEqual([...js, path.join(__dirname, '../index.html')].filter(f => /Sperrung\s+gemeldet/i.test(fs.readFileSync(f, 'utf8'))), [], 'alter Wortlaut im Programmtext');
+  await start(s); await sign(p).waitFor({ timeout: 20000 }); await full(p); await p.waitForTimeout(2000);
+  assert.deepEqual(await red(p), [], 'Start schon vor dem Ansehen rot (gibt es wirklich eine Sperrung auf dem Weg zum nächsten Haus?)');
+  for (const name of [FRIEDN, 'Universitätsklinikum Carl Gustav Carus', 'Elblandklinikum Radebeul']) {
+    await openHit(p, name); await until(() => button(p, /(Erneut|Neu) prüfen/).isVisible(), 'Prüfung fertig: ' + name, 15000);
+    assert.ok(!/Sperrung gemeldet/i.test(await text(p)), name + ': alter Wortlaut in der Zielansicht');
+    await tap(p, /^Zurück/); await search(p).waitFor(); if (await button(p, /Suche beenden/).isVisible().catch(() => false)) await endSearch(p);
+    await sign(p).waitFor(); await full(p); await p.waitForTimeout(1200);
+    assert.deepEqual(await red(p), [], `rote Meldung auf dem Start nach dem Ansehen von ${name}`);
+    assert.ok(!/Sperrung gemeldet/i.test(await text(p)), name + ': alter Wortlaut auf dem Start');
+  }
+  await shot(s, 'ruhig');
+});
+
 /** Alles von Version 3 auf dem Gerät: localStorage rd3.* und die Datenbank rd3, Binärdaten als Zahlen */
 const v3disk = p => p.evaluate(async () => {
   const db = await new Promise((ok, no) => { const r = indexedDB.open('rd3'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -897,7 +1074,7 @@ section('uebernahme3p', 'Übernahme aus echtem v3-Stand mit PIN, falsche PIN üb
   if (!run.length) { console.error('Abschnitte: ' + sections.map(x => x.name).join(' ')); process.exit(2); }
   fs.mkdirSync(SHOTS, { recursive: true });
   browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const failed = [], t0 = Date.now();
+  const failed = [], skipped = [], t0 = Date.now();
   for (const { name, title, fn, opt } of run) {
     const t = Date.now(); let s, err, timer;
     try {
@@ -906,9 +1083,9 @@ section('uebernahme3p', 'Übernahme aus echtem v3-Stand mit PIN, falsche PIN üb
     } catch (e) { err = e.message.split('\n').slice(0, 30).join('\n     '); if (s) await shot(s, 'FEHLER-' + name); }
     clearTimeout(timer);
     const logs = s ? [...new Set(s.errors)].slice(0, 6) : [];
-    if (err || logs.length) failed.push(name);
-    console.log(`${err || logs.length ? 'FAIL' : 'ok  '} ${name.padEnd(11)} ${title} (${((Date.now() - t) / 1000).toFixed(1)} s)`);
-    if (err) console.log('     ' + err);
+    if (err || logs.length) failed.push(name); else if (s.skip) skipped.push(name);
+    console.log(`${err || logs.length ? 'FAIL' : s.skip ? '--  ' : 'ok  '} ${name.padEnd(11)} ${title} (${((Date.now() - t) / 1000).toFixed(1)} s)`);
+    if (err) console.log('     ' + err); else if (s.skip) console.log('     ÜBERSPRUNGEN: ' + s.skip);
     for (const l of logs) console.log('     Konsole: ' + l.slice(0, 220));
     await s?.ctx.close().catch(() => {});
   }
@@ -916,6 +1093,6 @@ section('uebernahme3p', 'Übernahme aus echtem v3-Stand mit PIN, falsche PIN üb
   const l = [...new Set(leaks)];
   console.log(`${l.length ? 'FAIL' : 'ok  '} datenschutz Wächter über alle Abschnitte (fremde Hosts, genaue Position, private Namen, Suchtexte, Bedarf)`);
   for (const x of l) console.log('     ' + x);
-  console.log(`\n${run.length - failed.length}/${run.length} Abschnitte bestanden in ${((Date.now() - t0) / 1000).toFixed(0)} s${failed.length ? '; rot: ' + failed.join(' ') : ''}`);
+  console.log(`\n${run.length - failed.length - skipped.length}/${run.length} Abschnitte bestanden${skipped.length ? `, ${skipped.length} übersprungen (${skipped.join(' ')})` : ''} in ${((Date.now() - t0) / 1000).toFixed(0)} s${failed.length ? '; rot: ' + failed.join(' ') : ''}`);
   process.exit(failed.length || l.length ? 1 : 0);
 })();
