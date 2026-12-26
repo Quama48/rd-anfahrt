@@ -106,9 +106,9 @@ function parseResult(blocks) {
 /** Klartext zu API-Fehlern; der Originaltext bleibt in der Diagnose */
 function httpError(status, j, raw) {
   const msg = String(j?.error?.message || '');
-  if (status === 401) return 'API-Key ungültig oder widerrufen. In den Einstellungen prüfen.';
+  if (status === 401) return 'Der Claude-Schlüssel ist ungültig oder widerrufen. Prüf ihn in den Einstellungen.';
   if (/credit balance|billing/i.test(msg)) return 'Guthaben aufgebraucht. In der Anthropic Console aufladen.';
-  if (status === 403) return 'Der API-Key darf diese Anfrage nicht stellen. Freigaben in der Anthropic Console prüfen.';
+  if (status === 403) return 'Der Claude-Schlüssel darf diese Anfrage nicht stellen. Prüf die Freigaben in der Anthropic Console.';
   if (status === 429) return 'Anfragelimit erreicht. In ein paar Minuten noch einmal prüfen.';
   if (status >= 500) return 'Claude ist gerade überlastet. Später noch einmal prüfen.';
   return 'HTTP ' + status + ' · ' + ([j?.error?.type, msg].filter(Boolean).join(' · ') || raw || 'Antwort nicht lesbar.').slice(0, 400);
@@ -215,7 +215,7 @@ export async function ask(message, { key, model, restrict, domains, alive = () =
       }
       if (j.stop_reason !== 'end_turn') throw new Error(STOP[j.stop_reason] || 'Unvollständige Antwort: ' + (j.stop_reason || 'Grund unbekannt'));
       if (!cost.searches) rec.warnings.push('Claude hat keine Websuche ausgeführt.');
-      if (!sources.size) rec.warnings.push('Keine Quellen erhalten. Domainliste und Freigaben prüfen.');
+      if (!sources.size) rec.warnings.push('Keine Quellen erhalten. Prüf die Liste der Internetseiten und die Freigaben in der Anthropic Console.');
       else if (!cost.fetches) rec.warnings.push('Keine Seite abgerufen, nur Suchtreffer ausgewertet.');
       const result = parseResult(blocks);
       if (!result) { rec.warnings.push('Antwort von Claude nicht auswertbar.'); return; }
@@ -236,6 +236,6 @@ export async function testKey(key, model) {
   model = modelOf(model);
   try {
     const { res, raw, j } = await post({ model, max_tokens: 16, output_config: { effort: 'low' }, messages: [{ role: 'user', content: 'Antworte nur mit OK.' }] }, key);
-    return res.ok ? { ok: true, text: `Key funktioniert mit ${MODELS[model].name}. Die Websuche zeigt sich erst beim ersten Check.` } : { ok: false, text: httpError(res.status, j, raw) };
+    return res.ok ? { ok: true, text: `Der Schlüssel funktioniert mit ${MODELS[model].name}. Die Websuche zeigt sich erst bei der ersten Prüfung.` } : { ok: false, text: httpError(res.status, j, raw) };
   } catch (e) { return { ok: false, text: safeText(netError(e), key) }; }
 }

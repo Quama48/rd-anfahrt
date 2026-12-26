@@ -49,7 +49,7 @@ function result(rec) {
   return html`<div class="banner${lvl === 'sperrung' ? ' sperrung' : lvl === 'frei' ? ' ok' : ''}">${lvl === 'running' ? html`<span class="dreher"></span>` : ico(sign)}<div><b>${check.title(rec)}</b>
       ${rec.start && html`<p>${rec.start} → ${rec.dest}, ${new Date(rec.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</p>`}
       ${rec.state === 'running' && html`<p>${lvl === 'running' ? 'Das dauert bis zu einer Minute. Du kannst schon losfahren.' : 'Die Suche läuft noch weiter.'}</p>`}
-      ${only && html`<p>Meldungen von Gemeinden und Medien sind nicht dabei. Danach kannst du Claude fragen.</p>`}</div></div>
+      ${only && html`<p>Geprüft sind nur amtliche Meldungen. Was Gemeinden und Medien melden, sucht Claude für dich: Tippe auf „In Claude fragen“.</p>`}</div></div>
     ${rec.error && html`<p class="offen">${ico('warning')}<span>${rec.error}</span></p>`}
     ${!only && rec.warnings.map(w => html`<p class="offen">${ico('info')}<span>${w}</span></p>`)}
     ${group('Engstellen', rec.limits.map(limit))}

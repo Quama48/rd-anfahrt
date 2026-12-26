@@ -8,7 +8,10 @@ const RAD = Math.PI / 180, U = 1e-5;
 const CY = 0.005, CX = 0.008;               // Rasterzelle, in Sachsen rund 550 × 560 m
 const MAX_SNAP = 2500;                      // m: weiter weg von jeder Straße gilt als „außerhalb“
 const MAX_OUTSIDE = 400;                    // m: Ziele außerhalb Sachsens. In CZ/PL gibt es keine Straßen, dort nicht über die Grenze einrasten
-const BAD = 1e6;                            // s: Strafe je zu enger Kante – nur wenn es gar nicht anders geht
+// Strafen in s je Kante, nur wenn es gar nicht anders geht. Maske je Kante: Bit 0 = amtlich voll gesperrt, Bit 1 = zu eng.
+// Eine Engstelle wiegt zehn Sperrungen: Durch die Baustelle kommt man im Notfall vielleicht, unter der Brücke nie.
+const PEN = 1e5, W = Float64Array.of(0, PEN, 10 * PEN, 11 * PEN);
+const SHUT_R = 15, SHUT_EXACT = 6, SHUT_STEP = 5, SHUT_MIN = 25;   // m: Sperrlinie höchstens so weit neben der Kante / ohne Namensprobe / Abtastung / Mindestlänge auf der Kante
 const RESERVE = 0.05, KNAPP = 0.30;         // m: gesperrt / als knapp melden
 const MY = 110570 * U;                      // Meter je 1e-5° Breite
 
@@ -43,7 +46,8 @@ export function parse(buf) {
 
   net.dist = new Float64Array(n); net.par = new Int32Array(n); net.metres = new Float64Array(n);
   net.heap = new Uint32Array(n + 1); net.pos = new Int32Array(n); net.want = new Uint8Array(n);
-  net.none = net.mask = new Uint8Array(m); net.maskKey = '';
+  net.none = new Uint8Array(m); net.masks = new Map();
+  net.shut = new Map(); net.closures = []; net.shutVer = 0;   // Kante → {i: Index in closures, mid: Mitte der Sperrung 0…1 ab from}
   net.snaps = new Map();
   return net;
 }
@@ -162,20 +166,31 @@ const offS = d => { d = offM(d); return Math.min(d, 200) * 0.36 + Math.max(0, d 
 const tight = ({ maxh, maxw }, e, vh, vw, r) =>
   !!(vh && maxh[e] && maxh[e] / 10 < vh + r - 1e-6 || vw && maxw[e] && maxw[e] / 10 < vw + r - 1e-6);
 
-/** Kanten, durch die dieses Fahrzeug nicht passt */
-function maskFor(net, veh) {
-  const vh = veh?.vh || 0, vw = veh?.vw || 0, key = vh + '/' + vw;
-  if (!vh && !vw) return net.none;
-  if (net.maskKey !== key) {
-    const k = net.mask = new Uint8Array(net.m);
-    for (const e of net.limited) k[e] = +tight(net, e, vh, vw, RESERVE);
-    net.maskKey = key;
+/** Kanten, die gemieden werden: zu eng für dieses Fahrzeug und (mit shut) amtlich voll gesperrt */
+function maskFor(net, veh, shut = true) {
+  const vh = veh?.vh || 0, vw = veh?.vw || 0, on = shut && net.shut.size > 0;
+  if (!vh && !vw && !on) return net.none;
+  const key = vh + '/' + vw + (on ? '/' + net.shutVer : '');
+  let k = net.masks.get(key);
+  if (!k) {
+    k = new Uint8Array(net.m);
+    if (vh || vw) for (const e of net.limited) if (tight(net, e, vh, vw, RESERVE)) k[e] = 2;
+    if (on) for (const e of net.shut.keys()) k[e] |= 1;
+    if (net.masks.size > 3) net.masks.clear();
+    net.masks.set(key, k);
   }
-  return net.mask;
+  return k;
 }
 
-/** Strafe für ein Teilstück der Start-/Zielkante; wer an deren Ende steht, muss nicht durch die Engstelle */
-const barred = (net, mask, e, part) => mask[e] && part * net.len[e] > 5 ? BAD : 0;
+/**
+ * Strafe für das Teilstück ta…tb (Anteile ab from) der Start-/Zielkante. Wer am Ende der Kante steht, muss nicht durch die Engstelle;
+ * wer vor der Mitte einer Sperrung steht, muss nicht durch die Sperrung.
+ */
+function barred(net, mask, e, ta, tb) {
+  const k = mask[e]; if (!k) return 0;
+  const mid = k & 1 ? net.shut.get(e).mid : -1;
+  return (k & 2 && (tb - ta) * net.len[e] > 5 ? W[2] : 0) + (ta < mid && mid < tb ? W[1] : 0);
+}
 /** Darf das Teilstück so befahren werden? Direkt an der Kreuzung (≤ 5 m) stört eine Einbahn nicht */
 const allowed = (net, a, part) => net.cost[a] >= 0 || part * net.len[a >> 1] <= 5;
 
@@ -191,12 +206,12 @@ function search(net, s, mask, goals) {
     while (i) { const p = (i - 1) >> 2, u = heap[p]; if (dist[u] <= d) break; heap[i] = u; pos[u] = i; i = p; }
     heap[i] = v; pos[v] = i;
   };
-  const seed = (a, v, part) => {
-    const d = cost[2 * s.e] * part + barred(net, mask, s.e, part);
+  const seed = (a, v, ta, tb) => {
+    const part = tb - ta, d = cost[2 * s.e] * part + barred(net, mask, s.e, ta, tb);
     if (allowed(net, a, part) && d < dist[v]) { dist[v] = d; par[v] = ~a; metres[v] = len[s.e] * part; up(v, pos[v] < 0 ? size++ : pos[v]); }
   };
-  seed(2 * s.e, to[s.e], 1 - s.t);
-  seed(2 * s.e + 1, from[s.e], s.t);
+  seed(2 * s.e, to[s.e], s.t, 1);
+  seed(2 * s.e + 1, from[s.e], 0, s.t);
   while (size) {
     const u = heap[0], d = dist[u], x = heap[--size];
     if (size) {
@@ -212,7 +227,7 @@ function search(net, s, mask, goals) {
     }
     if (want[u] && !--open) break;
     for (let p = head[u], pe = head[u + 1]; p < pe; p++) {
-      const a = arc[p], v = adj[p], nd = d + cost[a] + mask[a >> 1] * BAD;
+      const a = arc[p], v = adj[p], nd = d + cost[a] + W[mask[a >> 1]];
       if (nd < dist[v]) { const q = pos[v]; dist[v] = nd; par[v] = a; metres[v] = metres[u] + len[a >> 1]; up(v, q < 0 ? size++ : q); }
     }
   }
@@ -223,11 +238,11 @@ function arrive(net, s, g, mask) {
   const { cost, dist, metres, len, from, to } = net, e = g.e, c = cost[2 * e]; let best = null;
   for (let r = 0; r < 2; r++) {
     const a = 2 * e + r, v = r ? to[e] : from[e], part = r ? 1 - g.t : g.t;
-    const x = dist[v] + c * part + barred(net, mask, e, part);
+    const x = dist[v] + c * part + (r ? barred(net, mask, e, g.t, 1) : barred(net, mask, e, 0, g.t));
     if (allowed(net, a, part) && x < (best ? best.s : Infinity)) best = { s: x, m: metres[v] + len[e] * part, a, v };
     const direct = r ? s.t - g.t : g.t - s.t;
     if (e !== s.e || direct < 0 || !allowed(net, a, direct)) continue;
-    const y = c * direct + barred(net, mask, e, direct);
+    const y = c * direct + (r ? barred(net, mask, e, g.t, s.t) : barred(net, mask, e, s.t, g.t));
     if (!(best?.s <= y)) best = { s: y, m: len[e] * direct, a, v: -1 };
   }
   return best;
@@ -239,7 +254,7 @@ function reach(net, s, P, list, mask) {
   let best = null;
   for (const g of list) {
     const r = arrive(net, s, g, mask); if (!r) continue;
-    r.g = g; r.score = r.s + off(g.d); r.min = (r.s % BAD + offS(s.d) + off(g.d)) / 60; r.km = (r.m + offM(s.d) + offM(g.d)) / 1000;
+    r.g = g; r.score = r.s + off(g.d); r.min = (r.s % PEN + offS(s.d) + off(g.d)) / 60; r.km = (r.m + offM(s.d) + offM(g.d)) / 1000;
     if (!best || r.score < best.score) best = r;
   }
   return best;
@@ -256,6 +271,7 @@ function close(net, a, b) {
 
 /**
  * Fahrzeiten ab `from` zu allen Punkten mit einem einzigen Dijkstra. Nicht erreichbare/außerhalb liegende fehlen in der Map.
+ * Engstellen und gesetzte Vollsperrungen (setClosures) werden gemieden wie in route(): Beide liefern für dasselbe Ziel dieselbe Zeit.
  * @param {{lat:number,lon:number,heading?:number}} from
  * @param {{id:any,cat?:string,lat:number,lon:number,outside?:boolean}[]} points
  * @param {{vh?:number,vw?:number}} [veh] Fahrzeugmaße in Metern: Engstellen meiden wie route()
@@ -284,30 +300,118 @@ function trace(net, r) {
 }
 
 /**
- * Schnellste Route. Engstellen (Fahrzeug + 5 cm) werden umfahren; geht es nur durch sie, kommt die Route trotzdem, mit limits[].bad.
+ * Schnellste Route. Engstellen (Fahrzeug + 5 cm) und amtliche Vollsperrungen (setClosures) werden umfahren;
+ * geht es nur durch sie, kommt die Route trotzdem: Engstellen mit limits[].bad, Sperrungen meldet der Abgleich in check/land.js.
  * @param {{vh?:number,vw?:number}} [veh] Meter
- * @returns {{km:number,min:number,coords:number[][],refs:string[],limits:{h:number,w:number,name:string,lat:number,lon:number,bad:boolean}[],avoided:boolean}|null}
+ * @returns {{km:number,min:number,coords:number[][],refs:string[],limits:{h:number,w:number,name:string,lat:number,lon:number,bad:boolean}[],avoided:boolean,
+ *   around:{id:string,str:string,ort:string,bis:string}[],extraMin:number,clear:string[]}|null}
+ *   around = Sperrungen, durch die der schnellste Weg geführt hätte und die diese Route umfährt; extraMin = so viel länger dauert sie dadurch;
+ *   clear = Kennungen aller bekannten Vollsperrungen, durch die diese Route sicher nicht führt (auch wenn sie dicht daneben verläuft)
  */
 export function route(net, from, to, veh) {
   const s = snapStart(net, from), list = snapTarget(net, to), c = close(net, from, to);
-  const stub = c && { ...rounded(c), coords: [[from.lat, from.lon], [to.lat, to.lon]], refs: [], limits: [], avoided: false };
+  const stub = c && { ...rounded(c), coords: [[from.lat, from.lon], [to.lat, to.lon]], refs: [], limits: [], avoided: false, around: [], extraMin: 0, clear: [] };
   if (!s || !list.length) return stub;
-  const mask = maskFor(net, veh);
+  const tightOnly = maskFor(net, veh, false), mask = maskFor(net, veh);
   // Je Bogen der befahrene Anteil in Fahrtrichtung; nur am Anfang und Ende nicht 0…1
   const legsOf = r => trace(net, r).map((a, i, all) => {
     const along = t => a & 1 ? 1 - t : t;
     return { a, e: a >> 1, t0: i ? 0 : along(s.t), t1: i < all.length - 1 ? 1 : along(r.g.t) };
   });
-  const jams = legs => legs.reduce((k, g) => k + !!barred(net, mask, g.e, g.t1 - g.t0), 0);
-  search(net, s, net.none, list);
-  let r = reach(net, s, to, list, net.none);
+  const span = g => g.a & 1 ? [1 - g.t1, 1 - g.t0] : [g.t0, g.t1];   // Anteile ab from
+  // Genau wie die Suche zählen: unterwegs jede gemiedene Kante ganz, nur auf Start- und Zielkante das befahrene Stück
+  const inner = (legs, i) => i > 0 && i < legs.length - 1;
+  const jams = legs => legs.reduce((k, g, i) => k + !!(inner(legs, i) ? tightOnly[g.e] : barred(net, tightOnly, g.e, ...span(g))), 0);
+  const shutOn = legs => {
+    const out = new Set();
+    legs.forEach((g, i) => { const x = net.shut.get(g.e), [ta, tb] = span(g); if (x && (inner(legs, i) || ta < x.mid && x.mid < tb)) out.add(x.i); });
+    return out;
+  };
+  const run = k => { search(net, s, k, list); return reach(net, s, to, list, k); };
+  // Erst ohne Rücksicht rechnen: Nur so ist bekannt, was der schnellste Weg gewesen wäre
+  let r = run(net.none);
   if (!r || c && c.min < r.min) return stub;
-  let legs = legsOf(r), avoided = false; const bad = jams(legs);
-  if (bad) {
-    search(net, s, mask, list);
-    r = reach(net, s, to, list, mask); legs = legsOf(r); avoided = jams(legs) < bad;
+  let legs = legsOf(r), around = [], extraMin = 0; const bad = jams(legs);
+  if (bad) { r = run(tightOnly); legs = legsOf(r); }
+  let still = shutOn(legs);
+  if (still.size) {
+    const was = still, before = r.min;
+    r = run(mask); legs = legsOf(r); still = shutOn(legs);
+    around = [...was].filter(i => !still.has(i)).map(i => ({ ...net.closures[i] }));
+    if (around.length) extraMin = Math.max(0, Math.round((r.min - before) * 10) / 10);
   }
-  return { ...rounded(r), coords: line(net, legs), refs: refsOf(net, legs), limits: limitsOf(net, legs, veh), avoided };
+  const through = new Set([...still].map(i => net.closures[i].id)), clear = net.closures.map(x => x.id).filter(id => !through.has(id));
+  return { ...rounded(r), coords: line(net, legs), refs: refsOf(net, legs), limits: limitsOf(net, legs, veh), avoided: bad > 0 && jams(legs) < bad, around, extraMin, clear };
+}
+
+/** „2026-05-04T06“ → ms; reine Tage gelten ab 0 Uhr bzw. bis Tagesende. Unbekannt = gilt. Gleiche Regel wie check/land.js. */
+function when(s, end) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d))?$/.exec(s || '');
+  return m ? new Date(+m[1], m[2] - 1, +m[3], m[4] ? +m[4] : end ? 24 : 0).getTime() : end ? Infinity : 0;
+}
+
+/** Straßennamen vergleichbar machen: „Siehdichfuerer Strasse“ = „Siehdichfürer Straße“, „Hauptstr.“ = „Hauptstraße“ */
+const plain = s => String(s ?? '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/str\./g, 'strasse').replace(/[^a-z0-9]/g, '');
+/** Nennt die Meldung diese Kante? Name als Teil des Textes, Nummer („B 95“) als ganzes Wort */
+function namedIn(net, e, text, refs) {
+  const name = plain(net.names[net.name[e]]);
+  return name.length > 3 && text.includes(name) || (net.refs[net.ref[e]] || '').split(';').some(r => refs.has(plain(r)) && !!plain(r));
+}
+
+/**
+ * Kanten, auf denen eine Sperrlinie liegt → Map Kante → [t0, t1] (Anteile ab from).
+ * Nähe allein reicht nicht: Jeder Abtastpunkt zählt nur für die eine nächste Kante, die dort gleich verläuft. So bleiben
+ * Querstraßen, Brücken darüber und die Gegenfahrbahn frei. Liegt die Linie nicht genau auf der Kante (über 6 m daneben),
+ * muss die Meldung die Straße beim Namen nennen. Eine Kante gilt erst, wenn ein echtes Stück der Linie auf ihr liegt.
+ * @param {(e:number)=>boolean} named
+ */
+function edgesOn(net, line, named) {
+  const hit = new Map(); let total = 0;
+  // Gleich verlaufen heißt: höchstens rund 25° Abweichung, und der Punkt liegt neben der Kante, nicht in ihrer Verlängerung
+  const pick = (lat, lon, dir, m) => {
+    let best = null;
+    for (const x of snap(net, { lat, lon }, SHUT_R, () => 0, SHUT_R))
+      if (!(best?.d <= x.d) && (dir == null || Math.abs(Math.cos((x.dir - dir) * RAD)) >= 0.9 && x.t > 0 && x.t < 1) && (x.d <= SHUT_EXACT || named(x.e))) best = x;
+    if (!best) return;
+    const h = hit.get(best.e) || hit.set(best.e, { m: 0, t0: 1, t1: 0 }).get(best.e);
+    h.m += m; h.t0 = Math.min(h.t0, best.t); h.t1 = Math.max(h.t1, best.t);
+  };
+  for (let i = 1; i < line.length; i++) {
+    const [a0, o0] = line[i - 1], [a1, o1] = line[i], dy = (a1 - a0) / U * MY, dx = (o1 - o0) / U * net.kx, L = Math.hypot(dx, dy);
+    if (!(L > 0)) continue;
+    const n = Math.ceil(L / SHUT_STEP), dir = Math.atan2(dx, dy) / RAD; total += L;
+    for (let j = 0; j < n; j++) { const f = (j + 0.5) / n; pick(a0 + f * (a1 - a0), o0 + f * (o1 - o0), dir, L / n); }
+  }
+  // Punktmeldung („Brücke gesperrt“): hat keine Richtung, die nächste Kante zählt
+  if (total < SHUT_STEP && line.length) { hit.clear(); pick(line[0][0], line[0][1], null, total); }
+  const out = new Map();
+  for (const [e, h] of hit) if (h.m >= Math.min(SHUT_MIN, net.len[e] / 2, total / 2)) out.set(e, [h.t0, h.t1]);
+  return out;
+}
+
+/**
+ * Amtliche Sperrungen setzen, die times() und route() ab jetzt umfahren. Gilt nur für Vollsperrungen (art „D“), die jetzt gelten
+ * oder in den nächsten zwei Stunden beginnen. Eine Fahrtrichtung, halbseitig, Beschränkungen: werden nur gemeldet, nicht umfahren.
+ * Leere Liste = nichts umfahren (Daten fehlen oder sind zu alt).
+ * @param {{id:string,art:string,str?:string,ort?:string,lage?:string,von?:string,bis?:string,lines:number[][][]}[]} items wie data/sperrungen.json
+ * @returns {{active:number, mapped:number, edges:number, key:string}} geltende Vollsperrungen, davon auf Kanten abgebildet, betroffene Kanten; key ändert sich mit der Maske
+ */
+export function setClosures(net, items, now = Date.now()) {
+  net.shut = new Map(); net.closures = []; net.shutVer++; net.masks.clear();
+  let active = 0;
+  for (const w of items || []) {
+    if (w?.art !== 'D' || !Array.isArray(w.lines) || !(when(w.von) <= now + 2 * 3600e3 && when(w.bis, true) > now)) continue;
+    active++;
+    const said = [w.str, w.lage, w.ort].join(' '), text = plain(said), refs = new Set([...said.matchAll(/\b([ABSKL]) ?(\d+)\b/g)].map(m => plain(m[0])));
+    const on = new Map();
+    for (const l of w.lines) for (const [e, [t0, t1]] of edgesOn(net, l, e => namedIn(net, e, text, refs))) {
+      const x = on.get(e); on.set(e, x ? [Math.min(x[0], t0), Math.max(x[1], t1)] : [t0, t1]);
+    }
+    if (!on.size) continue;
+    const i = net.closures.push({ id: String(w.id ?? ''), str: w.str || '', ort: w.ort || '', bis: w.bis || '' }) - 1;
+    for (const [e, [t0, t1]] of on) if (!net.shut.has(e)) net.shut.set(e, { i, mid: (t0 + t1) / 2 });
+  }
+  return { active, mapped: net.closures.length, edges: net.shut.size, key: [...net.shut].map(([e, x]) => e + ':' + x.i).join(',') };
 }
 
 /** Teilstück eines Bogens als Punkte in 1e-5° */

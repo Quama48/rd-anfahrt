@@ -8,6 +8,7 @@ import { offline } from '../core/offline.js';
 import { icon } from './icons.js';
 
 const VERSION = '4';
+const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 const day = iso => iso.split('-').reverse().join('.');
 /** Vom Home-Bildschirm gestartet: dort hat jede installierte Version ihren eigenen Speicher */
 const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -67,7 +68,7 @@ export async function askUnlock() {
 async function forgot() {
   if (!await confirm({
     title: 'PIN vergessen?', danger: true, ok: 'Neu beginnen',
-    body: 'Die PIN lässt sich nicht zurücksetzen. Eigene Orte, Notizen, Markierungen und der API-Key sind dann verloren. Die alten Daten bleiben verschlüsselt liegen.',
+    body: 'Die PIN lässt sich nicht zurücksetzen. Eigene Orte, Notizen, Markierungen und der Claude-Schlüssel sind dann verloren. Die alten Daten bleiben verschlüsselt liegen.',
   })) return false;
   const ok = await vault.reset();
   toast(ok ? 'Neu begonnen. Du kannst jetzt eine Sicherung einlesen.' : vaultError(), 4500);
@@ -96,10 +97,10 @@ export async function pinDialog(title = 'PIN festlegen') {
 
 function summary(n) {
   const list = [[n.own, 'eigener Ort', 'eigene Orte'], [n.notes, 'Notiz', 'Notizen'], [n.marks, 'Markierung', 'Markierungen'], [n.favs, 'Favorit', 'Favoriten']]
-    .filter(x => x[0]).map(([c, one, many]) => c + ' ' + (c === 1 ? one : many));
+    .filter(x => x[0]).map(x => count(...x));
   if (n.base) list.push('deine Wache');
-  if (n.apiKey) list.push('API-Key');
-  return (list.length ? 'Übernommen: ' + list.join(', ') + '.' : 'Nichts Neues gefunden.') + (n.skipped ? ` ${n.skipped} Einträge übersprungen.` : '');
+  if (n.apiKey) list.push('Claude-Schlüssel');
+  return (list.length ? 'Übernommen: ' + list.join(', ') + '.' : 'Nichts Neues gefunden.') + (n.skipped ? ` ${count(n.skipped, 'Eintrag', 'Einträge')} übersprungen.` : '');
 }
 
 /** Hinweis statt einer vergeblichen Suche: Der Stand der Vorversion ist da, aber von hier nicht zu öffnen, oder er liegt im Speicher einer anderen App. */
@@ -131,7 +132,7 @@ export async function takeLegacy(which) {
     try { await run(); } catch (e) { toast(e.message, 5000); return false; }
   }
   toast(summary(n), 5000);
-  // Vorher mit PIN geschützt: sonst läge der API-Key jetzt schwächer als früher.
+  // Vorher mit PIN geschützt: sonst läge der Claude-Schlüssel jetzt schwächer als früher.
   if (needsPin && vault.mode === 'device' && await confirm({
     title: 'Wieder mit PIN schützen?', ok: 'PIN festlegen', cancel: 'Ohne PIN',
     body: 'In der alten Version waren deine Daten mit PIN geschützt. Lege hier wieder eine fest.',
@@ -151,8 +152,8 @@ export async function importFile(file) {
 
 /** Aufklappbare Anleitung mit Dateiwahl. Wo sie steht, braucht es bindImport(el). */
 export const importBlock = () => html`<details class="set-more">
-  <summary>Exportdatei aus Version 3 oder 2 einlesen</summary>
-  <p>In der alten Version: Einstellungen, dann „Exportieren“, Datei in „Dateien“ sichern. Danach hier auswählen. Auf dem Home-Bildschirm geht es nur so, weil dort jede Version ihren eigenen Speicher hat. Der API-Key ist nicht in der Datei, den gibst du neu ein.</p>
+  <summary>Sicherung oder ältere Daten einlesen</summary>
+  <p>Geht mit Dateien aus Version 4, 3 und 2: Tippe dort in den Einstellungen auf „Exportieren“, sichere die Datei in „Dateien“ und wähle sie hier aus. Auf dem Home-Bildschirm geht es nur so, weil dort jede Version ihren eigenen Speicher hat. Der Claude-Schlüssel ist nicht in der Datei, den gibst du neu ein.</p>
   <label class="btn linie breit set-file">${icon('upload')}Datei wählen<input type="file" accept=".json,application/json" class="sr" data-import></label>
 </details>`;
 export function bindImport(el, done) {
@@ -177,8 +178,8 @@ async function doExport() {
 async function exportData() {
   if (!await askUnlock()) return;
   await modal({
-    title: 'Sicherung als Klartext',
-    body: 'Die Datei enthält eigene Orte, Notizen und Markierungen unverschlüsselt. Der API-Key ist nicht dabei. Gib sie nur an Leute weiter, denen du vertraust.',
+    title: 'Sicherung ist nicht verschlüsselt',
+    body: 'Die Datei enthält eigene Orte, Notizen und Markierungen unverschlüsselt. Der Claude-Schlüssel ist nicht dabei. Gib sie nur an Leute weiter, denen du vertraust.',
     actions: [{ label: 'Abbrechen', value: null, kind: 'linie' }, { label: 'Exportieren', kind: 'stark', value: doExport }],
   });
 }
@@ -186,20 +187,22 @@ async function exportData() {
 /* ---------- Baustellen-Check: gehört js/check und darf fehlen ---------- */
 const checkMod = () => import('../check/check.js').then(m => m.check, () => null);
 
-const usageText = u => u?.n ? `Diesen Monat: ${u.n} Prüfungen, ${u.searches} Suchen, ${u.fetches} Abrufe, ${u.unknown ? 'mindestens' : 'ca.'} ${u.usd.toFixed(2).replace('.', ',')} $ (Schätzung, maßgeblich ist die Anthropic Console).` : 'Diesen Monat noch keine Prüfung.';
+const usageText = u => u?.n ? `Diesen Monat: ${count(u.n, 'Prüfung', 'Prüfungen')}, ${count(u.searches, 'Suche', 'Suchen')}, ${count(u.fetches, 'Seite', 'Seiten')} gelesen, ${u.unknown ? 'mindestens' : 'ca.'} ${u.usd.toFixed(2).replace('.', ',')} $ (Schätzung, maßgeblich ist die Anthropic Console).` : 'Diesen Monat noch keine Prüfung.';
 
 /* ---------- Ansicht ---------- */
 const MB = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace('.', ',') + ' MB';
 const seg = (name, value, items) => html`<div class="segment">${items.map(([v, label]) =>
   html`<label><input type="radio" name="${name}" value="${v}" ${v === value ? raw('checked') : ''}>${label}</label>`)}</div>`;
 const sw = (name, on, label, hint) => html`<label class="schalter"><span>${label}<small>${hint}</small></span><input type="checkbox" role="switch" name="${name}" ${on ? raw('checked') : ''}></label>`;
+/** Wahl der Karten-App, auch im Erststart */
+export const navSeg = () => seg('navApp', state.settings.navApp, [['google', 'Google Maps'], ['apple', 'Apple Karten']]);
 
 view('settings', {
   title: 'Einstellungen',
   snap: 'full',
   mount(el, params, ctx) {
     const s = () => state.settings;
-    let bio = false, keyMsg = '', quelle = null, diag = [], usage = null, storage = null, meta = '', klinik = null;
+    let bio = false, keyMsg = '', quelle = null, diag = [], usage = null, meta = '', klinik = null;
     render(el, html`${['fz', 'look', 'offline', 'safe', 'check', 'data', 'about'].map(k => html`<section class="set-sec" data-sec="${k}"></section>`)}`);
     const sec = k => $(`[data-sec="${k}"]`, el);
 
@@ -214,7 +217,7 @@ view('settings', {
       },
       look() {
         render(sec('look'), html`<h2>Darstellung</h2>${seg('theme', s().theme, [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']])}
-          <h2>Navigation mit</h2>${seg('navApp', s().navApp, [['google', 'Google Maps'], ['apple', 'Apple Karten']])}`);
+          <h2>Navigation mit</h2>${navSeg()}`);
       },
       offline() {
         const o = offline.status();
@@ -222,7 +225,7 @@ view('settings', {
         const pct = o.bytesTotal ? Math.min(100, Math.round(o.bytes / o.bytesTotal * 100)) : 0;
         render(sec('offline'), html`<h2>Offline-Paket</h2>
           <p class="set-state ${o.ready ? 'ok' : ''}">${icon(o.ready ? 'check' : 'offline')}<b>${label}</b></p>
-          ${o.bytesTotal ? html`<progress max="100" value="${pct}" aria-label="Offline-Paket">${pct} %</progress><p class="set-hint">${MB(o.bytes)} von ${MB(o.bytesTotal)}${storage ? html` · Speicher belegt: ${MB(storage)}` : ''}</p>` : ''}
+          ${o.bytesTotal ? html`<progress max="100" value="${pct}" aria-label="Offline-Paket">${pct} %</progress><p class="set-hint">${o.ready ? MB(o.bytesTotal) : `${MB(o.bytes)} von ${MB(o.bytesTotal)}`}</p>` : ''}
           ${o.message ? html`<p class="set-hint">${o.message}</p>` : ''}
           <div class="btns">
             ${o.state === 'unsupported' ? '' : o.state === 'loading' ? html`<button type="button" class="btn linie" data-act="pause">Pausieren</button>`
@@ -235,7 +238,7 @@ view('settings', {
         let body;
         if (st === 'broken') body = html`<div class="banner sperrung">${icon('warning')}<div><b>Deine Daten sind nicht lesbar</b><p>${brokenText()}</p>
             ${['key', 'data'].includes(vault.problem) ? html`<button type="button" class="btn linie" data-act="reset">Neu beginnen</button>` : html`<button type="button" class="btn linie" data-act="hardreload">Neu laden</button>`}</div></div>`;
-        else if (st === 'locked') body = html`<p class="set-hint">Gesperrt. Eigene Orte, Notizen und API-Key sind verborgen.</p><button type="button" class="btn stark breit" data-act="unlock">${icon('unlock')}Entsperren</button>`;
+        else if (st === 'locked') body = html`<p class="set-hint">Gesperrt. Eigene Orte, Notizen und Claude-Schlüssel sind verborgen.</p><button type="button" class="btn stark breit" data-act="unlock">${icon('unlock')}Entsperren</button>`;
         else body = html`${vault.problem === 'missing' ? html`<div class="banner">${icon('warning')}<div><b>Der Browser hat deine Daten gelöscht</b><p>Lies unten eine Sicherung ein, wenn du eine hast.</p></div></div>` : ''}
           <p class="set-hint">${pin ? 'PIN aktiv. Die App sperrt nach 30 Minuten im Hintergrund.' : 'Deine Daten sind mit einem Schlüssel dieses Geräts verschlüsselt. Eine PIN ist freiwillig.'} Vergisst du die PIN, sind die privaten Daten weg.</p>
           <div class="btns">
@@ -248,20 +251,20 @@ view('settings', {
       check() {
         const open = vault.status === 'open', has = !!vault.data.apiKey;
         render(sec('check'), html`<h2>Baustellen-Check</h2>
-          <p class="set-hint">Mit API-Key läuft die Prüfung in der App und kostet dein API-Guthaben. „In Claude fragen“ beim Ziel nutzt stattdessen dein Claude-Abo, ohne Key.</p>
-          ${vault.status === 'broken' ? html`<p class="set-hint">Ein Key lässt sich erst wieder speichern, wenn deine Daten lesbar sind. Siehe „Schutz“.</p>`
-            : !open ? html`<button type="button" class="btn linie breit" data-act="unlock">Zum Key erst entsperren</button>` : html`
-          <label class="feld"><span>API-Key${has ? ' (gespeichert)' : ''}</span><input type="password" name="apiKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${has ? 'Neuer Key ersetzt den alten' : 'sk-ant-…'}"></label>
+          <p class="set-hint">Mit einem Claude-Schlüssel sucht die App selbst nach Meldungen. Das kostet Guthaben bei Anthropic, nicht dein Abo. „In Claude fragen“ beim Ziel geht ohne Schlüssel und nutzt dein Claude-Abo.</p>
+          ${vault.status === 'broken' ? html`<p class="set-hint">Ein Schlüssel lässt sich erst wieder speichern, wenn deine Daten lesbar sind. Siehe „Schutz“.</p>`
+            : !open ? html`<button type="button" class="btn linie breit" data-act="unlock">Für den Schlüssel erst entsperren</button>` : html`
+          <label class="feld"><span>Claude-Schlüssel${has ? ' (gespeichert)' : ''}</span><input type="password" name="apiKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${has ? 'Neuer Schlüssel ersetzt den alten' : 'sk-ant-…'}"></label>
           <div class="btns">
-            <button type="button" class="btn stark" data-act="savekey">Key speichern</button>
-            ${has ? html`<button type="button" class="btn linie" data-act="testkey">Key testen</button><button type="button" class="btn rot" data-act="delkey">Entfernen</button>` : ''}
+            <button type="button" class="btn stark" data-act="savekey">Schlüssel speichern</button>
+            ${has ? html`<button type="button" class="btn linie" data-act="testkey">Schlüssel testen</button><button type="button" class="btn rot" data-act="delkey">Entfernen</button>` : ''}
           </div>`}
           <p class="set-msg" role="status">${keyMsg}</p>
           <h3>Modell</h3>${seg('model', s().model, [['claude-sonnet-5-6', 'Sonnet 5.6'], ['claude-opus-5-6', 'Opus 5.6']])}
           <p class="set-hint">Sonnet ist günstiger und reicht meist. Opus sucht gründlicher und kostet mehr.</p>
-          ${sw('autoCheck', s().autoCheck, 'Automatisch beim Losfahren', 'Prüft beim Tipp auf „Navigieren“, wenn ein Key da ist.')}
+          ${sw('autoCheck', s().autoCheck, 'Automatisch beim Losfahren', 'Prüft beim Tipp auf „Navigieren“, wenn ein Schlüssel da ist.')}
           ${sw('restrict', s().restrict, 'Quellen einschränken', 'Nur amtliche und regionale Seiten.')}
-          <label class="feld" data-domains ${s().restrict ? '' : raw('hidden')}><span>Eigene Domains</span><textarea name="domains" rows="2" autocapitalize="off" spellcheck="false" placeholder="z. B. freiberg.de, radiosachsen.de">${s().domains}</textarea></label>
+          <label class="feld" data-domains ${s().restrict ? '' : raw('hidden')}><span>Eigene Internetseiten</span><textarea name="domains" rows="2" autocapitalize="off" spellcheck="false" placeholder="z. B. freiberg.de, radiosachsen.de">${s().domains}</textarea></label>
           <p class="set-hint">${usageText(usage)}</p>
           ${diag.length ? html`<details class="set-more"><summary>Letzte Prüfung, technisch</summary>${diag.map(([t, x]) => html`<h4>${t}</h4><pre>${x}</pre>`)}</details>` : ''}`);
       },
@@ -299,7 +302,6 @@ view('settings', {
     Object.values(draw).forEach(f => f());
 
     vault.bioAvailable().then(v => { bio = v; if (v) draw.safe(); });
-    navigator.storage?.estimate?.().then(e => { storage = e.usage; draw.offline(); }).catch(() => {});
     fetch(new URL('../../data/meta.json', import.meta.url)).then(r => r.json()).then(m => { meta = m.date || ''; draw.about(); }).catch(() => {});
     catalog.load().then(() => {
       // Aus den Steckbriefen gesammelt: hier steht genau das, worauf sich die Zielansicht beruft
@@ -363,12 +365,12 @@ view('settings', {
       nobio: () => vault.disableBio().then(ok => { if (!ok) toast(vaultError()); }),
       savekey: async () => {
         const input = $('[name=apiKey]', el), key = input.value.trim();
-        if (!/^[\x21-\x7e]{10,300}$/.test(key)) return say('Das sieht nicht nach einem Key aus.');
+        if (!/^[\x21-\x7e]{10,300}$/.test(key)) return say('Das sieht nicht nach einem Claude-Schlüssel aus.');
         const ok = await vault.change(d => { d.apiKey = key; });
-        if (ok) { input.value = ''; say('Key gespeichert.'); toast('Key gespeichert.'); } else say(vaultError());
+        if (ok) { input.value = ''; say('Schlüssel gespeichert.'); toast('Schlüssel gespeichert.'); } else say(vaultError());
       },
       delkey: async () => {
-        if (!await confirm({ title: 'Key entfernen?', ok: 'Entfernen', danger: true })) return;
+        if (!await confirm({ title: 'Schlüssel entfernen?', ok: 'Entfernen', danger: true })) return;
         if (!await vault.change(d => { d.apiKey = ''; })) say(vaultError());
       },
       testkey: async () => {

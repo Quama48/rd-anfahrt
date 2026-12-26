@@ -287,7 +287,8 @@ def build(p, znas, limits, old):
         text.append(s)
     if not routes and not closed_er:
         text.append("Zufahrt zur Notaufnahme nicht verzeichnet. Beim ersten Besuch auf dem Luftbild markieren.")
-    g = dict.fromkeys(f"im {IM[x['side']]}" + (f" über {x['street']}" if x["street"] else "")
+    named = any(x["street"] for x in gates_out)  # „im Westen über X, im Nordwesten.“ läse sich wie ein abgebrochener Satz
+    g = dict.fromkeys(f"im {IM[x['side']]}" + (f" über {x['street']}" if x["street"] else " (ohne Straßennamen)" if named else "")
                       for x in sorted(gates_out, key=lambda x: DIRS.index(x["side"])))
     if g: text.append("Zufahrten zum Gelände: " + ", ".join(g) + ".")
     # Einschränkungen aus der Zielliste (Krankenhausplan) gehören ganz nach oben

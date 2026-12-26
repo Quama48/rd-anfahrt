@@ -12,7 +12,7 @@ async function readJson(name) {
 }
 
 let points = [], own = [], byId = new Map(), alias = {}, kliniken = {}, lims = [], marks = {};
-let placeGrid = new Map(), vocab = new Set(), loading = null, vault = null, date = '';
+let placeGrid = new Map(), placeList = [], vocab = new Set(), loading = null, vault = null, date = '';
 let raw = null, prof = { stand: '', quellen: [], h: {} }, needs = [], bar = {};
 
 // ---------- Aufbereitung ----------
@@ -27,6 +27,8 @@ function make(a) {
   const cc = typeof flag === 'string' ? flag : FOREIGN.test(name) ? 'XX' : '';
   return {
     id, cat, name, lat, lon, town, addr, info, own: false, plan: false, cc,
+    // Anschlussstelle: Autobahn oder Bundesstraße („A 4“), sonst ''
+    ...(cat === 'az' && { road: /^[A-Z] \d+[a-z]?$/.test(parts[0]) ? parts[0] : '' }),
     outside: !!flag || parts.includes('außerhalb Sachsens'),
     er: cat === 'zna' ? true : cat !== 'kh' ? null : er === 1 || er === true ? true : er === 0 || er === false ? false
       : parts.includes('Notaufnahme') ? true : parts.includes('keine Notaufnahme lt. OSM') ? false : null,
@@ -49,13 +51,30 @@ const SYN = {
   altenheim: ['pflege', 'senioren'], seniorenheim: ['pflege', 'senioren'], pflegeheim: ['pflege'], bhf: ['bahnhof'], bf: ['bahnhof'],
 };
 
+/**
+ * Was das Haus laut Steckbrief kann, ist auch suchbar („stroke unit“, „urologie“) – aber nur, was es im Sinn von suits() wirklich hat.
+ * Einschränkende Texte („keine eigene Stroke Unit“, „24 h nicht belegt“) stehen nie im Index: Sie fänden genau die falschen Häuser.
+ */
+function can(p) {
+  const s = prof.h[p.id]; if (!s) return '';
+  const out = (s.fach || []).map(f => FACH[f]);
+  for (const d of NEED) if (d.key !== 'zna' && fits(p, d) >= (bar[d.key] || 2)) out.push(d.chip, ...WORDS[d.key] || []);
+  for (const [key, c] of Object.entries(s.caps || {})) {
+    const t = CAPS[key]; if (!t) continue;
+    // Die Stufe nur, wenn sie einen Bedarf deckt; Zusätze (Thrombektomie, Chest Pain Unit) sind belegte Tatsachen
+    if (NEED.some(d => d.cap === key && !d.flag && fits(p, d) >= (bar[d.key] || 2))) out.push(t.lvl[c[0]]?.[0]);
+    out.push(...c.slice(2).map(f => key === 'brand' ? '' : t.more?.[f]));
+  }
+  return out.filter(Boolean).join(' ');
+}
 function index(p) {
   const n = ' ' + clean(p.name) + ' ';
   const k = kliniken[p.id];
   const extra = routesOf(p).map(r => r.zna).join(' ');
-  // Was das Haus laut Steckbrief kann, ist auch suchbar („stroke unit“, „kreißsaal“, „urologie“)
-  const s = prof.h[p.id], can = s ? [...Object.entries(s.caps || {}).map(([k, c]) => { const t = capText(k, c); return t ? t.label.replace(', keine eigene Stroke Unit', '') + ' ' + t.detail.replace(/\S+ nicht belegt|kein \S+|nur Kinder und Jugendliche/g, '') : ''; }), ...(s.fach || []).map(f => FACH[f])].join(' ') : '';
-  const h = n + clean([p.town, p.addr, p.info, CATS[p.cat]?.n, p.cat === 'kh' ? 'Krankenhaus' : '', p.sub, extra, can].join(' ')) + ' ';
+  const road = p.road ? p.road + ' ' + p.road.replace(' ', '') : '';
+  // „keine allgemeine Notaufnahme“ darf bei der Suche nach „Notaufnahme Coswig“ kein Treffer sein
+  const info = p.cat === 'kh' && p.er !== true ? p.info.split(' · ').filter(x => !/notaufnahme|notfall/i.test(x)).join(' ') : p.info;
+  const h = n + clean([p.town, p.addr, info, CATS[p.cat]?.n, p.cat === 'kh' ? 'Krankenhaus' : '', p.sub, extra, can(p), road].join(' ')) + ' ';
   Object.defineProperty(p, '_s', { value: { n, h }, enumerable: false, configurable: true });
   for (const w of h.split(' ')) if (w.length > 2 && !/\d/.test(w)) vocab.add(w);
   return p;
@@ -100,10 +119,11 @@ function load() {
     raw = { pts, kl, meta }; date = meta.date || '';
     lims = lim.map(([lat, lon, h, w, name, ref, kind]) => ({ lat, lon, h, w, name, ref, kind }));
     setBorders(gem);
-    placeGrid = new Map();
-    for (const [name, type, lat, lon] of places) {
+    placeGrid = new Map(); placeList = [];
+    for (const [full, type, lat, lon] of places) {
       const key = cell(lat, lon); if (!placeGrid.has(key)) placeGrid.set(key, []);
-      placeGrid.get(key).push({ name: name.split(' - ')[0], type, lat, lon, g: muniAt(lat, lon) });
+      const name = full.split(' - ')[0], p = { name, type, lat, lon, g: muniAt(lat, lon), c: clean(name) };
+      placeGrid.get(key).push(p); placeList.push(p);
     }
     build(pf);
     try { const m = await import('./vault.js'); vault = m.vault || m.default; } catch { /* Tresor noch nicht da */ }
@@ -143,9 +163,9 @@ function build(pf) {
     const by = points.filter(p => p.cat === 'kh' && near(p, z, 0.3));
     if (by.length && !by.some(p => p.er === true)) z.er = by.some(p => p.er === null) ? null : false;
   }
-  vocab = new Set(Object.keys(SYN).filter(w => w.length > 3)); points.forEach(index);
   // Solange kein Haus die strenge Stufe belegt (Herzkatheter rund um die Uhr), zählt die einfache – mit dem Zusatz „nicht belegt“
   bar = Object.fromEntries(NEED.map(d => [d.key, d.sure && !points.some(p => fits(p, d) === 2) ? 1 : 2]));
+  vocab = new Set(Object.keys(SYN).filter(w => w.length > 3)); points.forEach(index);
   needs = NEED.filter(d => d.key === 'zna' || points.some(p => fits(p, d))).map(({ key, chip, sign, main }) => Object.freeze({ key, chip, sign, main: !!main }));
 }
 const near = (a, b, max) => Math.abs(a.lat - b.lat) < 0.02 && Math.abs(a.lon - b.lon) < 0.03 && km(a.lat, a.lon, b.lat, b.lon) <= max;
@@ -155,8 +175,9 @@ const get = id => byId.get(id) || own.find(p => p.id === id) || byId.get(alias[i
 
 // ---------- Bedarf und Steckbrief ----------
 // Steckbrief je Haus (data/profile.json, erzeugt von tools/profile.py):
-//   {er: 1|0, eq: [Quelle…], st: Notfallstufe, tel: [[art, nr, Quelle]], caps: {stroke: [Stufe, [Quelle…], Zusatz…]}, fach: […], fq: [Quelle…], anm}
-// Bezeichnungen so, wie man sie im Rettungsdienst sagt. Stufe → [label, Einschränkung?]
+//   {er: 1|0, eq: [Quelle…], st: Notfallstufe, tel: [[art, nr, Quelle, eigene Beschriftung?]], caps: {stroke: [Stufe, [Quelle…], Zusatz…]}, fach: […], fq: [Quelle…], anm}
+// Bezeichnungen so, wie man sie im Rettungsdienst sagt. Stufe → [label, Einschränkung?, Einschränkung für sich allein lesbar?]
+// In Listen steht die Einschränkung ohne Überschrift, darum dort mit dem Namen davor („Stroke Unit, Zertifikat nicht belegt“).
 const CAPS = {
   stroke: { lvl: { ueberregional: ['Stroke Unit, überregional'], regional: ['Stroke Unit, regional'], telesu: ['Tele-Stroke-Unit, DSG-zertifiziert'],
     ja: ['Stroke Unit', 'Zertifikat nicht belegt'], tele: ['Schlaganfall-Telemedizin, keine eigene Stroke Unit'] },
@@ -167,7 +188,7 @@ const CAPS = {
   geburt: { lvl: { pnz1: ['Perinatalzentrum Level 1'], pnz2: ['Perinatalzentrum Level 2'], schwerpunkt: ['Perinataler Schwerpunkt'], klinik: ['Kreißsaal', 'kein Perinatalzentrum'] } },
   psych: { lvl: { ja: ['Psychiatrie'] }, more: { kjp: 'Kinder- und Jugendpsychiatrie' } },
   neurochir: { lvl: { ja: ['Neurochirurgie'] } },
-  brand: { lvl: { zentrum: ['Zentrum für Schwerbrandverletzte'], kinder: ['Zentrum für brandverletzte Kinder', 'nur Kinder und Jugendliche'] }, more: { kinder: 'auch Kinder' } },
+  brand: { lvl: { zentrum: ['Zentrum für Schwerbrandverletzte'], kinder: ['Zentrum für brandverletzte Kinder', 'nur Kinder und Jugendliche', 'nur Kinder und Jugendliche'] }, more: { kinder: 'nimmt auch Kinder' } },
 };
 const FACH = { augen: 'Augenheilkunde', hno: 'HNO', uro: 'Urologie', mkg: 'Mund-Kiefer-Gesichtschirurgie', gyn: 'Gynäkologie', neuro: 'Neurologie',
   haut: 'Dermatologie', gefaess: 'Gefäßchirurgie', herzchir: 'Herzchirurgie', kinderchir: 'Kinderchirurgie' };
@@ -204,6 +225,64 @@ const NEED = [
   { key: 'haut', chip: 'Haut', sign: 'Nächste Hautklinik', fach: 'haut' },
 ];
 const needDef = key => NEED.find(d => d.key === key);
+// Wörter, die im Suchfeld einen Bedarf meinen (klein, ohne Umlaute, ß = ss): Die Suche zeigt dann dieselbe Liste wie die Bedarfstaste
+const WORDS = {
+  stroke: ['schlaganfall', 'stroke', 'strokeunit', 'apoplex', 'hirninfarkt', 'hirnschlag'],
+  herz: ['herz', 'herzinfarkt', 'infarkt', 'stemi', 'nstemi', 'herzkatheter', 'katheter', 'katheterlabor', 'pci', 'myokardinfarkt'],
+  trauma: ['trauma', 'polytrauma', 'schockraum', 'schwerverletzt', 'schwerverletzte', 'traumazentrum'],
+  kind: ['kind', 'kinder', 'kinderklinik', 'kindernotaufnahme', 'kindernotfallaufnahme', 'kinderkrankenhaus', 'padiatrie', 'kina'],
+  geburt: ['geburt', 'kreisssaal', 'kreissaal', 'entbindung', 'geburtshilfe', 'geburtsklinik', 'entbindungsklinik', 'wehen'],
+  psych: ['psychiatrie', 'psych', 'psychiatrisch', 'psychiatrische'],
+  tx: ['thrombektomie'],
+  neurochir: ['neurochirurgie', 'neurochirurgisch'],
+  brand: ['verbrennung', 'verbrennungen', 'brandverletzt', 'brandverletzte', 'schwerbrandverletzt', 'schwerbrandverletzte', 'brandverletztenzentrum'],
+  kjp: ['kinderpsychiatrie', 'jugendpsychiatrie', 'kjp'],
+  herzchir: ['herzchirurgie'],
+  kinderchir: ['kinderchirurgie'],
+  gefaess: ['gefasschirurgie', 'gefass'],
+  neuro: ['neurologie'],
+  gyn: ['gynakologie', 'gyn', 'frauenklinik', 'frauenheilkunde'],
+  uro: ['urologie'],
+  augen: ['augen', 'augenklinik', 'augenheilkunde'],
+  hno: ['hno'],
+  mkg: ['mkg', 'kieferchirurgie', 'gesichtschirurgie'],
+  haut: ['haut', 'hautklinik', 'dermatologie'],
+};
+const WORD_NEED = new Map(Object.entries(WORDS).flatMap(([k, ws]) => ws.map(w => [w, k])));
+// Zwei Bedarfswörter zusammen: „verbrennung kind“, „kinder psychiatrie“, „herz chirurgie“
+const PAIRS = { 'brand+kind': 'brandkind', 'kind+psych': 'kjp', 'chir+kind': 'kinderchir', 'chir+herz': 'herzchir', 'chir+gefaess': 'gefaess', 'chir+neuro': 'neurochir', 'kind+kjp': 'kjp', 'kind+kinderchir': 'kinderchir' };
+// Wörter ohne eigene Aussage neben einem Bedarfswort („stroke unit“, „nächste kinderklinik“)
+const FILLER = new Set(['unit', 'nachste', 'nachster', 'nachstes', 'mit', 'fur', 'zentrum', 'klinik', 'krankenhaus', 'station', 'und']);
+/** Bedarf, den ein einzelnes Wort meint: genau, als Anfang (ab 6 Zeichen) oder mit einem Tippfehler (ab 7 Zeichen) */
+function wordNeed(w) {
+  if (WORD_NEED.has(w)) return WORD_NEED.get(w);
+  if (w === 'chirurgie') return 'chir';
+  if (w.length < 6) return null;
+  let best = null;
+  for (const [t, k] of WORD_NEED) if (t.startsWith(w) && (!best || t.length < best[0].length)) best = [t, k];
+  if (best) return best[1];
+  if (w.length < 7 || vocab.has(w)) return null;
+  for (const [t, k] of WORD_NEED) if (t.length >= w.length - 1 && typoDist(w, t.slice(0, w.length + 1)) <= 1) return k;
+  return null;
+}
+/** Suchtext → {d: Bedarf, rest: übrige Wörter (Ort, Klinikname)} oder null */
+function needQuery(q) {
+  const keys = new Set(), rest = [];
+  for (const w of parse(q)) {
+    const k = wordNeed(w.w) || (w.alts.length > 1 && w.alts.map(wordNeed).find(Boolean));
+    if (k) keys.add(k); else if (!FILLER.has(w.w)) rest.push(w);
+  }
+  if (!keys.size || keys.size > 2) return null;
+  const key = keys.size === 1 ? [...keys][0] : PAIRS[[...keys].sort().join('+')];
+  const d = key && key !== 'chir' && needs.some(n => n.key === key) && needDef(key);
+  if (!d) return null;
+  if (rest.length && !points.some(p => fits(p, d) >= (bar[d.key] || 2) && named(p, rest))) return null;
+  return { d, rest };
+}
+/** Alle Wörter stehen als Wortanfang im Namen oder Ort des Hauses („leipzig“, „uniklinik dresden“) */
+const named = (p, words) => { const t = p._s.n + clean(p.town) + ' '; return words.every(w => w.alts.some(a => t.includes(' ' + a))); };
+/** Bedarf (Schlüssel aus NEEDS), den der Suchtext meint – „schlaganfall“, „Kreißsaal Leipzig“, „stemi“ – oder null. */
+const needOf = q => needQuery(q)?.d.key || null;
 // Als „nächste Notaufnahme“ taugen nur allgemeine Häuser im Inland
 const general = p => (p.cat === 'kh' || p.cat === 'zna') && !p.cc && !SPECIAL.test(clean(p.name)) && !/^(Psychiatrie|Neurologie)/.test(p.info);
 /** 2 = Haus deckt den Bedarf laut Quelle, 1 = Fähigkeit da, aber mit Einschränkung (Herzkatheter ohne belegte 24 h), 0 = nein/nicht belegt */
@@ -221,11 +300,13 @@ function suits(point, need) {
   const d = needDef(need), p = point && get(point.id);
   return !!(d && p && fits(p, d) >= (bar[d.key] || 2));
 }
-function capText(key, c) {
-  const t = CAPS[key], [label, limit] = t?.lvl[c[0]] || [];
+/** alone: detail muss ohne die Überschrift (label) verständlich sein – so steht es in Bedarfslisten und Suchtreffern */
+function capText(key, c, alone = false) {
+  const t = CAPS[key], [label, limit, own] = t?.lvl[c[0]] || [];
   if (!label) return null;
   // „auch Kinder“ sagt bei einem reinen Kinderzentrum nichts
-  return { label, detail: [limit, ...c.slice(2).filter(f => !(key === 'brand' && c[0] === 'kinder')).map(f => t.more?.[f])].filter(Boolean).join(' · ') };
+  return { label, detail: [limit && alone ? own || label + ', ' + limit : limit,
+    ...c.slice(2).filter(f => !(key === 'brand' && c[0] === 'kinder')).map(f => t.more?.[f])].filter(Boolean).join(' · ') };
 }
 const source = i => {
   const q = prof.quellen[i]; if (!q) return null;
@@ -233,10 +314,10 @@ const source = i => {
   return { titel: q[0] || host, url: q[1] || '' };
 };
 const sources = list => (list || []).map(source).filter(Boolean);
-/** Wofür das Haus bei diesem Bedarf steht: {label, detail} */
+/** Wofür das Haus bei diesem Bedarf steht: {label, detail}; detail ist für sich allein verständlich */
 function capFor(p, d) {
   const h = prof.h[p.id], c = d.cap && h?.caps?.[d.cap];
-  return c && capText(d.cap, c) || (d.fach && h?.fach?.includes(d.fach) ? { label: FACH[d.fach], detail: '' } : null);
+  return c && capText(d.cap, c, true) || (d.fach && h?.fach?.includes(d.fach) ? { label: FACH[d.fach], detail: '' } : null);
 }
 /**
  * Steckbrief einer Klinik aus belegten Angaben; null, wenn es keinen gibt.
@@ -252,7 +333,7 @@ function profile(id) {
   }
   return {
     er: h.er == null ? null : !!h.er, erSrc: sources(h.eq), stufe: h.st || null, stufeLabel: STUFE[h.st] || '',
-    tel: (h.tel || []).map(([art, nr, q]) => ({ art, label: TEL[art] || 'Telefon', nr, src: source(q) })),
+    tel: (h.tel || []).map(([art, nr, q, label]) => ({ art, label: label || TEL[art] || 'Telefon', nr, src: source(q) })),
     caps, fach: (h.fach || []).filter(k => FACH[k]).map(key => ({ key, label: FACH[key] })), fachSrc: sources(h.fq), stand: prof.stand, anm: h.anm || '',
   };
 }
@@ -344,9 +425,40 @@ function measure(p, origin, times, at) {
 // Ohne Fahrzeit grob aus der Luftlinie, damit beides gemeinsam sortiert werden kann
 const cost = (r, times) => r.km == null ? Infinity : times ? r.min ?? r.km * 1.4 : r.km;
 
-/** Ziele filtern und sortieren. Mit Suchtext gelten alle Kategorien. need: nur Häuser, die den Bedarf decken. */
+/** Häuser, die den Bedarf decken, nach Fahrzeit: Grundlage der Bedarfstaste (nextFor) und der Bedarfssuche (query) */
+function housesFor(d, origin, times) {
+  const sure = [], maybe = [];
+  for (const p of points) { const f = fits(p, d); if (f) (f === 2 ? sure : maybe).push(p); }
+  // Kein Zusammenfassen nach Nähe: Nachbarn auf einem Gelände (Herzzentrum neben Uniklinikum) sind verschiedene Häuser
+  const rank = list => list.map(p => measure(p, origin, times)).sort((a, b) => cost(a, times) - cost(b, times));
+  const full = r => ({ ...r, target: door(r.point, d), cap: capFor(r.point, d), ...(!sure.length && { unsure: true }) });
+  return { list: rank(sure.length ? sure : maybe).map(full), maybe: sure.length ? rank(maybe) : [] };
+}
+const ROAD = /^(?:(a|b|s)|bab|autobahn) ?(\d{1,3}[a-z]?)(?: (.+))?$/;
+/** „A4“, „a 4“, „A 4 Wilsdruff“: Anschlussstellen dieser Straße nach Nähe (leer, wenn dort keine bekannt ist); null, wenn der Text keine Straße meint */
+function junctions(q, origin, times) {
+  const m = ROAD.exec(clean(q)); if (!m) return null;
+  const road = (m[1] || 'a').toUpperCase() + ' ' + m[2], rest = m[3] ? parse(m[3]).map(fuzzy) : [];
+  // Unbekannte Straße: lieber nichts als die Treffer der Textsuche für „a“ und „99“
+  return points.filter(p => p.cat === 'az' && p.road === road && rest.every(w => level(p, w)))
+    .map(p => measure(p, origin, times)).sort((a, b) => cost(a, times) - cost(b, times) || a.point.name.localeCompare(b.point.name, 'de'));
+}
+
+/**
+ * Ziele filtern und sortieren. Mit Suchtext gelten alle Kategorien. need: nur Häuser, die den Bedarf decken.
+ * Meint der Suchtext selbst einen Bedarf (needOf), kommen dieselben Häuser in derselben Reihenfolge wie bei nextFor,
+ * jede Zeile mit `need` (Schlüssel), `cap` ({label, detail}), `target` (passender Eingang) und, wenn das nicht der übliche Eingang ist,
+ * `entrance`; ein Ort oder Klinikname dabei grenzt ein.
+ * „A 4“ listet die Anschlussstellen dieser Autobahn nach Nähe.
+ */
 function query({ q = '', cats, origin, times, limit = 60, need } = {}) {
   let words = parse(q);
+  const asked = !need && words.length ? needQuery(q) : null;
+  // entrance wie bei der Textsuche: der Eingang für diesen Bedarf, wenn es nicht der übliche ist
+  if (asked) return housesFor(asked.d, origin, times).list.filter(r => named(r.point, asked.rest)).slice(0, limit)
+    .map(r => ({ ...r, need: asked.d.key, ...(r.target.label !== target(r.point.id).label && { entrance: r.target }) }));
+  const az = !need && words.length ? junctions(q, origin, times) : null;
+  if (az) return az.slice(0, limit);
   const d = need && (needDef(need) || { key: need });
   const all = d ? points.filter(p => fits(p, d) >= (bar[d.key] || 2)) : own.length ? points.concat(own) : points;
   const found = [];
@@ -411,27 +523,26 @@ function nextErs(origin, times, n = 5) {
 /** Nächste Notaufnahme für die Startkarte. unsure = Notaufnahme laut Daten nicht belegt. */
 const nextEr = (origin, times) => nextErs(origin, times, 1)[0] || null;
 /**
- * Die n nächsten Häuser für einen Bedarf: [{point,km,min,est,target,cap:{label,detail}|null,unsure?,nearer?}].
+ * Die n nächsten Häuser für einen Bedarf: [{point,km,min,est,target,cap:{label,detail}|null,unsure?,nearer?,higher?}].
  * 'zna' wie nextErs(). Sonst nur Häuser mit belegter Fähigkeit, nach Fahrzeit; target ist der passende Eingang.
  * unsure = bisher belegt kein Haus die strenge Stufe (Herzkatheter: 24 h), dann zählen alle mit der Einschränkung in cap.detail;
  * nearer am ersten = näheres Haus mit dieser Einschränkung.
+ * higher am ersten (nur 'trauma') = {point,km,min,cap}: nächstes Haus einer höheren Traumastufe, wenn das erste nicht überregional ist.
  */
 function nextFor(need, origin, times, n = 4) {
   const d = needDef(need);
   if (!d || d.key === 'zna') return nextErs(origin, times, n).map(r => ({ ...r, cap: null }));
   if (!origin) return [];
-  const sure = [], maybe = [];
-  for (const p of points) { const f = fits(p, d); if (f) (f === 2 ? sure : maybe).push(p); }
-  const rank = list => list.map(p => measure(p, origin, times)).sort((a, b) => cost(a, times) - cost(b, times));
-  // Kein Zusammenfassen nach Nähe: Nachbarn auf einem Gelände (Herzzentrum neben Uniklinikum) sind verschiedene Häuser
-  const out = rank(sure.length ? sure : maybe).slice(0, n)
-    .map(r => ({ ...r, target: door(r.point, d), cap: capFor(r.point, d), ...(!sure.length && { unsure: true }) }));
-  if (out.length && sure.length) {
-    const u = rank(maybe)[0];
-    if (u && cost(u, times) < cost(out[0], times) * 0.85) out[0].nearer = { point: u.point, km: u.km, min: u.min, cap: capFor(u.point, d) };
+  const { list, maybe } = housesFor(d, origin, times), out = list.slice(0, n), u = maybe[0];
+  if (out.length && u && cost(u, times) < cost(out[0], times) * 0.85) out[0].nearer = { point: u.point, km: u.km, min: u.min, cap: capFor(u.point, d) };
+  // Trauma: Das nächste Haus ist oft nur ein lokales Zentrum. Das nächste einer höheren Stufe steht dabei, damit es niemand übersieht.
+  if (d.key === 'trauma' && out.length) {
+    const lvl = r => TRAUMA.indexOf(prof.h[r.point.id]?.caps?.trauma?.[0]), up = lvl(out[0]) > 0 && list.find(r => lvl(r) >= 0 && lvl(r) < lvl(out[0]));
+    if (up) out[0].higher = { point: up.point, km: up.km, min: up.min, cap: up.cap };
   }
   return out;
 }
+const TRAUMA = ['uetz', 'rtz', 'ltz'];   // von hoch nach niedrig
 /** Nur für Tests und Werkzeuge: Steckbriefe (Format data/profile.json) ersetzen, null = keine */
 function setProfile(pf) {
   if (!raw) throw new Error('erst load()');
@@ -506,6 +617,52 @@ function areaLabel(lat, lon) {
   const name = munis[g].name, sub = nearestPlace(lat, lon, 'tvhsq', 2, p => p.g === g);
   return !sub || name.startsWith(sub.name) ? name : sub.name.startsWith(name) ? sub.name : name + '-' + sub.name;   // „Stollberg/Erzgebirge“, „Freiberg Süd“
 }
+const KIND = { c: 'Stadt', t: 'Stadt', v: 'Ort', h: 'Ort', s: 'Stadtteil', q: 'Stadtteil' };
+/** Wie areaLabel(), aber für den Ort selbst: „Moritzburg“, „Radebeul-Wahnsdorf“ */
+function placeLabel(p) {
+  const g = munis[p.g]?.name;
+  return !g || g.startsWith(p.name) ? g || p.name : p.name.startsWith(g) ? p.name : g + '-' + p.name;
+}
+/**
+ * Orte suchen (Ortsmitte aus data/places.json): [{name, label, type, lat, lon, km}], Nähe zuerst.
+ * label = „Gemeinde“ oder „Gemeinde-Ortsteil“ wie areaLabel(); gleichnamige Orte in verschiedenen Gemeinden stehen getrennt.
+ * type = 'Stadt' | 'Ort' | 'Stadtteil'; km = Luftlinie ab origin oder null. Reihenfolge: die Stadt, die genau so heißt; dann nach Nähe,
+ * was so heißt, das Wort ganz enthält („Neustadt“ → „Äußere Neustadt“) oder als Stadt so anfängt; dann Namensanfang; dann Wortanfang.
+ * Findet sich nichts, gilt ein Tippfehler (ab 8 Zeichen zwei) wie in der Zielsuche.
+ */
+function places(q, origin, limit = 5) {
+  const c = clean(q), f = c.replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u'), forms = f === c ? [c] : [c, f];
+  if (c.length < 2) return [];
+  let found = [];
+  for (const p of placeList) {
+    let rank = 0;
+    for (const t of forms) {
+      const town = p.type === 'c' || p.type === 't';
+      rank = Math.max(rank, p.c === t ? town ? 5 : 3 : t.length < 3 ? 0 : (' ' + p.c + ' ').includes(' ' + t + ' ') || town && p.c.startsWith(t) ? 3
+        : p.c.startsWith(t) ? 2 : p.c.includes(' ' + t) ? 1 : 0);
+    }
+    if (rank) found.push({ p, rank });
+  }
+  if (!found.length && c.length >= 4 && !/\d/.test(c)) {
+    let max = c.length >= 8 ? 2 : 1;
+    for (const p of placeList) {
+      if (p.c.length < c.length - max) continue;
+      const d = Math.min(...forms.map(t => typoDist(t, p.c.slice(0, t.length + max))));
+      if (d < max) { max = d; found = [{ p, rank: 0 }]; } else if (d === max) found.push({ p, rank: 0 });
+    }
+  }
+  const SIZE = 'ctvsqh';
+  for (const r of found) r.km = origin ? km(origin.lat, origin.lon, r.p.lat, r.p.lon) : null;
+  found.sort((a, b) => b.rank - a.rank || (origin ? a.km - b.km : SIZE.indexOf(a.p.type) - SIZE.indexOf(b.p.type)) || a.p.name.localeCompare(b.p.name, 'de'));
+  const out = [], seen = new Set();
+  for (const { p, km: d } of found) {
+    if (out.length >= limit) break;
+    const label = placeLabel(p), key = p.name + '|' + label;
+    if (seen.has(key)) continue;   // derselbe Ort doppelt erfasst
+    seen.add(key); out.push({ name: p.name, label, type: KIND[p.type] || 'Ort', lat: p.lat, lon: p.lon, km: d });
+  }
+  return out;
+}
 /** Orte entlang einer Route [[lat,lon],…] in Fahrtreihenfolge, höchstens 15 */
 function townsAlong(coords, maxKm = 1.5) {
   if (!coords?.length) return [];
@@ -523,7 +680,7 @@ function townsAlong(coords, maxKm = 1.5) {
 }
 
 export const catalog = {
-  load, get, query, target, nextEr, nextErs, nextFor, suits, profile, areaLabel, townsAlong, setOwn, setProfile,
+  load, get, query, target, nextEr, nextErs, nextFor, suits, needOf, profile, places, areaLabel, townsAlong, setOwn, setProfile,
   /** Gemeinde an einem Punkt laut Gemeindegrenzen oder '' (Ausland, unbekannt) */
   town: (lat, lon) => munis[muniAt(lat, lon)]?.name || '',
   /** Bedarfe mit mindestens einem Haus: [{key, chip, sign, main}]; main = Taste auf dem Start, sonst unter „Mehr“. Vor load(): nur Notaufnahme. */

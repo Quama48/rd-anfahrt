@@ -5,6 +5,10 @@
 .suchen .suche .zurueck { display: inline-flex; }
 
 .view-home :is(.zeilen, .pillen, .nearer, .empty > .zeile) { margin-inline: calc(-1 * var(--rand)); }
+/* Voll offen verdeckt das Sheet den Knopf auf der Karte, dann steht er neben der Suche */
+.view-home .einst { display: none; margin: 4px -4px 0 4px; }
+#app[data-snap=full] .view-head:not(.suchen) > .einst { display: inline-flex; }
+@media (min-width: 900px), (min-width: 560px) and (max-height: 500px) { .view-home .einst { display: none !important; } }
 .view-home .empty > .zeile { width: auto; }
 .view-home .abschnitt { margin-inline: 0; }
 .view-home .kopf { margin-top: var(--s5); }
@@ -54,7 +58,7 @@
 .wache { position: relative; display: flex; align-items: center; padding-right: var(--rand); }
 .wache > .zeile { flex: 1; min-width: 0; }
 .zeilen > li:not(:last-child) > .wache { border-bottom: 1px solid var(--line); }
-.strassen .zeilen { margin-bottom: var(--s3); }
+:is(.orte, .strassen) .zeilen { margin-bottom: var(--s3); }
 .strassen .leer { color: var(--muted); }
 .strassen .leer:empty { display: none; }
 .mehr-strassen .btn { width: 100%; }
@@ -73,5 +77,13 @@
 .ende { height: 1px; }
 
 /* Suche: nur Treffer */
-.view-body.suchen > :is(.er, .nearer, .weitere, .eigenes, .check, .notes, .favs, .pillen) { display: none; }
+.view-body.suchen > :is(.er,  .weitere, .eigenes, .check, .notes, .favs, .pillen) { display: none; }
 .view-body.suchen .kopf { margin-top: var(--s2); }
+/* Kleines Handy quer: Schild ganz sichtbar, auch mit roter Meldung darüber */
+@media (max-height: 380px) and (min-width: 560px) {
+  .view-home .wegweiser.gross { min-height: 0; padding-block: 8px; }
+  .view-home .wegweiser .ziel b { font-size: 1.125rem; }
+  .view-home .wegweiser .zeit.xl b { font-size: 2.75rem; }
+  .view-home .bedarf { margin-bottom: 0; }
+}
+.view-body.suchen section > :is(.orte, .strassen):first-child .abschnitt { margin-top: var(--s2); }

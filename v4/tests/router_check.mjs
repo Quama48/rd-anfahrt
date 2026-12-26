@@ -1,4 +1,5 @@
 // Plausibilitätstest für data/roads.bin + js/route/core.js.
+// Verglichen wird mit Fahrzeiten ohne Sperrungen (OSRM): Darum setzt dieser Test nie setClosures(), die Sperrmaske bleibt leer.
 //   node v4/tests/router_check.mjs            alles
 //   node v4/tests/router_check.mjs --synth    nur Mini-Netz (braucht kein roads.bin)
 //   ROADS=/pfad/roads.bin node …              anderes Netz

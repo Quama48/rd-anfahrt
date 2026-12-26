@@ -1,6 +1,7 @@
 // Amtliche Sperrungen auf Bundes-, Staats-, Kreis- und Gemeindestraßen (Baustelleninformationssystem Sachsen).
 // Kopie auf dem eigenen Server, siehe tools/sperrungen.py. Abgeglichen wird nur auf dem Gerät.
 import { overlap, lineKm } from './match.js';
+import { plain } from './autobahn.js';
 
 const MAX_AGE = 48 * 3600e3;
 /** Quellenvermerk: Wortlaut verlangt der Anbieter, Belege in tools/quellen_sperrungen.md */
@@ -33,9 +34,9 @@ const active = (w, now = Date.now()) => time(w.von) <= now + 2 * 3600e3 && time(
 
 const day = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4) + (s[10] ? ' ' + s.slice(11, 13) + ' Uhr' : '') : '';
 const shape = w => ({
-  id: 'land-' + w.id + w.von + w.art, src: 'land', road: w.str, title: [w.str, w.ort].filter(Boolean).join(', ') || 'Straße ohne Namen',
-  sub: w.was, art: w.art, blocked: w.art === 'D', kl: w.kl, ort: w.ort,
-  text: [w.lage, w.grund].filter(Boolean).join(' · '), zeitraum: [day(w.von), day(w.bis)].filter(Boolean).join(' bis '),
+  id: 'land-' + w.id + w.von + w.art, src: 'land', road: w.str, title: [w.str, w.ort].map(plain).filter(Boolean).join(', ') || 'Straße ohne Namen',
+  sub: w.was, art: w.art, blocked: w.art === 'D', kl: w.kl, ort: plain(w.ort),
+  text: [w.lage, w.grund].map(plain).filter(Boolean).join(' · '), zeitraum: [day(w.von), day(w.bis)].filter(Boolean).join(' bis '),
 });
 
 /** Zuletzt geladene, heute gültige Sperrungen mit Linien */

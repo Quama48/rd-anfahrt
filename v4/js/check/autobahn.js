@@ -4,6 +4,28 @@ import { distToSeg } from '../core/geo.js';
 import { LS } from '../core/state.js';
 import { overlap } from './match.js';
 
+/**
+ * Amtstexte lesbar machen. Ausgeschrieben wird nur, was eindeutig ist; alles andere bleibt, wie es kommt.
+ * Reihenfolge zählt: „AK Schkeuditzer Kreuz“ vor „AK“, „beide RF“ vor „RF“.
+ */
+const WORDS = [
+  [/\s*->\s*/g, ' → '], [/\s+\|\s+/g, ', '],
+  [/(?<![\d.])(\d+)\.(\d{1,2})(?=\s?(?:km|m|t)\b)/g, '$1,$2'], [/(\bkm \d+(?:,\d+)? ?- ?\d+|\bkm \d+)\.(\d+)/gi, '$1,$2'],
+  [/ \((?:AS|AK|AD)\)/g, ''], [/\bAK (?=(?:\S+ )?Kreuz\b)/g, ''], [/\bAD (?=(?:\S+ )?Dreieck\b)/g, ''],
+  [/\bAK\b/g, 'Autobahnkreuz'], [/\bAD\b/g, 'Autobahndreieck'], [/\bAS\b/g, 'Anschlussstelle'],
+  [/\bBAB (?=A ?\d)/g, ''], [/\bBAB (?=\d)/g, 'A'], [/\bBAB-/g, 'Autobahn-'], [/\bPWC\b/g, 'Parkplatz'],
+  [/\bFBE\b/g, 'Fahrbahnerneuerung'], [/\bbeide (?:RF|RiFa)\b/g, 'beide Richtungsfahrbahnen'], [/\b(?:RF|RiFa)\b/g, 'Richtungsfahrbahn'], [/\bbeide FR\b/g, 'beide Fahrtrichtungen'], [/\bFRi?\b/g, 'Fahrtrichtung'],
+  [/\bzw\. ?/g, 'zwischen '], [/ u\. /g, ' und '], [/\bi\. ?A\. ?/g, 'im Auftrag von '], [/\bim OT:? /g, 'im Ortsteil '], [/[ ,/-]*\bOT:? /g, ', Ortsteil '],
+  [/\bSEDD\b/g, 'Stadtentwässerung Dresden'], [/\b(?:LH Dresden|LHDD?)\b/g, 'Stadt Dresden'], [/\bim Auftrag (?:von )?(?=Stadt)/g, 'im Auftrag der '],
+  [/\bAW-Leitung/g, 'Abwasserleitung'], [/\bTW-Leitung|\bTWL\b/g, 'Trinkwasserleitung'], [/\bRWL\b/g, 'Regenwasserleitung'], [/\bTW-(?=[A-Z])/g, 'Trinkwasser-'],
+  [/\b(?:LSA|LZA)\b/g, 'Ampel'], [/\bBÜ(?= )/g, 'Bahnübergang'], [/\bOD\b/g, 'Ortsdurchfahrt'], [/\bOU\b/g, 'Ortsumgehung'],
+  [/\bBE-Fläche/g, 'Baustelleneinrichtungsfläche'], [/(\d)\. ?BA\b/g, '$1. Bauabschnitt'], [/(\d) ?lfm\b/g, '$1 m'],
+  [/([A-ZÄÖÜa-zäöüß])str\./g, '$1straße'], [/\bStr\./g, 'Straße'], [/\bStrassen/g, 'Straßen'],
+  [/ ?\((?:siehe|lt\.) (?:VZ|Anlage|Lageplan)[^)]*\)/g, ''], [/^(?:siehe|lt\.) (?:VZP?|Anlage|Lageplan)$/, ''],
+  [/^(.+?) - \1(?= - |$)/, '$1'], [/^, /, ''],
+];
+export const plain = s => WORDS.reduce((t, [a, b]) => t.replace(a, b), String(s ?? '').trim()).trim();
+
 export const ROADS = ['A4', 'A13', 'A14', 'A17', 'A38', 'A72'];
 const SERVICES = ['roadworks', 'closure', 'warning'];
 const TTL = 30 * 60e3, SOON = 2 * 3600e3;
@@ -27,12 +49,13 @@ function parse(road, svc, w) {
   const width = /Durchfahrtsbreite:\s*(\d+(?:[.,]\d+)?)\s*m/.exec(desc.join(' '));
   return {
     id: String(w.identifier || road + svc + line[0]), src: 'autobahn', svc, road, line,
-    title: String(w.title || road).trim(), sub: String(w.subtitle || '').trim(),
+    title: plain(String(w.title || road).replace(/^(A\d+) \| (.*)$/, (_, a, b) => a + ': ' + b.replace(' - ', ' – '))), sub: plain(w.subtitle),
     blocked: w.isBlocked === true || w.isBlocked === 'true',
     future: w.future === true || w.future === 'true', start: startOf(w, desc),
     zeitraum: desc.filter(d => /^(Beginn|Ende):/.test(d) || /^\d\d\.\d\d\.\d\d /.test(d)).slice(0, 2).join(' · '),
     width: width ? parseFloat(width[1].replace(',', '.')) : null,
-    text: desc.filter(d => !/^(Zeitraum|Die Baustelle ist|\(Ende der Gesamt|Beginn:|Ende:|\d\d\.\d\d\.\d\d )/.test(d)).slice(0, 4).join(' · '),
+    text: desc.filter(d => !/^(Zeitraum|Die Baustelle ist|\(Ende der Gesamt|Beginn:|Ende:|\d\d\.\d\d\.\d\d )/.test(d)).slice(0, 4)
+      .map(d => plain(d).replace(/^A\d+: .+? → .+?, (?=zwischen )/, '')).join(' · '), // Fahrtrichtung steht schon in sub
   };
 }
 

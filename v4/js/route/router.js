@@ -1,4 +1,6 @@
 // Fahrzeiten und Routen auf dem Straßennetz, gerechnet im Worker. Rein lokal, funktioniert offline.
+import * as land from '../check/land.js';
+
 let post, date = null, seq = 0;
 const open = new Map();                       // id → {ok, fail}
 
@@ -39,7 +41,33 @@ async function ask(q) {
 }
 const spot = ({ lat, lon, heading, cat, outside }) => ({ lat, lon, heading, cat, outside });
 
+// --- Amtliche Vollsperrungen: Der Rechenkern umfährt sie, solange die Daten da und frisch sind ---
+// land.load() warnt, wenn sie fehlen oder älter als 48 h sind: Dann wird nichts umfahren, und die Prüfung heißt „unvollständig“.
+const SYNC = 15 * 60e3;
+let shut = { active: 0, mapped: 0, edges: 0, key: '' }, synced = 0, syncing = null, asked = 0;   // asked: schon gerechnete Zeiten und Routen
+const subs = new Set();
+function sync() {
+  return syncing ||= (async () => {
+    try {
+      const { items, warnings } = await land.load();
+      const list = warnings.length ? [] : items.filter(w => w.art === 'D').map(({ id, art, str, ort, lage, von, bis, lines }) => ({ id, art, str, ort, lage, von, bis, lines }));
+      // Der Worker antwortet der Reihe nach: Nur was vor dieser Zeile gefragt wurde, ist noch mit den alten Sperrungen gerechnet
+      const stale = asked > 0, now = await ask({ op: 'closures', items: list });
+      synced = Date.now();
+      if (!now) return;                                  // kein Straßennetz
+      const changed = now.key !== shut.key; shut = now;
+      if (changed && stale) for (const fn of subs) fn();
+    } catch (e) { console.warn('Sperrungen:', e); } finally { syncing = null; }
+  })();
+}
+// Die erste Rechnung wartet kurz auf die Sperrungen (meist sind sie vor dem Straßennetz da). Dauert es länger, wird ohne sie
+// gerechnet und danach noch einmal: lieber gleich eine Fahrzeit als gar keine.
+const first = Promise.race([sync(), new Promise(r => setTimeout(r, 800))]);
+/** Vor jeder Rechnung: Sperrungen sind gesetzt, und alle 15 min wird nachgesehen, ob eine abgelaufen oder dazugekommen ist */
+async function fresh() { await first; if (Date.now() - synced > SYNC) { synced = Date.now(); sync(); } }
+
 async function runTimes(from, points, veh) {
+  await fresh(); asked++;
   try { return await ask({ op: 'times', from: spot(from), points: points.map(p => ({ id: p.id, ...spot(p) })), veh }) || new Map(); }
   catch (e) { console.warn('Fahrzeiten:', e); return new Map(); }
 }
@@ -59,17 +87,26 @@ export const router = {
   ready,
   /** Stand der Straßendaten oder null */
   get date() { return date; },
+  /** Was gerade umfahren wird: {active: geltende Vollsperrungen, mapped: davon im Netz gefunden, edges: gesperrte Straßenstücke} */
+  get closures() { return { active: shut.active, mapped: shut.mapped, edges: shut.edges }; },
+  /** fn läuft, sobald andere Sperrungen gelten als bisher: Fahrzeiten und Routen von vorher stimmen dann nicht mehr. @returns {() => void} abmelden */
+  onClosures(fn) { subs.add(fn); return () => subs.delete(fn); },
   /**
-   * Fahrzeiten ab `from` ({lat,lon,heading?}) zu allen Punkten. Was fehlt, ist nicht erreichbar oder außerhalb.
+   * Fahrzeiten ab `from` ({lat,lon,heading?}) zu allen Punkten, amtliche Vollsperrungen umfahren wie route().
+   * Was fehlt, ist nicht erreichbar oder außerhalb.
    * @param {{vh:number,vw:number}} [veh] Maße in m; angeben, damit die Zeiten zu route() passen
    * @returns {Promise<Map<string,{km:number,min:number}>>} leer, wenn kein Netz da ist
    */
   times(from, points, veh) { return points.length > BIG ? latest([from, points, veh]) : runTimes(from, points, veh); },
   /**
-   * Schnellste Route, Engstellen gemieden. coords beginnt/endet auf der Straße, nicht am Punkt selbst.
-   * @returns {Promise<{km,min,coords,refs,limits,avoided}|null>} null = nicht erreichbar oder kein Netz
+   * Schnellste Route, Engstellen und amtliche Vollsperrungen gemieden. coords beginnt/endet auf der Straße, nicht am Punkt selbst.
+   * around: Sperrungen, die diese Route umfährt [{id, str, ort, bis: 'JJJJ-MM-TT'}], extraMin: so viel länger als der gesperrte Weg.
+   * clear: Kennungen der Vollsperrungen, durch die die Route sicher nicht führt. Wer Meldungen mit der Route abgleicht
+   * (land.onRoute), lässt diese vorher weg, sonst gilt eine Sperrung auf der Gegenfahrbahn als „auf der Strecke“.
+   * @returns {Promise<{km,min,coords,refs,limits,avoided,around,extraMin,clear}|null>} null = nicht erreichbar oder kein Netz
    */
   async route(from, to, veh) {
+    await fresh(); asked++;
     try { return await ask({ op: 'route', from: spot(from), to: spot(to), veh }); }
     catch (e) { console.warn('Route:', e); return null; }
   },

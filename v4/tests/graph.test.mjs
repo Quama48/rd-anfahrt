@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { parse, times, route, nearestRoad } from '../js/route/core.js';
+import { parse, times, route, nearestRoad, setClosures } from '../js/route/core.js';
 import { parseStreets, searchStreets } from '../js/route/streets.js';
 import { fmtCoords, utm } from '../js/core/geo.js';
 import { catalog } from '../js/data/catalog.js';
@@ -217,6 +217,124 @@ test('Straßensuche: Tippfehler nur, wenn das Wort nirgends vorkommt', () => {
   assert.deepEqual(found('bahnhofstarße adorf'), ['Bahnhofstraße, Adorf', 'Güterbahnhofstraße, Adorf']);
   assert.deepEqual(found('hauptstrase').slice(0, 1), ['Hauptstraße, Adorf']);
   assert.deepEqual(found('xqzvw'), []); assert.deepEqual(found(''), []); assert.deepEqual(found('a'), []); assert.deepEqual(found('12'), []);
+});
+
+// ---------- Amtliche Vollsperrungen ----------
+// 3───────────2     Hauptstraße 0–4–1 (60 km/h), Umweg 0–3–2–1 (30 km/h), Seitenweg 4–5 ist eine Sackgasse.
+// │     7     │     Brückenweg 6–7 kreuzt die Hauptstraße ohne Knoten (Brücke).
+// 0─────┼──4──1     Ring: zwei Einbahnen 12 m nebeneinander, 8→9 und 10→11, an den Enden verbunden.
+//       6  5        8 ══════ 9
+const road = parse(encode(
+  [[0, 0], [2000, 0], [2000, 1000], [0, 1000], [1000, 0], [1000, -500], [500, -300], [500, 300], [3000, 0], [4000, 0], [4000, 12], [3000, 12]], [
+    { f: 0, t: 4, kmh: 60, name: 'Hauptstraße' }, { f: 4, t: 1, kmh: 60, name: 'Hauptstraße' },
+    { f: 0, t: 3, kmh: 30 }, { f: 3, t: 2, kmh: 30 }, { f: 2, t: 1, kmh: 30 },
+    { f: 4, t: 5, kmh: 30, name: 'Seitenweg' }, { f: 6, t: 7, kmh: 30, name: 'Brückenweg' },
+    { f: 8, t: 9, kmh: 60, one: true, name: 'Ring' }, { f: 10, t: 11, kmh: 60, one: true, name: 'Ring' }, { f: 9, t: 10, kmh: 30 }, { f: 11, t: 8, kmh: 30 },
+  ]));
+const NOW = new Date(2026, 5, 1, 12).getTime();
+/** Vollsperrung entlang der Punkte [[x,y] m] */
+const shut = (id, pts, o) => ({ id, art: 'D', str: '', ort: 'Testdorf', von: '2026-01-01', bis: '2026-12-31', lines: [pts.map(([x, y]) => { const p = at(x, y); return [p.lat, p.lon]; })], ...o });
+const same = (r, from, to) => assert.equal(times(road, from, [{ id: 'z', ...to }]).get('z').min, r.min, 'Liste und Route zeigen dieselbe Zeit');
+
+test('Sperrung wird umfahren: Route sagt, welche und wie viel länger; Liste rechnet genauso', () => {
+  assert.deepEqual(route(road, at(0, 0), at(2000, 0)).around, [], 'ohne Sperrdaten wird nichts umfahren');
+  const set = setClosures(road, [shut('s1', [[200, 0], [800, 0]], { str: 'Hauptstraße' })], NOW);
+  assert.deepEqual({ ...set, key: '' }, { active: 1, mapped: 1, edges: 1, key: '' });
+  const r = route(road, at(0, 0), at(2000, 0));
+  near(r.min, 8); near(r.km, 4); assert.ok(through(r, 0, 1000) && !through(r, 500, 0));
+  assert.deepEqual(r.around, [{ id: 's1', str: 'Hauptstraße', ort: 'Testdorf', bis: '2026-12-31' }]); near(r.extraMin, 6, 0.11);
+  assert.deepEqual(r.clear, ['s1'], 'führt nicht hindurch');
+  same(r, at(0, 0), at(2000, 0));
+  // Gegenrichtung genauso, und mit Fahrzeugmaßen
+  const back = route(road, at(2000, 0), at(0, 0), { vh: 3, vw: 2.5 }); near(back.min, 8); assert.equal(back.around.length, 1);
+  setClosures(road, [], NOW);
+  near(route(road, at(0, 0), at(2000, 0)).min, 2); assert.deepEqual(route(road, at(0, 0), at(2000, 0)).clear, []);
+});
+
+test('Geht es nur durch die Sperrung, kommt die Route trotzdem, ohne Strafzeit', () => {
+  setClosures(road, [shut('sack', [[1000, -100], [1000, -400]])], NOW);
+  const r = route(road, at(0, 0), at(1000, -500));
+  near(r.min, 2); near(r.km, 1.5); assert.ok(through(r, 1000, 0) && through(r, 1000, -500));
+  assert.deepEqual(r.around, []); assert.equal(r.extraMin, 0); assert.deepEqual(r.clear, [], 'führt hindurch: der Abgleich meldet sie');
+  same(r, at(0, 0), at(1000, -500));
+  // Ring Richtung Osten: die einzige Fahrbahn dorthin ist gesperrt
+  setClosures(road, [shut('ring', [[3200, 0], [3800, 0]])], NOW);
+  const east = route(road, at(3100, 0), at(3900, 0)); near(east.km, 0.8); assert.deepEqual(east.clear, []);
+});
+
+test('Sperrung trifft nur ihre Straße: nicht Gegenfahrbahn, Querstraße, Brücke', () => {
+  const set = setClosures(road, [shut('haupt', [[0, 0], [1000, 0]]), shut('ring', [[3200, 0], [3800, 0]])], NOW);
+  assert.equal(set.mapped, 2); assert.equal(set.edges, 2, 'je eine Kante: Hauptstraße 0–4 und Ring 8→9');
+  // Gegenfahrbahn (12 m daneben) bleibt frei
+  const west = route(road, at(3900, 12), at(3100, 12)); near(west.km, 0.8); near(west.min, 0.8); assert.deepEqual(west.around, []); assert.deepEqual(west.clear, ['haupt', 'ring']);
+  // Brücke über die gesperrte Straße
+  const over = route(road, at(500, -300), at(500, 300)); near(over.km, 0.6); assert.deepEqual(over.around, []); assert.ok(over.clear.includes('haupt'));
+  // Querstraße und Fortsetzung hinter der Kreuzung
+  const side = route(road, at(1000, -500), at(2000, 0)); near(side.km, 1.5); near(side.min, 2); assert.deepEqual(side.around, []);
+});
+
+test('Start oder Ziel an der gesperrten Straße: nur wer durch die Sperrung müsste, fährt außen herum', () => {
+  setClosures(road, [shut('s', [[600, 0], [900, 0]])], NOW);
+  const before = route(road, at(0, 0), at(300, 0)); near(before.km, 0.3); assert.deepEqual(before.around, []);
+  const behind = route(road, at(0, 0), at(950, 0)); near(behind.km, 5.05); assert.ok(through(behind, 2000, 1000)); assert.equal(behind.around[0].id, 's');
+  same(behind, at(0, 0), at(950, 0));
+  const out = route(road, at(950, 0), at(2000, 0)); near(out.km, 1.05); assert.deepEqual(out.around, [], 'hinter der Sperrung losfahren');
+});
+
+test('Was nicht gilt, wird nicht umfahren: abgelaufen, noch nicht begonnen, andere Art', () => {
+  const line = [[200, 0], [800, 0]], count = o => setClosures(road, [shut('x', line, o)], NOW).active;
+  assert.equal(count({ bis: '2026-05-31' }), 0, 'gestern abgelaufen');
+  assert.equal(count({ bis: '2026-06-01T11' }), 0, 'vor einer Stunde abgelaufen');
+  assert.equal(count({ bis: '2026-06-01' }), 1, 'gilt bis Tagesende');
+  assert.equal(count({ von: '2026-06-01T13' }), 1, 'beginnt in einer Stunde');
+  assert.equal(count({ von: '2026-06-01T15' }), 0, 'beginnt erst in drei Stunden');
+  assert.equal(count({ von: '2026-06-02' }), 0, 'beginnt morgen');
+  for (const art of ['F', 'C', 'B', 'N', 'A']) assert.equal(count({ art }), 0, 'Art ' + art + ': nur melden');
+  near(route(road, at(0, 0), at(2000, 0)).min, 2);
+  assert.equal(setClosures(road, null, NOW).edges, 0); assert.equal(setClosures(road, [{ id: 'kaputt', art: 'D' }, null], NOW).active, 0);
+});
+
+test('Linie neben der Straße: bis 6 m gilt sie, bis 15 m nur mit passendem Namen, in der Verlängerung nie', () => {
+  const mapped = (pts, o) => setClosures(road, [shut('x', pts, o)], NOW).mapped;
+  assert.equal(mapped([[200, 5], [800, 5]]), 1);
+  assert.equal(mapped([[200, 10], [800, 10]]), 0);
+  assert.equal(mapped([[200, 10], [800, 10]], { str: 'Hauptstr. zwischen Nr. 2 und 8' }), 1);
+  assert.equal(mapped([[200, 10], [800, 10]], { str: 'Seitenweg' }), 0);
+  assert.equal(mapped([[200, 20], [800, 20]], { str: 'Hauptstraße' }), 0);
+  assert.equal(mapped([[1000, -520], [1000, -560]]), 0, 'hinter dem Ende der Sackgasse');
+  assert.equal(mapped([[300, -200], [700, 200]]), 0, 'quer über Straße und Brücke');
+  // Punktmeldung: nächste Kante zählt
+  assert.equal(mapped([[500, 2], [500, 3]]), 1);
+  setClosures(road, [], NOW);
+});
+
+test('Sachsen: Radebeul → Uniklinikum Dresden meidet die gesperrte Kötzschenbrodaer Straße', { skip: !existsSync(new URL('../data/roads.bin', import.meta.url)) || !existsSync(new URL('../data/sperrungen.json', import.meta.url)) }, t => {
+  const items = JSON.parse(readFileSync(new URL('../data/sperrungen.json', import.meta.url))).items;
+  const w = items.find(w => w.art === 'D' && w.str === 'Kötzschenbrodaer Straße' && w.ort === 'Radebeul');
+  const b = readFileSync(new URL('../data/roads.bin', import.meta.url)), real = parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  // Läuft die Sperrung aus oder verschwindet sie aus den Daten, gibt es nichts mehr zu prüfen
+  if (!w || !setClosures(real, [w]).mapped) return t.skip('Sperrung steht nicht mehr in den Daten');
+  const from = { lat: 51.1044, lon: 13.6428 }, ukd = { lat: 51.05666, lon: 13.78251, cat: 'kh' }, veh = { vh: 3.05, vw: 2.7 };
+  const [la, lo] = w.lines[0][0].map((v, i) => (v + w.lines[0].at(-1)[i]) / 2);   // Mitte der Sperrung
+  const passes = r => r.coords.some(c => Math.hypot((c[0] - la) * 110570, (c[1] - lo) * 111320 * Math.cos(la * Math.PI / 180)) < 40);
+  const all = setClosures(real, items);
+  assert.ok(all.mapped >= all.active * 0.7 && all.edges < all.active * 4, `${all.mapped} von ${all.active} Vollsperrungen im Netz gefunden, ${all.edges} Kanten`);
+  const r = route(real, from, ukd, veh);
+  assert.ok(!passes(r), 'Route führt durch den gesperrten Abschnitt'); assert.ok(r.clear.includes(w.id));
+  assert.equal(times(real, from, [{ id: 'ukd', ...ukd }], veh).get('ukd').min, r.min, 'Liste und Route zeigen dieselbe Zeit');
+  // Neben jeder Sperrung starten: Liste und Route rechnen dasselbe, auch für ein hohes Fahrzeug (kurze Engstellen-Kanten)
+  const pts = JSON.parse(readFileSync(new URL('../data/points.json', import.meta.url))); let n = 0;
+  for (const v of [veh, { vh: 3.6, vw: 2.9 }]) for (const x of items.filter(x => x.art === 'D').slice(0, 40)) {
+    const [a, o] = x.lines[0][0], at = { lat: a + 0.002, lon: o - 0.003 };
+    const near = pts.filter(q => Math.abs(q[3] - a) < 0.05 && Math.abs(q[4] - o) < 0.08).slice(0, 12).map(q => ({ id: q[0], cat: q[1], lat: q[3], lon: q[4] })), list = times(real, at, near, v);
+    for (const q of near) { const got = route(real, at, q, v), want = list.get(q.id); if (got || want) { n++; assert.deepEqual([got?.min, got?.km], [want?.min, want?.km], `${at.lat},${at.lon} → ${q.id}`); } }
+  }
+  assert.ok(n > 300, 'zu wenige Vergleiche: ' + n);
+  setClosures(real, []);
+  const free = route(real, from, ukd, veh);
+  assert.deepEqual(free.around, []); assert.ok(free.min <= r.min);
+  // Führt der schnellste Weg durch die Sperrung, nennt die Route sie und den Zeitverlust
+  if (passes(free)) { assert.ok(r.around.some(x => x.id === w.id), 'Umfahrung wird nicht genannt'); near(r.extraMin, r.min - free.min, 0.11); }
 });
 
 const REAL = new URL('../data/streets.bin', import.meta.url);

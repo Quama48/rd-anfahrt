@@ -95,6 +95,14 @@ view('detail', {
       // „Eine Fahrtrichtung“ kann die eigene sein: nennen, aber nicht als Vollsperrung ausgeben
       for (const w of closures.slice(0, 2)) add('closed', (w.blocked ? 'Gesperrt: ' : 'Eine Richtung gesperrt: ') + w.title, [w.text, w.zeitraum].filter(Boolean).join(' · '), w.blocked);
       if (closures.length > 2) add('closed', closures.length === 3 ? '1 weitere Sperrung' : `${closures.length - 2} weitere Sperrungen`, closures.slice(2, 6).map(w => w.title).join(' · ') + (closures.length > 6 ? ' …' : ''), closures.slice(2).some(w => w.blocked));
+      // Umfahrene Vollsperrungen: ruhig sagen, was die Route meidet und was das kostet. Rot bleibt für Sperrungen, durch die sie führen muss.
+      const around = route?.around || [];
+      if (around.length) {
+        const name = w => w.str || w.ort || 'Straße ohne Namen', until = w => w.bis ? `bis ${day(w.bis.slice(0, 10))}` : '';
+        const more = route.extraMin >= 0.5 ? `ca. ${Math.round(route.extraMin)} min länger` : 'kaum länger';
+        if (around.length === 1) add('route', `Umfährt die Sperrung ${name(around[0])}`, [[around[0].str && around[0].ort, until(around[0])].filter(Boolean).join(', '), more].filter(Boolean).join(' · '));
+        else add('route', `Umfährt ${around.length} Sperrungen`, [...around.slice(0, 3).map(w => name(w) + (until(w) && ` (${until(w)})`)), around.length > 3 && `${around.length - 3} weitere`, 'zusammen ' + more].filter(Boolean).join(' · '));
+      }
       if (bad) {
         const high = bad.h && s.vh + .05 >= bad.h;
         add(high ? 'height' : 'width', 'Fahrzeug passt nicht durch', `${limitText(bad)}${bad.name && ' (' + bad.name + ')'}. Dein Fahrzeug ist ${high ? fmtM(s.vh) + ' hoch' : fmtM(s.vw) + ' breit'}. Eine andere Route wurde nicht gefunden.`, true);
@@ -159,7 +167,8 @@ view('detail', {
       if (!r) return;
       const { items } = await land.load();   // eigene Kopie der amtlichen Sperrungen, geht auch offline
       if (my !== seq || ctx.signal.aborted) return;
-      closures = land.onRoute(items, r.coords).filter(w => w.blocked || 'FG'.includes(w.art)).sort((a, b) => b.blocked - a.blocked); if (closures.length) hints();
+      // Ohne Vollsperrungen, die die Route umfährt oder die nur dicht daneben liegen (r.clear): Rot heißt, sie führt hindurch
+      closures = land.onRoute(items.filter(w => !(w.art === 'D' && r.clear?.includes(w.id))), r.coords).filter(w => w.blocked || 'FG'.includes(w.art)).sort((a, b) => b.blocked - a.blocked); if (closures.length) hints();
     }
     ctx.on(['pos', 'ref'], c => {
       if (!p) return;

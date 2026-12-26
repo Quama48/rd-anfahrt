@@ -170,7 +170,7 @@ test('Bedarf: nächstes Haus mit belegter Fähigkeit, passender Eingang', () => 
   const rad = { lat: 51.1234, lon: 13.9305 }, herz = catalog.nextFor('herz', rad);
   assert.deepEqual(herz.map(r => r.point.id), [UKD, 'w23411134']);
   assert.equal(herz[0].nearer.point.id, 'r7128679');
-  assert.deepEqual(herz[0].nearer.cap, { label: 'Herzkatheter', detail: '24 h nicht belegt' });
+  assert.deepEqual(herz[0].nearer.cap, { label: 'Herzkatheter', detail: 'Herzkatheter, 24 h nicht belegt' });
   assert.deepEqual(herz[0].cap, { label: 'Herzkatheter rund um die Uhr', detail: 'Chest Pain Unit · Herzchirurgie' });
   assert.equal(herz[0].target.label, 'Herzzentrum Notaufnahme');
   assert.equal(catalog.nextFor('kind', DD)[0].target.label, 'Kindernotaufnahme');
@@ -248,7 +248,7 @@ test('Herz: solange kein Haus 24 h belegt, zählen alle Katheterlabore – mit d
   try {
     assert.ok(catalog.NEEDS.some(n => n.key === 'herz'));
     const r = catalog.nextFor('herz', DD);
-    assert.deepEqual(r.map(x => [x.point.id, x.unsure, x.cap.label, x.cap.detail]), [['w23411134', true, 'Herzkatheter', '24 h nicht belegt · Chest Pain Unit'], ['r7128679', true, 'Herzkatheter', '24 h nicht belegt']]);
+    assert.deepEqual(r.map(x => [x.point.id, x.unsure, x.cap.label, x.cap.detail]), [['w23411134', true, 'Herzkatheter', 'Herzkatheter, 24 h nicht belegt · Chest Pain Unit'], ['r7128679', true, 'Herzkatheter', 'Herzkatheter, 24 h nicht belegt']]);
     assert.equal(r[0].nearer, undefined);
     assert.equal(catalog.suits(catalog.get('r7128679'), 'herz'), true);
     assert.equal(catalog.query({ need: 'herz', origin: DD }).length, 2);
@@ -261,7 +261,7 @@ test('Verbrennung: Erwachsene und Kinder sind getrennte Bedarfe', () => {
   try {
     assert.deepEqual(catalog.nextFor('brand', DD).map(r => r.point.id), ['w23411134', 'r7128679']);
     assert.deepEqual(catalog.nextFor('brandkind', DD).map(r => [r.point.id, r.cap.label, r.cap.detail]),
-      [[UKD, 'Zentrum für brandverletzte Kinder', 'nur Kinder und Jugendliche'], ['r7128679', 'Zentrum für Schwerbrandverletzte', 'auch Kinder']]);
+      [[UKD, 'Zentrum für brandverletzte Kinder', 'nur Kinder und Jugendliche'], ['r7128679', 'Zentrum für Schwerbrandverletzte', 'nimmt auch Kinder']]);
     assert.equal(catalog.suits(catalog.get(UKD), 'brand'), false);
     assert.ok(catalog.query({ q: 'schwerbrandverletzte' }).some(r => r.point.id === 'w23411134'), 'Fähigkeiten sind suchbar');
   } finally { catalog.setProfile(SHIPPED); }
@@ -271,7 +271,7 @@ test('Schlaganfall: zertifizierte Tele-Stroke-Unit zählt, bloße Telemedizin ni
   catalog.setProfile({ ...DEMO, h: { r7128679: { caps: { stroke: ['telesu', [0]] } }, w23411134: { caps: { stroke: ['tele', [0]] } }, [UKD]: { caps: { stroke: ['ja', [0]] } } } });
   try {
     const r = catalog.nextFor('stroke', DD);
-    assert.deepEqual(r.map(x => [x.point.id, x.cap.label, x.cap.detail]), [[UKD, 'Stroke Unit', 'Zertifikat nicht belegt'], ['r7128679', 'Tele-Stroke-Unit, DSG-zertifiziert', '']]);
+    assert.deepEqual(r.map(x => [x.point.id, x.cap.label, x.cap.detail]), [[UKD, 'Stroke Unit', 'Stroke Unit, Zertifikat nicht belegt'], ['r7128679', 'Tele-Stroke-Unit, DSG-zertifiziert', '']]);
     assert.equal(r[0].nearer.point.id, 'w23411134'); assert.ok(r.every(x => !x.unsure));
     assert.equal(catalog.profile('w23411134').caps[0].label, 'Schlaganfall-Telemedizin, keine eigene Stroke Unit');
   } finally { catalog.setProfile(SHIPPED); }
@@ -418,4 +418,208 @@ test('Ortsangabe ist schnell genug für den Baustellen-Check', () => {
   assert.ok(route < 17, `townsAlong ${route.toFixed(1)} ms`); assert.ok(one < 17, `areaLabel ${one.toFixed(1)} µs`);
   const towns = catalog.townsAlong(line);
   assert.ok(towns.length > 5 && towns.length <= 15); assert.ok(towns.some(t => /^Dresden/.test(t)), towns.join());
+});
+
+// ---------- Abnahme Runde 0: Bedarfssuche, Orte, Autobahn, Doppeleinträge ----------
+const RB = { lat: 51.1044, lon: 13.6428 };   // Radebeul
+const ids = rows => rows.map(r => r.point.id);
+
+test('M1: Bedarfswörter im Suchfeld führen zur Liste der Bedarfstaste', () => {
+  const same = { stroke: ['Schlaganfall', 'schlaganfal', 'stroke', 'Stroke Unit', 'apoplex'], herz: ['herz', 'Herzinfarkt', 'infarkt', 'STEMI', 'herzkatheter'],
+    trauma: ['trauma', 'Polytrauma', 'schockraum', 'schwerverletzt'], kind: ['kind', 'kinder', 'Kinderklinik', 'kindernotaufnahme'],
+    geburt: ['geburt', 'Kreißsaal', 'kreissaal', 'kreissal', 'entbindung'], psych: ['psychiatrie', 'psych'], brand: ['verbrennung', 'brandverletzt'],
+    neurochir: ['neurochirurgie'], tx: ['thrombektomie'], brandkind: ['verbrennung kind'], kjp: ['Kinderpsychiatrie', 'kinder psychiatrie'],
+    herzchir: ['herzchirurgie'], kinderchir: ['kinderchirurgie'], gefaess: ['Gefäßchirurgie', 'gefaesschirurgie'], neuro: ['neurologie'], gyn: ['gynäkologie'],
+    uro: ['urologie'], augen: ['augen', 'augenklinik'], hno: ['HNO'], mkg: ['mkg'], haut: ['haut', 'dermatologie'] };
+  for (const [key, words] of Object.entries(same)) for (const q of words) for (const o of [RB, DD, { lat: 51.34, lon: 12.37 }]) {
+    assert.equal(catalog.needOf(q), key, q);
+    const want = catalog.nextFor(key, o, null, 4), got = catalog.query({ q, origin: o, limit: 4 });
+    assert.deepEqual(ids(got), ids(want), `„${q}“: dieselben Häuser in derselben Reihenfolge`);
+    for (const [i, r] of got.entries()) {
+      assert.equal(r.need, key); assert.deepEqual(r.cap, want[i].cap); assert.ok(r.cap.label); assert.deepEqual(r.target, want[i].target);
+      assert.ok(catalog.suits(r.point, key), `„${q}“: ${r.point.name}`);
+    }
+  }
+  // Genau der gemeldete Fall: ab Radebeul nie ein Haus ohne Stroke Unit, die drei Stroke Units stehen vorn
+  const stroke = catalog.query({ q: 'Schlaganfall', origin: RB, limit: 500 });
+  for (const name of ['Städtisches Klinikum Dresden-Friedrichstadt', 'Universitätsklinikum Carl Gustav Carus', 'Elblandklinikum Meißen']) assert.ok(stroke.slice(0, 4).some(r => r.point.name === name), name);
+  for (const r of stroke) assert.notEqual(SHIPPED.h[r.point.id].caps.stroke[0], 'tele', r.point.name);
+  assert.equal(catalog.query({ q: 'kreißsaal', origin: RB })[0].point.name, 'Städtisches Klinikum Dresden-Neustadt');
+  // Mit Ort oder Klinikname: eingegrenzt
+  const le = catalog.query({ q: 'schlaganfall leipzig', origin: RB });
+  assert.ok(le.length >= 2 && le.every(r => r.point.town === 'Leipzig' && r.need === 'stroke'));
+  assert.deepEqual(ids(catalog.query({ q: 'kreißsaal neustadt', origin: RB })), ['w364588888']);
+  assert.equal(catalog.needOf('schlaganfall moritzburg'), null, 'kein passendes Haus in dem Ort: kein Bedarf');
+  // Kein Bedarf: gewöhnliche Suche
+  for (const q of ['uniklinik dresden', 'friedrichstadt', 'kinderhaus', 'brand', 'herzzentrum', 'kh', 'zna', '', 'xqzvw']) assert.equal(catalog.needOf(q), null, q);
+  assert.equal(catalog.query({ q: 'uniklinik dresden', origin: DD })[0].need, undefined);
+});
+
+test('M1: einschränkende Steckbrieftexte lösen keinen Treffer aus', () => {
+  // Jedes Wort, mit dem ein Haus über seine Fähigkeiten gefunden wird, muss zu einer Fähigkeit gehören, die es wirklich hat
+  const tele = Object.keys(SHIPPED.h).filter(id => SHIPPED.h[id].caps?.stroke?.[0] === 'tele'), weak = Object.keys(SHIPPED.h).filter(id => SHIPPED.h[id].caps?.herz?.[0] === 'pci');
+  assert.ok(tele.length > 5 && weak.length > 0);
+  for (const q of ['stroke', 'stroke unit', 'schlaganfall', 'telemedizin', 'schlaganfall telemedizin', 'unit']) {
+    const hit = new Set(ids(catalog.query({ q, limit: 9999 })));
+    for (const id of tele) assert.ok(!hit.has(id), `„${q}“ findet ${catalog.get(id).name} (nur Telemedizin)`);
+  }
+  for (const q of ['herzkatheter', 'katheter', 'herz', 'belegt', 'nicht']) {
+    const hit = new Set(ids(catalog.query({ q, limit: 9999 })));
+    for (const id of weak) assert.ok(!hit.has(id) || /herz/i.test(catalog.get(id).name), `„${q}“ findet ${catalog.get(id).name} (24 h nicht belegt)`);
+  }
+  // Was ein Haus hat, bleibt auch als Freitext suchbar
+  assert.ok(ids(catalog.query({ q: 'chest pain', origin: DD })).includes('w23411134'));
+  // „keine allgemeine Notaufnahme“ ist kein Treffer für „Notaufnahme …“
+  for (const q of ['notaufnahme coswig', 'notaufnahme dresden', 'Notaufnahme Leipzig', 'zna chemnitz', 'notfallaufnahme']) {
+    const no = catalog.query({ q, limit: 9999 }).filter(r => r.point.cat === 'kh' && r.point.er !== true && !/notaufnahme|notfall/i.test(r.point.name) && !r.entrance);
+    assert.deepEqual(no.map(r => r.point.name), [], q);
+  }
+  assert.ok(ids(catalog.query({ q: 'notaufnahme dresden', origin: DD })).includes(UKD));
+  assert.ok(ids(catalog.query({ q: 'klinik coswig', origin: DD })).includes('w182939282'), 'über Name und Art weiter zu finden');
+});
+
+test('M4/M5: Steckbrief-Angaben nach der Abnahme', () => {
+  const cap = (id, key) => catalog.profile(id).caps.find(c => c.key === key);
+  assert.equal(cap('w232633239', 'geburt').label, 'Perinataler Schwerpunkt', 'St. Joseph-Stift');
+  assert.equal(cap('w627275751', 'geburt').label, 'Perinataler Schwerpunkt', 'Pleißental-Klinik Werdau');
+  // Anmerkungen: Text für den Nutzer, ein bis zwei Sätze, nichts Zusammengehängtes, keine Recherche-Vorbehalte
+  for (const [id, h] of Object.entries(SHIPPED.h)) if (h.anm) {
+    const name = catalog.get(id).name;
+    assert.doesNotMatch(h.anm, / \/ |Suchmaschine|gegenprüfen|ungeprüft|zweitbestätigt|abrufbar|Abruftag|https?:|DSG:|Modul Stufe|daher nicht geführt/i, name);
+    assert.ok(h.anm.length <= 220, `${name}: ${h.anm.length} Zeichen`);
+    assert.ok((h.anm.match(/[.!?](?=\s+[A-ZÄÖÜ„]|$)/g) || []).length <= 2, `${name}: mehr als zwei Sätze`);
+    assert.match(h.anm, /[.!?]$/, name);
+  }
+  // Uniklinikum Leipzig: nur, was sich belegen ließ
+  assert.deepEqual(catalog.profile('w402967441').tel.map(t => t.art), ['zentrale']);
+  // Uniklinikum Dresden: zwei Notaufnahmen, unterscheidbar beschriftet
+  const tel = catalog.profile(UKD).tel;
+  assert.deepEqual(tel.filter(t => t.art === 'zna').map(t => [t.label, t.nr]), [['Chirurgische Notaufnahme', '+49 351 458-7050'], ['Internistische Notaufnahme', '+49 351 458-2221']]);
+  assert.equal(new Set(tel.map(t => t.label)).size, tel.length, 'jeder Knopf heißt anders'); assert.ok(tel.every(t => t.src?.url));
+  // Überall: zwei Nummern derselben Art nur mit eigener Beschriftung
+  for (const id of Object.keys(SHIPPED.h)) { const t = catalog.profile(id).tel; assert.equal(new Set(t.map(x => x.label)).size, t.length, catalog.get(id).name); }
+});
+
+test('M6: Stufe in Bedarfslisten ist ohne Überschrift verständlich', () => {
+  for (const n of catalog.NEEDS) if (n.key !== 'zna') for (const r of catalog.query({ need: n.key }).map(r => r.point)) {
+    const cap = catalog.nextFor(n.key, r, null, 1)[0].cap;
+    assert.doesNotMatch(cap.detail, /^(Zertifikat|24 h|kein |nicht |auch )/, `${n.key}: ${cap.label} · ${cap.detail}`);
+  }
+  const demo = { ...DEMO, h: { [UKD]: { caps: { stroke: ['ja', [0], 'tx'], geburt: ['klinik', [0]] } }, w23411134: { caps: { herz: ['pci', [0]] } } } };
+  catalog.setProfile(demo);
+  try {
+    assert.equal(catalog.nextFor('stroke', DD)[0].cap.detail, 'Stroke Unit, Zertifikat nicht belegt · Thrombektomie');
+    assert.equal(catalog.nextFor('geburt', DD)[0].cap.detail, 'Kreißsaal, kein Perinatalzentrum');
+    assert.equal(catalog.nextFor('herz', DD)[0].cap.detail, 'Herzkatheter, 24 h nicht belegt');
+    // Im Steckbrief steht die Überschrift daneben, dort bleibt es kurz
+    assert.deepEqual(catalog.profile(UKD).caps.map(c => c.detail), ['Zertifikat nicht belegt · Thrombektomie', 'kein Perinatalzentrum']);
+  } finally { catalog.setProfile(SHIPPED); }
+});
+
+test('M8: Orte suchen', () => {
+  const first = (q, o = RB) => catalog.places(q, o)[0];
+  assert.deepEqual((({ name, label, type }) => ({ name, label, type }))(first('Moritzburg')), { name: 'Moritzburg', label: 'Moritzburg', type: 'Ort' });
+  assert.ok(Math.abs(first('Moritzburg').km - 6.7) < 0.5 && Math.abs(first('Moritzburg').lat - 51.16) < 0.02);
+  assert.equal(first('Zwönitz').label, 'Zwönitz'); assert.equal(first('zwoenitz').name, 'Zwönitz'); assert.equal(first('Zwönitz').type, 'Stadt');
+  assert.equal(first('Wahnsdorf').label, 'Radebeul-Wahnsdorf'); assert.equal(first('wahnsd').name, 'Wahnsdorf');
+  assert.equal(first('Moritzbrug').name, 'Moritzburg', 'Buchstabendreher'); assert.equal(first('wansdorf').name, 'Wahnsdorf', 'Tippfehler');
+  assert.equal(first('bad schandau').name, 'Bad Schandau'); assert.equal(first('schandau').name, 'Bad Schandau');
+  assert.equal(first('Leipzig').label, 'Leipzig', 'die Stadt selbst vor näheren Namensvettern'); assert.equal(first('dresden').type, 'Stadt');
+  assert.match(first('neustadt').label, /^Dresden-/, 'ab Radebeul zuerst die Dresdner Neustadt');
+  // Gleichnamige Orte stehen getrennt, mit Gemeinde, Nähe zuerst
+  const n = catalog.places('Naundorf', RB, 8);
+  assert.equal(n[0].label, 'Radebeul-Naundorf'); assert.equal(new Set(n.map(p => p.label)).size, n.length); assert.ok(n.every(p => p.name === 'Naundorf'));
+  assert.deepEqual(n.map(p => p.km), n.map(p => p.km).sort((a, b) => a - b));
+  assert.equal(catalog.places('Naundorf', RB).length, 5, 'Vorgabe: fünf'); assert.equal(catalog.places('Naundorf', RB, 2).length, 2);
+  assert.equal(catalog.places('Dresden')[0].km, null, 'ohne Standort keine Entfernung');
+  for (const q of ['', 'x', 'xqzvw', 'A4', '12']) assert.deepEqual(catalog.places(q, RB), [], q);
+  // Jede Ortsangabe passt zu areaLabel an derselben Stelle
+  for (const q of ['Moritzburg', 'Wahnsdorf', 'Kötzschenbroda', 'Bautzen', 'Zwönitz']) { const p = first(q); assert.equal(p.label, catalog.areaLabel(p.lat, p.lon), q); }
+  let t = performance.now(); for (const q of ['neu', 'dorf', 'ober', 'moritzbrug', 'wansdorf', 'leipzig']) catalog.places(q, RB);
+  assert.ok(performance.now() - t < 300, 'schnell genug zum Tippen');
+});
+
+test('M8: Autobahn findet ihre Anschlussstellen nach Nähe', () => {
+  const az = catalog.points.filter(p => p.cat === 'az');
+  assert.ok(az.filter(p => p.road).length >= az.length - 3, 'fast jede Anschlussstelle kennt ihre Straße');
+  assert.ok(az.filter(p => p.road === 'A 4').length > 40);
+  for (const q of ['A4', 'a 4', 'A 4', 'autobahn 4', 'BAB 4']) {
+    const r = catalog.query({ q, origin: RB, limit: 8 });
+    assert.equal(r.length, 8, q); assert.ok(r.every(x => x.point.cat === 'az' && x.point.road === 'A 4'), q);
+    assert.deepEqual(r.map(x => x.km), r.map(x => x.km).sort((a, b) => a - b), q);
+    assert.match(r[0].point.name, /Dresden/, q);
+  }
+  for (const q of ['A 4 Wilsdruff', 'a4 wilsdruff', 'A4 Wilsdruf']) assert.deepEqual(catalog.query({ q, origin: RB }).map(r => r.point.name), ['AS Wilsdruff (77a)'], q);
+  assert.ok(catalog.query({ q: 'A 17', origin: RB }).every(r => r.point.road === 'A 17'));
+  assert.deepEqual(catalog.query({ q: 'A 99', origin: RB }), [], 'unbekannte Autobahn: nichts statt Unsinn');
+  // Kreuze, Dreiecke und Rastanlagen heißen nicht „AS“
+  assert.deepEqual(az.filter(p => /^AS (Dreieck|Kreuz|Rast|Parkplatz)|^AS .* Kreuz\b/.test(p.name)).map(p => p.name), []);
+  assert.ok(catalog.query({ q: 'wilsdruff', origin: RB, limit: 30 }).some(r => r.point.name === 'AS Wilsdruff (77a)'), 'und weiter über den Namen');
+});
+
+test('M9: keine Doppeleinträge, alte IDs lösen auf', () => {
+  const seen = new Map(), twice = [];
+  for (const p of catalog.points) {
+    if (p.cat === 'kh' || p.cat === 'az' || p.own) continue;
+    const key = p.cat + '|' + p.name.toLowerCase(), max = p.cat === 'hub' ? 0.5 : 0.3;
+    for (const q of seen.get(key) || []) { const d = Math.hypot((p.lat - q.lat) * 110.54, (p.lon - q.lon) * 111.32 * Math.cos(p.lat * Math.PI / 180)); if (d <= max) twice.push(`${p.name} (${p.id}, ${q.id})`); }
+    seen.set(key, [...seen.get(key) || [], p]);
+  }
+  assert.deepEqual(twice, []);
+  for (const [q, cat] of [['Rettungswache Coswig', 'rw'], ['Universitätsklinikum Dresden', 'hub'], ['Landeplatz Universitätsklinikum Halle', 'hub'], ['Notaufnahme-Zufahrt Frauen- und Kinderklinik', 'zna']])
+    assert.equal(catalog.query({ q, limit: 500 }).filter(r => r.point.cat === cat && r.point.name.startsWith(q)).length, 1, q);
+  // Favoriten und Notizen an der gestrichenen ID bleiben gültig
+  for (const [old, now] of [['w1497740546', 'w715552058'], ['w1245852470', 'w789758700'], ['w665420060', 'w941199241'], ['n1095941698', 'w262128292']]) assert.equal(catalog.get(old)?.id, now, old);
+  const meta = JSON.parse(readFileSync(new URL('../data/meta.json', import.meta.url)));
+  for (const a of Object.keys(meta.alias)) { assert.ok(catalog.get(a), a); assert.ok(!catalog.points.some(p => p.id === a), a + ' ist Alias und Punkt zugleich'); }
+});
+
+test('M14: Trauma nennt das nächste Haus einer höheren Stufe', () => {
+  const r = catalog.nextFor('trauma', RB);
+  assert.equal(r[0].point.name, 'Elblandklinikum Radebeul'); assert.equal(r[0].cap.label, 'Lokales Traumazentrum');
+  assert.equal(r[0].higher.point.name, 'Städtisches Klinikum Dresden-Neustadt'); assert.equal(r[0].higher.cap.label, 'Regionales Traumazentrum');
+  assert.ok(r[0].higher.km > r[0].km && 'min' in r[0].higher); assert.ok(r.slice(1).every(x => !x.higher));
+  // Mit Fahrzeiten zählt die Fahrzeit
+  const far = catalog.nextFor('trauma', RB, new Map([['w364588888', { km: 40, min: 50 }], ['w23411134', { km: 9, min: 11 }]]));
+  assert.equal(far[0].higher.point.id, 'w23411134'); assert.equal(far[0].higher.min, 11);
+  // Schon überregional: nichts Höheres
+  const top = catalog.nextFor('trauma', DD);
+  assert.equal(top[0].cap.label, 'Überregionales Traumazentrum'); assert.equal(top[0].higher, undefined);
+  for (const key of ['stroke', 'herz', 'zna']) assert.equal(catalog.nextFor(key, RB)[0].higher, undefined, key);
+  // Regional vorn: höher ist nur überregional
+  const demo = { ...DEMO, h: { r7128679: { er: 1, caps: { trauma: ['rtz', [0]] } }, w23411134: { er: 1, caps: { trauma: ['ltz', [0]] } }, [UKD]: { er: 1, caps: { trauma: ['uetz', [0]] } } } };
+  catalog.setProfile(demo);
+  try { const x = catalog.nextFor('trauma', { lat: 51.1234, lon: 13.9305 }); assert.equal(x[0].point.id, 'r7128679'); assert.equal(x[0].higher.point.id, UKD); } finally { catalog.setProfile(SHIPPED); }
+});
+
+test('profile.py: Anmerkungen nie zusammenhängen, Telefon mit eigener Beschriftung', async t => {
+  const { execFileSync } = await import('node:child_process'), { mkdtempSync, writeFileSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+  try { execFileSync('python3', ['--version']); } catch { return t.skip('python3 fehlt'); }
+  const dir = mkdtempSync(tmpdir() + '/rd4-anm-'), q = { khp: { titel: 'Plan', url: KHP } };
+  const a = { stand: '2026-12-26', quellen: q, kliniken: [
+    { id: UKD, name: 'UKD', er: true, anm: 'Kreißsaal in Haus 21. Im Krankenhausplan als Traumazentrum ausgewiesen. Notfallversorgung Kinder: Modul Stufe 3.' },
+    { id: 'w23411134', name: 'Friedrichstadt', er: true, anm: 'Im Krankenhausplan als Traumazentrum ausgewiesen. Als Belegabteilung: MKG.' },
+    { id: 'w164779980', name: 'Küchwald', er: false, anm: 'Notfallversorgung Kinder: Modul Stufe 1.' }] };
+  const b = { stand: '2026-12-26', quellen: q, kliniken: [
+    { id: UKD, name: 'UKD', er: true, anm: 'Nummern nur über Suchmaschinen-Auszüge gelesen, vor Nutzung gegenprüfen' },
+    { id: 'r7128679', name: 'Radeberg', er: true, anm: 'Zentrale nur über Suchmaschinen-Auszug gelesen' }] };
+  try {
+    writeFileSync(dir + '/a.json', JSON.stringify(a)); writeFileSync(dir + '/b.json', JSON.stringify(b));
+    const run = () => execFileSync('python3', ['-I', new URL('../tools/profile.py', import.meta.url).pathname, dir, '--out', dir + '/p.json', '--bericht', dir + '/w.md']);
+    run();
+    const p = JSON.parse(readFileSync(dir + '/p.json')), md = readFileSync(dir + '/w.md', 'utf8');
+    assert.equal(p.h[UKD].anm, 'Kreißsaal in Haus 21.', 'a gilt, Plansprache entfällt, b wird nicht angehängt');
+    assert.equal(p.h.w23411134.anm, 'Nur als Belegabteilung: MKG.'); assert.equal(p.h.w164779980.anm, undefined, 'nichts übrig: keine Anmerkung');
+    assert.match(md, /r6205279[^\n]*nicht übernommen: „Nummern nur über Suchmaschinen/);
+    assert.match(md, /Anmerkungen prüfen[^\n]*\(1\)\n\n- [^\n]*r7128679[^\n]*Arbeitsnotiz/, 'Arbeitsnotiz aus nur einer Recherche wird gemeldet');
+    writeFileSync(dir + '/entscheid.json', JSON.stringify({ quellen: q, kliniken: [{ id: 'r7128679', anm: '' }, { id: UKD, anm: 'Notaufnahme Haus 32.',
+      tel: [{ art: 'zna', nr: '+49 351 458-7050', q: 'khp', label: 'Chirurgische Notaufnahme' }, { art: 'zentrale', nr: '+49 351 458-0', q: 'khp' }, { art: 'zna', nr: '+49 351 458-2221', q: 'khp', label: 'Internistische Notaufnahme' }] }] }));
+    run();
+    const p2 = JSON.parse(readFileSync(dir + '/p.json')), k = p2.quellen.findIndex(x => x[1] === KHP);
+    assert.equal(p2.h[UKD].anm, 'Notaufnahme Haus 32.'); assert.equal(p2.h.r7128679.anm, undefined);
+    assert.deepEqual(p2.h[UKD].tel, [['zna', '+49 351 458-7050', k, 'Chirurgische Notaufnahme'], ['zna', '+49 351 458-2221', k, 'Internistische Notaufnahme'], ['zentrale', '+49 351 458-0', k]]);
+    assert.match(readFileSync(dir + '/w.md', 'utf8'), /Anmerkungen prüfen[^\n]*\(0\)/);
+    catalog.setProfile(p2);
+    assert.deepEqual(catalog.profile(UKD).tel.map(t => t.label), ['Chirurgische Notaufnahme', 'Internistische Notaufnahme', 'Zentrale']);
+  } finally { catalog.setProfile(SHIPPED); rmSync(dir, { recursive: true, force: true }); }
 });

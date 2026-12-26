@@ -46,7 +46,7 @@ view('spot', {
     function head() {
       const o = origin(), box = $('.spot-zeit', el);
       ctx.setTitle(title || place || 'Punkt auf der Karte', 'Punkt auf der Karte');
-      render($('.spot-ort', el), html`${title && place ? place : ''}`);
+      render($('.spot-ort', el), html`${title && title !== place ? place : ''}`);
       const start = state.ref ? 'ab ' + (state.ref.name || 'Startpunkt') : posNote();
       render(box, !o ? html`<p>${state.gps === 'denied' ? 'Standort ist gesperrt. Navigieren geht trotzdem.' : state.gps === 'off' ? 'Kein Standort auf diesem Gerät. Navigieren geht trotzdem.' : 'Standort wird gesucht …'}</p>`
         : route === undefined ? html`<span class="skelett" style="width:45%;height:56px"></span><span class="sr">Fahrzeit wird berechnet</span>`

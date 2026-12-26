@@ -4,7 +4,7 @@ import { $, html, render, toast } from '../core/dom.js';
 import { LS, state, setSettings } from '../core/state.js';
 import { vault } from '../data/vault.js';
 import { icon } from './icons.js';
-import { takeLegacy, legacyHint, olds, importBlock, bindImport, parseMetres, metres } from './settings.js';
+import { takeLegacy, legacyHint, olds, importBlock, bindImport, navSeg, parseMetres, metres } from './settings.js';
 
 // Nur Safari auf iOS: installiert braucht es keinen Hinweis, andere Browser dort haben andere Menüs.
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -20,11 +20,12 @@ view('welcome', {
       <p class="w-lead">Die nächste Notaufnahme mit Fahrzeit, ein Tipp startet die Navigation. Fast alles geht offline.</p>
       <div class="set-dims">${[['vh', 'Fahrzeughöhe'], ['vw', 'Breite mit Spiegeln']].map(([k, l]) => html`<label class="feld"><span>${l}</span>
         <span class="set-dim"><input name="${k}" inputmode="decimal" autocomplete="off" value="${metres(state.settings[k])}"><i>m</i></span></label>`)}</div>
-      <p class="set-hint">Vorgabe ist ein typischer RTW. Wichtig für die Warnung vor Engstellen.</p>
+      <p class="set-hint">Typischer RTW, wichtig für Engstellen.</p>
+      <div class="w-nav" role="radiogroup" aria-labelledby="w-nav"><b id="w-nav">Navigation mit</b>${navSeg()}</div>
       <div class="w-old"></div>
       ${importBlock()}
-      ${safariTab ? html`<div class="banner">${icon('share')}<div><b>Wie eine App nutzen</b><p>Teilen-Symbol antippen, dann „Zum Home-Bildschirm“. Dort hat jede Version ihren eigenen Speicher: Daten aus Version 3 oder 2 liest du dann als Exportdatei ein.</p></div></div>` : ''}
-      <p class="set-hint">Ersetzt keine Leitstelle. Während der Fahrt bedient nur der Beifahrer.</p>`);
+      <p class="set-hint">Ersetzt keine Leitstelle. Während der Fahrt bedient nur der Beifahrer.</p>
+      ${safariTab ? html`<div class="banner">${icon('share')}<div><b>Wie eine App nutzen</b><p>Teilen-Symbol antippen, dann „Zum Home-Bildschirm“. Dort hat jede Version ihren eigenen Speicher: Vorhandene Daten liest du dort als Datei ein.</p></div></div>` : ''}`);
     render(ctx.foot, html`<button type="button" class="btn stark breit w-go">${icon('locate')}Standort erlauben und loslegen</button>`);
 
     const old = () => {
@@ -39,7 +40,9 @@ view('welcome', {
     bindImport(el, old);
 
     el.addEventListener('change', e => {
-      const t = e.target; if (t.name !== 'vh' && t.name !== 'vw') return;
+      const t = e.target;
+      if (t.name === 'navApp') setSettings({ navApp: t.value });
+      if (t.name !== 'vh' && t.name !== 'vw') return;
       const v = parseMetres(t.value);
       t.setAttribute('aria-invalid', v == null);
       if (v == null) toast('Bitte zwischen 1,50 und 5,00 m angeben.'); else { setSettings({ [t.name]: v }); t.value = metres(v); }

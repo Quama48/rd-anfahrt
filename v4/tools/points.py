@@ -2,14 +2,23 @@
 """Zielliste für v3: v2-Daten (IDs bleiben, wegen Favoriten) mit dem OSM-Auszug auffrischen.
 
 Aufruf:  python3 -I v4/tools/points.py ziele.osm.pbf [sachsen.osm.pbf]
+         python3 -I v4/tools/points.py --nachtrag ziele.osm.pbf sachsen.osm.pbf
 ziele = auf Ziele gefilterter Auszug (spart Speicher); der volle Auszug liefert Grenzen und klärt verschwundene IDs.
 Braucht osmium-tool, pyosmium und shapely.
 Liest v2/data/{points,kliniken}.json und schreibt v4/data/{points,places,meta}.json. Beliebig oft ausführbar.
+--nachtrag wendet nur die beiden letzten Schritte (Doppeleinträge, Straße an den Anschlussstellen) auf die vorhandenen
+v4/data/{points,meta}.json an, ohne die Ziele neu aus OSM zu lesen. Ebenfalls beliebig oft ausführbar.
 
 Punkt: [id, cat, name, lat, lon, town, addr, info, außerhalb?, notaufnahme?]
   außerhalb: 0 Sachsen, 1 Deutschland außerhalb Sachsens, "XX" Ausland · notaufnahme (nur kh): 1 ja, 0 nein, null unbekannt
+  info bei Anschlussstellen (az): die Straße, an der sie liegt („A 4“, „B 172a“), sonst leer
 meta: {date, alias: {alte ID: neue ID}, gone: [gestrichene IDs]}
+
+Doppeleinträge: Gleiche Kategorie, gleicher Name und nah beieinander ist für den Nutzer ein Ziel. Ursachen: Gebäude und Punkt getrennt
+erfasst, namenlose Objekte, die erst hier denselben Namen bekommen („Rettungswache Coswig“), mehrere Landeflächen oder Eingänge
+eines Hauses. Die gestrichene ID wird Alias (Favoriten und Notizen bleiben gültig). Krankenhäuser legt tools/profile.py zusammen.
 """
+import unicodedata
 import collections, json, math, re, subprocess, sys, tempfile
 from pathlib import Path
 import osmium
@@ -39,6 +48,123 @@ GENERIC = {"pfl": "Pflegeheim", "kh": "Krankenhaus", "rw": "Rettungswache", "fw"
 
 def meters(a, b, c, d):
     return math.hypot((a - c) * 110540, (b - d) * 111320 * math.cos(math.radians(a)))
+
+
+# ---------- Doppeleinträge ----------
+# Abstand in Metern, bis zu dem gleichnamige Einträge einer Kategorie als ein Ziel gelten
+SAME = {"hub": 500}
+SAME_DEFAULT = 300
+# Bei diesen Kategorien genügt auf engstem Raum auch ein Name, der im anderen ganz enthalten ist („Rettungswache Riesa“ / „… Riesa-Mitte“)
+PART, PART_M = ("rw", "fw", "pol"), 30
+FILL = {"freiwillige", "ff", "e", "v", "ev", "ggmbh", "gmbh"}
+
+
+def name_key(name):
+    s = unicodedata.normalize("NFD", name.lower().replace("ß", "ss"))
+    return tuple(w for w in re.sub(r"[^a-z0-9]+", " ", "".join(c for c in s if not unicodedata.combining(c))).split() if w not in FILL)
+
+
+def doubles(rows, tags=None, old=()):
+    """Gleichnamige Einträge derselben Kategorie in der Nähe zusammenlegen. → (rows, {gestrichene ID: behaltene ID})
+    tags: id → OSM-Merkmale (entscheidet, welcher Eintrag bleibt) · old: IDs, die es schon in v2 gab (bleiben eher)"""
+    tags, old = tags or {}, set(old)
+    grid = collections.defaultdict(list)
+    for p in rows:
+        if p[1] not in ("kh", "az"): grid[(p[1], int(p[3] * 100), int(p[4] * 70))].append(p)
+    parent = {}
+
+    def find(x):
+        while parent.get(x, x) != x: parent[x] = parent.get(parent[x], parent[x]); x = parent[x]
+        return x
+    keys = {p[0]: name_key(p[2]) for cell in grid.values() for p in cell}
+    for (cat, i, j), cell in grid.items():
+        for p in cell:
+            for a in range(i - 1, i + 2):
+                for b in range(j - 1, j + 2):
+                    for q in grid.get((cat, a, b), ()):
+                        if q[0] <= p[0]: continue
+                        d, x, y = meters(p[3], p[4], q[3], q[4]), keys[p[0]], keys[q[0]]
+                        part = cat in PART and d <= PART_M and min(len(x), len(y)) >= 2 and (set(x) <= set(y) or set(y) <= set(x))
+                        if x and (x == y and d <= SAME.get(cat, SAME_DEFAULT) or part): parent[find(q[0])] = find(p[0])
+    groups = collections.defaultdict(list)
+    for p in rows:
+        if p[0] in keys: groups[find(p[0])].append(p)
+
+    def worth(p):
+        t = tags.get(p[0], {})
+        return (
+            # Landeplatz: der eigentliche vor Reserve- und Wiesenplatz · Eingang: der für den Rettungsdienst
+            not re.search(r"reserve|ersatz", t.get("description", ""), re.I) and t.get("emergency") != "landing_site" if p[1] == "hub" else True,
+            t.get("emergency_ward_entrance") == "rescue_service" if p[1] == "zna" else True,
+            bool(p[6]), p[0] in old, "nwr".index(p[0][0]), -int(p[0][1:]))
+    alias, drop = {}, set()
+    for g in groups.values():
+        if len(g) < 2: continue
+        keep = max(g, key=worth)
+        keep[2] = max((p[2] for p in g), key=lambda n: (len(name_key(n)), n == keep[2]))    # der genauere Name
+        for p in g:
+            if p is keep: continue
+            alias[p[0]] = keep[0]; drop.add(p[0])
+            for k in (5, 6):
+                if not keep[k] and p[k]: keep[k] = p[k]
+    return [p for p in rows if p[0] not in drop], alias
+
+
+# ---------- Anschlussstellen ----------
+def roads(pbf, ids):
+    """Knoten-ID der Anschlussstelle → Straße, auf der sie liegt („A 4“). Liest nur die Fernstraßen aus dem Auszug."""
+    rank = {"motorway": 0, "trunk": 1, "primary": 2, "secondary": 3, "motorway_link": 4, "trunk_link": 5}
+    want, best = {int(i[1:]) for i in ids if i[0] == "n"}, {}
+    with tempfile.TemporaryDirectory() as tmp:
+        part = f"{tmp}/fern.osm.pbf"
+        subprocess.run(["osmium", "tags-filter", "-R", pbf, "w/highway=" + ",".join(rank), "-o", part], check=True)
+        for w in osmium.FileProcessor(part, osmium.osm.WAY):
+            ref = w.tags.get("ref", "").split(";")[0].strip()
+            if not re.match(r"[A-Z] \d+[a-z]?$", ref): continue
+            for n in w.nodes:
+                r = (rank[w.tags["highway"]], ref)
+                if n.ref in want and r < best.get(n.ref, (9, "")): best[n.ref] = r
+    return {f"n{i}": r[1] for i, r in best.items()}
+
+
+def junction_name(nm, ref):
+    """„AS Wilsdruff (77a)“; Kreuze, Dreiecke und Rastanlagen heißen schon selbst, was sie sind"""
+    own = re.match(r"(Dreieck|Kreuz|Rastplatz|Raststätte|Rasthof|Parkplatz)\b", nm) or re.search(r"\b(Kreuz|Dreieck)$", nm)
+    return (nm if own else "AS " + nm if nm else "Anschlussstelle") + (f" ({ref})" if ref else "")
+
+
+def finish(rows, alias, full, tags=None, old=()):
+    """Letzte Schritte, auch für --nachtrag: Doppeleinträge zusammenlegen, Straße an die Anschlussstellen schreiben."""
+    rows, merged = doubles(rows, tags, old)
+    for a, b in list(alias.items()):
+        if b in merged: alias[a] = merged[b]
+    alias.update(merged)
+    road = roads(full, [p[0] for p in rows if p[1] == "az"])
+    for p in rows:
+        if p[1] != "az": continue
+        p[7] = road.get(p[0], "")
+        m = re.match(r"AS (.*?)(?: \(([^)]*)\))?$", p[2])
+        if m: p[2] = junction_name(m[1], m[2])
+    rows.sort(key=lambda p: (p[1], p[2], p[0]))
+    return rows, merged
+
+
+def nachtrag(pbf, full):
+    rows = json.loads((OUT / "points.json").read_text())
+    meta = json.loads((OUT / "meta.json").read_text())
+    ids = {p[0] for p in rows}
+    tags = {}
+    for o in osmium.FileProcessor(pbf):
+        k = o.type_str() + str(o.id)
+        if k in ids: tags[k] = dict(o.tags)
+    old = {p[0] for p in json.loads((V2 / "points.json").read_text())}
+    rows, merged = finish(rows, meta.setdefault("alias", {}), full, tags, old)
+    dump = lambda n, d: (OUT / n).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")))
+    dump("points.json", rows); dump("meta.json", meta)
+    by = collections.Counter(next(p[1] for p in rows if p[0] == b) for b in merged.values())
+    print(len(rows), "Punkte,", len(merged), "Doppeleinträge zusammengelegt:", dict(by))
+    print(collections.Counter(p[7] for p in rows if p[1] == "az"))
+    return merged
 
 
 def category(t):
@@ -146,7 +272,7 @@ def main(pbf, full=None):
         if cat == "rp":
             nm = nm or "Rettungspunkt"
             return nm if not ref or ref in nm else f"{nm} ({ref})"
-        if cat == "az": return ("AS " + nm if nm else "Anschlussstelle") + (f" ({ref})" if ref else "")
+        if cat == "az": return junction_name(nm, ref)
         if cat == "bhf": return nm or "Bahnhof"
         return nm
 
@@ -299,7 +425,8 @@ def main(pbf, full=None):
     for p in out.values():
         flag, er = outside[p[0]]
         rows.append(p + ([flag, er] if p[1] == "kh" else [flag] if flag else []))
-    rows.sort(key=lambda p: (p[1], p[2], p[0]))
+    rows, merged = finish(rows, alias, full, {k: v[0] for k, v in objs.items()}, {p[0] for p in old})
+    stats["Doppeleinträge zusammengelegt"] = len(merged)
     date = osmium.io.Reader(full).header().get("osmosis_replication_timestamp", "")[:10]
     date = ".".join(reversed(date.split("-"))) if date else json.loads((V2 / "meta.json").read_text())["date"]
     OUT.mkdir(parents=True, exist_ok=True)
@@ -313,4 +440,5 @@ def main(pbf, full=None):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    if sys.argv[1:2] == ["--nachtrag"]: nachtrag(*sys.argv[2:4])
+    else: main(*sys.argv[1:3])

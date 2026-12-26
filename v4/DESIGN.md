@@ -49,7 +49,7 @@ Raster 4: `--s1…--s8` = 4 8 12 16 20 24 32 48. Seitenrand 16 (Sheet), Abschnit
 - **Banner `.banner`** Tönung `--raised`, Radius 14, Icon oben links, Satz + höchstens eine Aktion. `.banner.sperrung` = volle `--rot`-Fläche, weiß. Nie Farbbalken an einer Seite.
 - **Feld `.feld`** Label 15/600 darüber, Eingabe 52 hoch, `--raised` + 1,5 px `--control`, Fehlertext darunter `--rot-text` mit Icon. Suche `.suche` 56 hoch, Pille, Lupe links, Löschen-X rechts.
 - **Schalter `.schalter`**, **Segment `.segment`** (Hell/Dunkel/System), aktiv `--ink`.
-- **Sheet** `--surface`, oben Radius 20, Griff 40×5 `--control` in 28 hoher Greifzone. peek nach Inhalt, höchstens 60 % (Start: Suche, Bedarf, Wegweiser, „Ziel ansehen“), half 55 %, full bis 12 px unter Safe-Area. ≥ 900 px: linke Spalte 420, ohne Griff, volle Höhe, Linie rechts.
+- **Sheet** `--surface`, oben Radius 20, Griff 40×5 `--control` in 28 hoher Greifzone. peek nach Inhalt, höchstens 66 % (Start: Suche, Bedarf, Wegweiser, „Ziel ansehen“, dazu „Höhere Stufe“/„Näher, aber“), half 55 %, full bis 12 px unter Safe-Area. ≥ 900 px und am Handy quer (Höhe ≤ 500, Breite ≥ 560): linke Spalte höchstens 420, ohne Griff, volle Höhe, Linie rechts.
 - **Leer/Laden/Fehler**: Text + eine Aktion; Laden als ruhige `--raised`-Balken in Endgröße (`.skelett`), keine Spinner-Orgien.
 
 ## 5 Ansichten
@@ -66,17 +66,21 @@ Raster 4: `--s1…--s8` = 4 8 12 16 20 24 32 48. Seitenrand 16 (Sheet), Abschnit
 ║ über Hohenthalplatz                ║
 ╚════════════════════════════════════╝
 ( Ziel ansehen )                               .btn.linie, volle Breite
-──────── bis hier peek ────────
+Höhere Stufe: …          Trauma: nächstes Haus höherer Stufe
 Näher, aber …            nur falls ein näheres Haus unsicher ist
+──────── bis hier peek ────────
 zwei bis drei weitere Häuser   Zeilen mit Stufe und Fahrzeit
 Zur Wache   ca. 24 min  [➤]     nur wenn festgelegt und Tresor offen
+Eigene Orte und Wache gesperrt  bei gesperrtem Tresor immer, egal ob es eine Wache gibt
 Mein Standort   Straße, Ort
 Favoriten   Zeilen, fehlt ganz wenn leer
 ( Kliniken )( Rettungswachen )( Pflegeheime )( + Ort )  Pillen
 In der Nähe    Zeilen nach Fahrzeit
 ```
 Bedarf ≠ Notaufnahme: Die Karte zeigt von den Kliniken nur die passenden. Er wird nie gespeichert und springt nach dem Start einer Navigation und nach 10 min im Hintergrund auf Notaufnahme zurück. Kein Haus in Reichweite: Banner statt Wegweiser, mit „Nächste Notaufnahme zeigen“.
-Suche aktiv: Sheet `full`, Wegweiser/Favoriten weg, nur Treffer; darunter Gruppe „Straßen“ (fünf, dann „Mehr Straßen“). Stehen Straßen darunter, zeigt die Zielliste sechs Treffer und „Mehr Ziele“. Keine Hausnummern: Platzhalter und Leertext sagen es vorher, bei getippter Nummer steht es über den Straßen. Kein Verlauf. Eingefügte Koordinaten: Ort, Wegweiser „Navigieren“, „Punkt ansehen“. Ohne GPS: statt Wegweiser Banner „Standort fehlt“ + „Standort erlauben“ / „Startpunkt wählen“. Mit `ref`: Zeile „Start: Freiberg ✕“ über dem Wegweiser.
+**Rot über dem Wegweiser** nur, wenn der Weg von hier zu genau diesem Haus durch eine Vollsperrung führt oder das Fahrzeug nicht durchpasst; die Straße steht im Text, nie die Klinik als Subjekt („Klinik gesperrt“ hieße abgemeldet). Die letzte Prüfung eines anderen Ziels steht neutral unten („Letzte Prüfung, Weg zu …: Straße gesperrt“), höchstens 60 min und nur im selben Startbereich.
+Voll offenes Sheet verdeckt die Knöpfe auf der Karte: „Einstellungen“ steht dann neben der Suche.
+Suche aktiv: Sheet `full`, Wegweiser/Favoriten weg, nur Treffer in den Gruppen „Ziele“, „Orte“, „Straßen“ (fünf, dann „Mehr Straßen“); was am besten zur Eingabe passt, steht oben. Enter öffnet den obersten Treffer. Ist die Eingabe ein Bedarf („Schlaganfall“), stehen nur die passenden Häuser da, mit Stufe je Zeile, Überschrift „Häuser für Schlaganfall, nach Fahrzeit“. Stehen Orte oder Straßen darunter, zeigt die Zielliste sechs Treffer und „Mehr Ziele“. Keine Hausnummern: Platzhalter und Leertext sagen es vorher, bei getippter Nummer steht es über den Straßen. Kein Verlauf. Eingefügte Koordinaten: Ort, Wegweiser „Navigieren“, „Punkt ansehen“. Ohne GPS: statt Wegweiser Banner „Standort fehlt“ + „Standort erlauben“ / „Startpunkt wählen“. Mit `ref`: Zeile „Start: Freiberg ✕“ über dem Wegweiser.
 **Punkt auf der Karte** (`spot`) – half, Karte zeigt Route und Marke. Titel = Straße, sonst nächste Straße („Nahe …“ ab 60 m); Fahrzeit, km, Schilder; Ort; Sperrung/Engstelle nur falls vorhanden; Zeilen „Von hier aus suchen“, „Als Ort speichern“, „Koordinaten kopieren“; klebend der Wegweiser. Nichts davon steht in URL, Verlauf oder Fenstertitel; nach einem Neuladen ist der Punkt weg und die Ansicht sagt das.
 **Mein Standort** (`here`) – half, Karte auf den Standort. Straße in `--f-titel`, Ort in `--f-abschnitt`, Genauigkeit und Uhrzeit der Messung, dann drei Zeilen (Dezimalgrad, Grad und Minuten, UTM): Wert SC 700 22 px, ganze Zeile kopiert. Kein gelbes Element, hier fährt niemand los. Die Zahlen ändern sich erst nach echter Bewegung oder deutlich besserer Messung, damit man sie in Ruhe durchsagen kann. Auch über Tipp auf die eigene Standortmarke.
 **Ziel** – half; Karte zeigt Route:
@@ -106,6 +110,6 @@ Du, kurz, Verben auf Knöpfen. Fehler: was ist los + was tun. „ca.“ vor jede
 ## 7 Tresor in der Oberfläche (von manager-plattform, gilt für Erststart, Einstellungen, Ziel, Ort anlegen)
 - `vault.status` `broken` (`vault.problem`: key|data|version|storage): verständlich melden. `reset()` nur nach Bestätigung, mit dem Satz: alte Daten bleiben verschlüsselt liegen. `open` + Problem `missing`: „Der Browser hat deine Daten gelöscht“, Import anbieten.
 - Änderungen liefern true/false. Bei false Fehler zeigen, nie „Gespeichert“.
-- War v2 oder v3 mit PIN geschützt: nach `importLegacy(…)` aktiv eine PIN anbieten (API-Key wäre sonst schwächer geschützt).
+- War v2 oder v3 mit PIN geschützt: nach `importLegacy(…)` aktiv eine PIN anbieten (der Claude-Schlüssel wäre sonst schwächer geschützt).
 - Erststart UND Einstellungen: „Exportdatei aus Version 3 oder 2 einlesen“ mit kurzer Anleitung, immer sichtbar (iOS trennt evtl. den Speicher, `legacy()` findet dann nichts). Im Erststart unauffällig unter dem Hauptknopf.
 - `enableBio`/`unlockBio` direkt im Klick aufrufen, kein `await` davor. Beim Sperren Felder, Notizen, Markierungen und eigene Orte sofort aus offenen Ansichten entfernen; „Navigieren“ zu öffentlichen Zielen bleibt.

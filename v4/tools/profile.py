@@ -14,6 +14,8 @@ entscheid.json: Korrekturen und Entscheidungen, ohne die Recherche-Dateien anzuf
     "caps": {"herz": {"lvl": "pci", "q": […]}}                  Fähigkeit ersetzen (zurückstufen, hochstufen, neu). Zusätze (tx, cpu …) gelten
                                                                 genau so, wie sie hier stehen: Was fehlt, entfällt. `q` ist Pflicht.
   - "tel": […], "fach": […]      ersetzen die Liste ganz ([] leert sie)        "anm": "…" ersetzt die Anmerkung ("" entfernt sie)
+    "tel": [{"art": "zna", "nr": …, "q": …, "label": "Chirurgische Notaufnahme"}]   eigene Beschriftung, wenn ein Haus mehrere Nummern
+                                                                einer Art hat; die Reihenfolge bleibt, wie sie hier steht
   - "dubletten": [{"ids": ["w1", "w2"], "behalten": "w1"}]      zusammenlegen, auch über die Abstandsgrenze hinweg
                  [{"ids": ["w1"], "behalten": null}]            aus der Zielliste nehmen (kein Krankenhaus)
                  [{"ids": ["w1", "w2"], "trennen": true}]       ein Zusammenlegen oder Streichen aus a/b verhindern
@@ -29,13 +31,17 @@ Regeln
   - `stroke.lvl = "telesu"`: zertifizierte Tele-Stroke-Unit, zählt als Stroke Unit (vergibt der Prüfer über entscheid.json).
   - Dubletten werden zusammengelegt: Die gestrichene ID wird Alias (Favoriten bleiben gültig). Liegen die Einträge weit auseinander
     oder widersprechen sich a und b, bleibt alles, wie es ist. `behalten: null` heißt „kein Krankenhaus“: Der Eintrag fällt aus der Zielliste.
+  - Die Anmerkung (`anm`) ist Text für den Nutzer im Steckbrief: ein bis zwei Sätze, je Haus einmal. Sagen a und b Verschiedenes,
+    gilt a (Krankenhausplan), b steht im Bericht; nie wird aneinandergehängt. Wiederkehrende Sätze der Recherche, die dem Nutzer nichts
+    sagen oder schon in den Fähigkeiten stehen, entfallen (ANM_RULES). Was nach Arbeitsnotiz klingt, zu lang ist oder eine Adresse
+    enthält (ANM_NOTE), meldet der Bericht unter „Anmerkungen prüfen“; der Einzeltest lässt so etwas nicht durch.
   - Über V4.md hinaus verstanden: `er_q`, `fach_q` (Quellen zu Notaufnahme und Fachabteilungen), `brand.lvl = "kinder"` (Zentrum nur für
     brandverletzte Kinder und Jugendliche).
 
 profile.json (kompakt)
   {stand, quellen: [[titel, url]…], alias: {alte ID: ID}, weg: [ID…]                  weg = kein Krankenhaus, aus der Zielliste genommen
    neu: [[id, "kh", name, lat, lon, ort, adresse, info, außerhalb, notaufnahme]…]      wie data/points.json
-   h: {id: {er: 1|0, eq: [Quelle…], st: 1…3, tel: [[art, nr, Quelle|-1]…], caps: {stroke: [stufe, [Quelle…], zusatz…]}, fach: […], fq: [Quelle…], anm}}}
+   h: {id: {er: 1|0, eq: [Quelle…], st: 1…3, tel: [[art, nr, Quelle|-1, Beschriftung?]…], caps: {stroke: [stufe, [Quelle…], zusatz…]}, fach: […], fq: [Quelle…], anm}}}
   Quelle = Index in `quellen`. Felder ohne Inhalt fehlen.
 """
 import json, math, re, sys, datetime
@@ -60,6 +66,29 @@ CAPS = {
 WEAK = {"stroke": ["tele", "ja"], "herz": ["pci"]}
 FACH = ["augen", "hno", "uro", "mkg", "gyn", "neuro", "haut", "gefaess", "herzchir", "kinderchir"]
 TEL = ["zna", "kinder", "kreisssaal", "zentrale"]
+# Anmerkungen: Sätze der Recherche, die für den Nutzer entfallen oder anders heißen (Muster, Ersatz)
+ANM_RULES = [
+    (re.compile(r"\s*Im Krankenhausplan als Traumazentrum ausgewiesen\."), ""),          # steht als Fähigkeit mit Quelle im Steckbrief
+    (re.compile(r"\s*Notfallversorgung Kinder: Modul Stufe \d\."), ""),                  # Plansprache; die Kinderklinik steht als Fähigkeit da
+    (re.compile(r"Als Belegabteilung: ([^.]+)\."), r"Nur als Belegabteilung: \1."),
+]
+# Woran eine Arbeitsnotiz zu erkennen ist: Vorbehalte der Recherche, Adressen, zusammengehängte Texte
+ANM_NOTE = re.compile(r"Suchmaschine|gegenprüfen|ungeprüft|zweitbestätigt|nicht direkt abrufbar|Abruftag|https?://| / |\bDSG:|daher nicht geführt", re.I)
+ANM_MAX = 220
+
+
+def note(text):
+    """Anmerkung für den Nutzer: bekannte Recherche-Sätze entfernen oder umformulieren"""
+    for pattern, new in ANM_RULES: text = pattern.sub(new, text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def note_doubt(text):
+    """Grund, warum eine Anmerkung noch einmal angesehen werden sollte, oder None"""
+    if ANM_NOTE.search(text): return "klingt nach Arbeitsnotiz"
+    if len(text) > ANM_MAX: return f"länger als {ANM_MAX} Zeichen"
+    if len(re.findall(r"[.!?](?=\s+[A-ZÄÖÜ„]|$)", text)) > 2: return "mehr als zwei Sätze"
+    return None
 FOREIGN = re.compile(r"nemocnice|szpital|léčeb|lázně|zakład|pečovatel|ośrodek|pogotowie|centrum medyczne|územní|hospic v ", re.I)
 ER_WORDS = re.compile(r"^(Notaufnahme|keine (allgemeine )?Notaufnahme.*|Fachklinik ohne allgemeine Notaufnahme)$")
 NEEDS = {"Notaufnahme": lambda h: h.get("er") == 1, "Schlaganfall (Stroke Unit)": lambda h: h.get("caps", {}).get("stroke", ["tele"])[0] != "tele",
@@ -105,6 +134,7 @@ class Merge:
         self.sources, self.src_index = [], {}   # [[titel, url]], url → index
         self.conflicts, self.single, self.dropped, self.notes, self.dups, self.new, self.changes, self.decided = [], [], [], [], [], [], [], []
         self.gone = {}                          # ID → Grund: kein Krankenhaus
+        self.anm_check = []                     # Anmerkungen, die nach Arbeitsnotiz klingen oder zu lang sind
 
     # ---------- Quellen ----------
     def source(self, q, own):
@@ -169,7 +199,8 @@ class Merge:
             if not isinstance(t, dict) or t.get("art") not in TEL or not re.match(r"^(\+|0)[\d /()-]{5,24}$", nr):
                 self.dropped.append(f"{who}: {name}: Telefon `{json.dumps(t, ensure_ascii=False)}` nicht verwertbar"); continue
             i = self.source(t.get("q"), own)
-            tel.append([t["art"], nr, -1 if i is None else i])
+            label = re.sub(r"\s+", " ", str(t.get("label") or "")).strip()[:40]
+            tel.append([t["art"], nr, -1 if i is None else i] + ([label] if label else []))
         if tel or final and "tel" in k: e["tel"] = tel
         caps = {}
         for key, c in (k.get("caps") or {}).items():
@@ -302,10 +333,11 @@ class Merge:
             if v: h["st"] = v
         tel, last = {}, next((e for e in entries if e["who"] == "entscheid"), {})
         for e in ([last] if "tel" in last else entries):
-            for art, nr, q in e.get("tel", []):
+            for art, nr, q, *label in e.get("tel", []):
                 key = (art, re.sub(r"\D", "", nr).lstrip("0").removeprefix("49"))
-                if key not in tel or (tel[key][2] < 0 <= q): tel[key] = [art, nr, q]
-        if tel: h["tel"] = sorted(tel.values(), key=lambda t: (TEL.index(t[0]), t[1]))
+                if key not in tel or (tel[key][2] < 0 <= q): tel[key] = [art, nr, q, *label]
+        # Entschiedene Listen behalten ihre Reihenfolge (stabil sortiert), sonst nach Nummer
+        if tel: h["tel"] = sorted(tel.values(), key=lambda t: (TEL.index(t[0]), "" if "tel" in last else t[1]))
         caps = {}
         for key, (levels, flags) in CAPS.items():
             got = {e["who"]: e["caps"][key] for e in entries if key in e.get("caps", {})}
@@ -338,8 +370,13 @@ class Merge:
             h["fach"] = fach
             fq = sorted({i for e in entries for i in e.get("fq", [])})
             if fq: h["fq"] = fq
-        anm = list(dict.fromkeys(e["anm"] for e in ([last] if "anm" in last else entries) if e.get("anm")))
-        if anm: h["anm"] = " / ".join(anm)[:800]
+        # Anmerkung: Text für den Nutzer, je Haus einmal. Nie aneinanderhängen: Bei zwei verschiedenen gilt a, b steht im Bericht.
+        anm = list(dict.fromkeys(filter(None, (note(e["anm"]) for e in ([last] if "anm" in last else entries) if e.get("anm")))))
+        if anm:
+            h["anm"] = anm[0]
+            if len(anm) > 1: self.notes.append(f"{self.label(pid)}: Anmerkung nur aus der ersten Recherche übernommen; nicht übernommen: „{'“, „'.join(anm[1:])}“")
+            doubt = note_doubt(anm[0])
+            if doubt: self.anm_check.append(f"{self.label(pid)}: {doubt}: „{anm[0]}“")
         return h
 
     def run(self):
@@ -399,6 +436,7 @@ class Merge:
         section("Neue Häuser (fehlten in der Zielliste)", [f"`{r[0]}` {r[2]}, {r[5]} · {r[6]} · {'außerhalb Sachsens' if r[8] else 'Sachsen'}" for r in out["neu"]])
         section("Entschieden über entscheid.json", self.decided)
         section("Verworfen oder nicht verwertbar", self.dropped)
+        section("Anmerkungen prüfen (über entscheid.json kürzen oder streichen)", self.anm_check)
         section("Hinweise", self.notes)
         per = {}
         for x in self.single:
@@ -424,7 +462,7 @@ def main(argv):
     report = Path(opt.get("--bericht", src / "widersprueche.md"))
     if files or report.exists(): report.write_text(m.report(out))
     print(f"{target}: {len(out['h'])} Häuser, {len(out['quellen'])} Quellen, {len(out['alias'])} Alias, {len(out['weg'])} gestrichen, {len(out['neu'])} neu, {target.stat().st_size} Byte")
-    print(f"{len(m.conflicts)} Widersprüche, {len(m.changes)} Änderungen Notaufnahme, {len(m.dropped)} verworfen → {report}")
+    print(f"{len(m.conflicts)} Widersprüche, {len(m.changes)} Änderungen Notaufnahme, {len(m.dropped)} verworfen, {len(m.anm_check)} Anmerkungen zu prüfen → {report}")
 
 
 if __name__ == "__main__":

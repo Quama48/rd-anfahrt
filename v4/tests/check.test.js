@@ -115,6 +115,11 @@ async function test(name, opt, fn) {
     assert.equal((await p.evaluate(() => check.works())).filter(w => w.src === 'autobahn').length, 4);
   });
   await test('Autobahn gesperrt schlägt „frei“', { works: [work('zu', WEST, { isBlocked: 'true' })] }, async ({ run }) => assert.equal((await run()).level, 'sperrung'));
+  await test('Amtstexte lesbar', { works: [work('Uhyst - Oberlausitz', WEST, { subtitle: 'Dresden -> Görlitz', description: ['A4: Dresden -> Görlitz, zwischen 0.6 km hinter AK Chemnitz und 4.3 km vor AK Schkeuditzer Kreuz', 'Länge: 0.36 km | Maximale Durchfahrtsbreite: 3.25 m', 'A4-West, FBE zw. AS Ohorn bis AS Burkau, RiFa Görlitz', 'GST, BM'] })] }, async ({ run }) => {
+    const [w] = (await run()).rec.autobahn;
+    assert.deepEqual([w.title, w.sub], ['A4: Uhyst – Oberlausitz', 'Dresden → Görlitz']);
+    assert.equal(w.text, 'zwischen 0,6 km hinter Autobahnkreuz Chemnitz und 4,3 km vor Schkeuditzer Kreuz · Länge: 0,36 km, Maximale Durchfahrtsbreite: 3,25 m · A4-West, Fahrbahnerneuerung zwischen Anschlussstelle Ohorn bis Anschlussstelle Burkau, Richtungsfahrbahn Görlitz · GST, BM');
+  });
   await test('Durchfahrt zu schmal', { works: [work('eng', WEST, { description: ['Länge: 1 km | Maximale Durchfahrtsbreite: 2.5 m'] })] }, async ({ run }) => {
     const r = await run(); assert.equal(r.level, 'sperrung'); assert.equal(r.title, 'Fahrzeug passt nicht durch'); assert.equal(r.rec.autobahn[0].narrow, 2.5);
   });
@@ -125,10 +130,31 @@ async function test(name, opt, fn) {
   });
   await test('Landesdaten veraltet: unvollständig, Rest läuft', { stand: iso(-4) }, async ({ run, sent }) => {
     const { rec, level } = await run(); assert.equal(level, 'partial'); assert.equal(sent.length, 1); assert.equal(rec.result.ergebnis, 'frei');
-    assert.equal(rec.warnings.length, 1); assert.match(rec.warnings[0], /^Amtliche Sperrungen: Stand \d\d\.\d\d\.$/);
+    assert.equal(rec.warnings.length, 1); assert.match(rec.warnings[0], /^Amtliche Sperrungen des Freistaats sind alt \(Stand \d\d\.\d\d\.\d{4}\)\. Die Route umfährt deshalb keine Sperrungen\.$/);
   });
-  await test('Landesdaten fehlen', { land: null }, async ({ run }) => { const r = await run(); assert.equal(r.level, 'partial'); assert.match(r.rec.warnings[0], /nicht verfügbar/); });
-  await test('Autobahn teilweise nicht erreichbar', { abFail: true }, async ({ run }) => { const r = await run(); assert.equal(r.level, 'partial'); assert.match(r.rec.warnings[0], /A17/); });
+  await test('Landesdaten fehlen', { land: null }, async ({ run }) => { const r = await run(); assert.equal(r.level, 'partial'); assert.equal(r.rec.warnings[0], 'Amtliche Sperrungen des Freistaats konnten nicht geladen werden.'); });
+  await test('Autobahn teilweise nicht erreichbar', { abFail: true }, async ({ run }) => { const r = await run(); assert.equal(r.level, 'partial'); assert.equal(r.rec.warnings[0], 'Autobahn-Meldungen fehlen für A 17: Der Dienst hat nicht geantwortet.'); });
+  // M11: Ohne Netz muss dastehen, dass Meldungen fehlen oder von wann sie sind
+  await test('ohne Netz: Autobahn-Meldungen aus dem Speicher stehen mit Uhrzeit da', { key: '', works: [work('hin', WEST)] }, async ({ run, p }) => {
+    await run(); await p.evaluate(() => set({ online: false }));
+    const r = await run({ force: true });
+    assert.equal(r.rec.autobahn.length, 1); assert.equal(r.title, 'Prüfung unvollständig');
+    assert.match(r.rec.warnings.join('|'), /Kein Netz: Autobahn-Meldungen sind von \d\d:\d\d Uhr, neuere fehlen\./);
+  });
+  await test('ohne Netz: nichts geladen, beides steht im Ergebnis', { key: '', abFail: true, land: null }, async ({ run, p }) => {
+    await p.evaluate(() => set({ online: false }));
+    const r = await run(); assert.equal(r.title, 'Prüfung unvollständig');
+    assert.deepEqual(r.rec.warnings.slice(0, 2), ['Kein Netz: Autobahn-Meldungen konnten nicht geladen werden.', 'Kein Netz: Amtliche Sperrungen des Freistaats konnten nicht geladen werden.']);
+  });
+  await test('Autobahn: Rampe neben der Gegenfahrbahn zählt nicht, doppelte Meldung steht einmal', {
+    route: { ...ROUTE, coords: [[51.053217, 13.704389], [51.06, 13.60], [51.06, 13.50], [51.0605, 13.5008], [51.063, 13.5008], [51.05, 13.45]] },
+    works: [work('gegen', line([51.0603, 13.48], [51.0603, 13.52])), work('a', WEST, { title: 'A4 | X - Y', description: ['Länge: 1 km | Maximale Durchfahrtsbreite: 5 m'] }), work('b', WEST, { title: 'A4 | X - Y', description: ['Länge: 1 km | Maximale Durchfahrtsbreite: 2.5 m'] })],
+  }, async ({ run }) => {
+    const { rec } = await run(); assert.deepEqual(rec.autobahn.map(w => [w.id, w.narrow]), [['b', 2.5]]);
+  });
+  await test('Umfahrene Sperrung steht nicht auf der Strecke', { land: [sperre('auf', [AUF]), sperre('durch', [[[51.06, 13.58], [51.06, 13.56]]])], route: { ...ROUTE, clear: ['auf', 'weit weg'] } }, async ({ run }) => {
+    const { rec, title } = await run(); assert.deepEqual(rec.land.map(w => w.title), ['B 173 Geheimgasse, Wilsdruff']); assert.match(rec.land[0].id, /durch/); assert.equal(title, 'Straße auf der Strecke gesperrt');
+  });
   await test('ohne Router: Luftlinie, gekennzeichnet', { route: null }, async ({ run, sent }) => {
     const r = await run(); assert.equal(r.level, 'partial'); assert.equal(r.rec.exact, false); assert.match(sent[0].body, /Luftlinie: ca\./); assert.match(r.rec.warnings[0], /Luftlinie/);
   });
@@ -139,7 +165,7 @@ async function test(name, opt, fn) {
   });
 
   await test('Claude: Sperrung, Hinweis, fremder Link', { claude: [reply({ ergebnis: 'sperrung', meldungen: [meldung({ art: 'Vollsperrung' }), meldung({ quelle: 'javascript:alert(1)' }), meldung({ quelle: 'https://erfunden.de/x' })] })] }, async ({ run }) => {
-    const r = await run(); assert.equal(r.level, 'sperrung'); assert.equal(r.title, 'Sperrung gemeldet');
+    const r = await run(); assert.equal(r.level, 'sperrung'); assert.equal(r.title, 'Straße auf der Strecke gesperrt');
     assert.deepEqual(r.rec.result.meldungen.map(m => m.url), [URL_OK, '', '']); assert.match(r.rec.warnings.join(), /ohne bestätigten/);
   });
   await test('Claude: „frei“ ohne Suche oder Quelle zählt nicht', { claude: [reply({ ergebnis: 'frei', meldungen: [] }, { usage: usage(0, 0), content: [{ type: 'text', text: '{"ergebnis":"frei","meldungen":[]}' }] })] }, async ({ run }) => assert.equal((await run()).level, 'partial'));
@@ -157,7 +183,7 @@ async function test(name, opt, fn) {
     assert.equal(await p.evaluate(() => localStorage['rd4.noFetch']), '["blick.de"]');
   });
   await test('400 festes Format abgelehnt: ohne weiter', { claude: [fail(400, 'output_config.format: not supported'), FREI] }, async ({ run, sent }) => { assert.equal((await run()).level, 'frei'); assert.equal(JSON.parse(sent[1].body).output_config.format, undefined); });
-  for (const [status, msg, re] of [[401, 'invalid x-api-key ' + KEY, /Key ungültig/], [429, 'rate limit', /limit erreicht/], [400, 'Your credit balance is too low', /Guthaben/], [529, 'Overloaded', /überlastet/]])
+  for (const [status, msg, re] of [[401, 'invalid x-api-key ' + KEY, /Schlüssel ist ungültig/], [429, 'rate limit', /limit erreicht/], [400, 'Your credit balance is too low', /Guthaben/], [529, 'Overloaded', /überlastet/]])
     await test(`HTTP ${status}: ${msg.slice(0, 18)}`, { claude: [fail(status, msg)] }, async ({ run, sent, p }) => {
       const r = await run(); assert.equal(sent.length, 1); assert.equal(r.level, 'partial'); assert.match(r.rec.error, re);
       assert.ok(!(await p.evaluate(() => JSON.stringify([check.diagnosis(), localStorage]))).includes(KEY), 'Key sichtbar');

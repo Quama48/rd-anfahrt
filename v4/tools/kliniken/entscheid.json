@@ -24,6 +24,14 @@
   "tnwos": {
    "titel": "TraumaNetzwerk Ostsachsen, Netzwerkpartner, abgerufen 26.12.2026",
    "url": "https://leiteinrichtung-tnw-os.de/netzwerkpartner/"
+  },
+  "dkvukl": {
+   "titel": "Deutsches Krankenhaus-Verzeichnis, Universitätsklinikum Leipzig (Angaben des Hauses im Qualitätsbericht), abgerufen 26.12.2026",
+   "url": "https://www.deutsches-krankenhaus-verzeichnis.de/app/portrait/fa8fbc89fda6cc91/start"
+  },
+  "ukdzna": {
+   "titel": "Universitätsklinikum Dresden, Notaufnahme, abgerufen 26.12.2026",
+   "url": "https://www.uniklinikum-dresden.de/de/notaufnahme"
   }
  },
  "kliniken": [
@@ -39,7 +47,7 @@
      ]
     }
    },
-   "anm": "DSG-zertifiziert als telemedizinisch vernetzte Stroke Unit (gültig bis 16.09.2028)"
+   "anm": ""
   },
   {
    "id": "w189403676",
@@ -49,7 +57,7 @@
     "stroke": null
    },
    "tel": [],
-   "anm": "Keine Notaufnahme mehr, nur Akutambulanz Mo–Fr 8–18 Uhr. Intensivstation und Herzkatheter seit August 2026 geschlossen. Notaufnahme des Klinikums: Zittau."
+   "anm": "Keine Notaufnahme mehr, nur Akutambulanz Mo–Fr 8–18 Uhr; Intensivstation und Herzkatheter seit August 2026 geschlossen. Notaufnahme des Klinikums: Zittau."
   },
   {
    "id": "w74130654",
@@ -64,7 +72,7 @@
      ]
     }
    },
-   "anm": "Herzkatheter: 24-h-Bereitschaft in Zittau nicht belegt (die alte Angabe galt für Ebersbach, Labor dort geschlossen). Notfallversorgung Kinder: Modul Stufe 2."
+   "anm": "Herzkatheter: 24-h-Bereitschaft in Zittau nicht belegt, die frühere Angabe galt für das geschlossene Labor in Ebersbach."
   },
   {
    "id": "w324754549",
@@ -79,7 +87,7 @@
      ]
     }
    },
-   "anm": "Herzkatheter vorhanden, 24-h-Bereitschaft nur aus einer Selbstauskunft bekannt. Als Belegabteilung: Urologie, Gynäkologie."
+   "anm": "Herzkatheter: 24-h-Bereitschaft nur laut eigener Angabe des Hauses. Nur als Belegabteilung: Urologie, Gynäkologie."
   },
   {
    "id": "w143475661",
@@ -94,7 +102,7 @@
     },
     "trauma": null
    },
-   "anm": "Herzkatheter vorhanden, 24-h-Bereitschaft nur aus einer Selbstauskunft bekannt. Traumazentrum (lokal) nicht zweitbestätigt, daher nicht geführt."
+   "anm": "Herzkatheter: 24-h-Bereitschaft nur laut eigener Angabe des Hauses. Ein lokales Traumazentrum nennt nur eine Quelle, deshalb steht es hier nicht."
   },
   {
    "id": "w133196882",
@@ -114,7 +122,7 @@
      ]
     }
    },
-   "anm": "Herzkatheter rund um die Uhr seit 01.11.2026. Notfallversorgung Kinder: Modul Stufe 1."
+   "anm": "Herzkatheter rund um die Uhr seit 01.11.2026."
   },
   {
    "id": "w26480964",
@@ -130,7 +138,7 @@
      "cpu": true
     }
    },
-   "anm": "Chest Pain Unit seit 12.09.2025 zertifiziert, Herzkatheterteam rund um die Uhr laut Klinik (2026)"
+   "anm": ""
   },
   {
    "id": "w18117043",
@@ -144,7 +152,7 @@
      ]
     }
    },
-   "anm": "Traumazentrum: Klinikseite „regional“, Deutsches Krankenhaus-Verzeichnis „lokal“, daher als lokal geführt. Kinder-Notfallambulanz nicht für chirurgische Fälle. Als Belegabteilung: Augen, HNO."
+   "anm": "Die Klinik selbst nennt sich regionales Traumazentrum. Kinder-Notfallambulanz nicht für chirurgische Fälle; Augen und HNO nur als Belegabteilung."
   },
   {
    "id": "w37030783",
@@ -153,7 +161,7 @@
    "caps": {
     "trauma": null
    },
-   "anm": "„Lokales Traumazentrum“ steht nur auf der Klinikseite, nicht in der Liste des Traumanetzwerks, daher nicht geführt."
+   "anm": "Die Klinik nennt sich lokales Traumazentrum, in der Liste des Traumanetzwerks steht sie nicht."
   },
   {
    "id": "w87442055",
@@ -162,7 +170,7 @@
    "caps": {
     "trauma": null
    },
-   "anm": "Traumazentrum (lokal) nicht zweitbestätigt, daher nicht geführt."
+   "anm": "Ein lokales Traumazentrum nennt nur eine Quelle, deshalb steht es hier nicht."
   },
   {
    "id": "w162129467",
@@ -176,13 +184,13 @@
      ]
     }
    },
-   "anm": "Schlaganfall: nur Telemedizin (SOS-NET). Der Krankenhausplan nennt eine Stroke Unit, die Klinik nicht."
+   "anm": "Der Krankenhausplan nennt eine Stroke Unit, die Klinik selbst nur die Telemedizin (SOS-NET)."
   },
   {
    "id": "w42807680",
    "name": "Kreiskrankenhaus Zschopau",
    "ort": "Zschopau",
-   "anm": "Kreißsaal schließt Mitte 2027 (Beschluss Oktober 2026), bis dahin offen. Stroke Unit laut Krankenhausplan und Klinikseite, nicht DSG-zertifiziert, wenige Fälle. Keine Kinderklinik im Haus."
+   "anm": "Kreißsaal schließt Mitte 2027, bis dahin offen. Keine Kinderklinik im Haus."
   },
   {
    "id": "w232633239",
@@ -190,9 +198,9 @@
    "ort": "Dresden",
    "caps": {
     "geburt": {
-     "lvl": "klinik",
+     "lvl": "schwerpunkt",
      "q": [
-      "khp"
+      "pnz"
      ]
     }
    },
@@ -204,9 +212,9 @@
    "ort": "Werdau",
    "caps": {
     "geburt": {
-     "lvl": "klinik",
+     "lvl": "schwerpunkt",
      "q": [
-      "khp"
+      "pnz"
      ]
     }
    },
@@ -278,7 +286,7 @@
      ]
     }
    },
-   "anm": "Thrombektomie: Verzeichnis nennt Kooperation mit der Universität Halle, im Haus nicht gesichert"
+   "anm": "Thrombektomie im Haus nicht gesichert, das Verzeichnis nennt eine Kooperation mit dem Universitätsklinikum Halle."
   },
   {
    "id": "w1353805061",
@@ -337,7 +345,14 @@
     {
      "art": "zna",
      "nr": "+49 351 458-7050",
-     "q": "https://www.uniklinikum-dresden.de/de/notaufnahme"
+     "q": "ukdzna",
+     "label": "Chirurgische Notaufnahme"
+    },
+    {
+     "art": "zna",
+     "nr": "+49 351 458-2221",
+     "q": "ukdzna",
+     "label": "Internistische Notaufnahme"
     },
     {
      "art": "kinder",
@@ -347,15 +362,142 @@
     {
      "art": "kreisssaal",
      "nr": "+49 351 458-2365",
-     "q": "https://www.uniklinikum-dresden.de/de/notaufnahme"
+     "q": "ukdzna"
     },
     {
      "art": "zentrale",
      "nr": "+49 351 458-0",
-     "q": "https://www.uniklinikum-dresden.de/de/das-klinikum/kliniken-polikliniken-institute/kik/patienten-besucher/notfallnummern"
+     "q": "ukdzna"
     }
    ],
-   "anm": "Herznotfälle: Das Herzzentrum Dresden liegt auf demselben Gelände (Fetscherstraße 76) und hat den Herzkatheter rund um die Uhr sowie eine eigene Anlaufstelle (Brustschmerzzentrum). Notfallversorgung Kinder: Modul Stufe 3."
+   "anm": "Notaufnahme Haus 32: Chirurgie, Neurologie, HNO, Augen; Haus 27: Innere, Urologie, Haut; Haus 21: Kinder und Kreißsaal. Herznotfälle nimmt das Herzzentrum Dresden auf demselben Gelände (Fetscherstraße 76)."
+  },
+  {
+   "id": "r5333051",
+   "name": "Städtisches Klinikum St. Georg",
+   "ort": "Leipzig",
+   "anm": "Schwerbrandverletzte: nur Erwachsene. Die Nummer der Notaufnahme gilt auch für Kinder."
+  },
+  {
+   "id": "w131823815",
+   "name": "Medizinische Universität Lausitz – Carl Thiem",
+   "ort": "Cottbus",
+   "anm": ""
+  },
+  {
+   "id": "w164779980",
+   "name": "Krankenhaus Küchwald",
+   "ort": "Chemnitz",
+   "anm": "Kardiologisches Zentrum des Klinikums Chemnitz mit Herzkatheter und Chest Pain Unit. Allgemeine Notaufnahme: Flemmingstraße 2."
+  },
+  {
+   "id": "w199053738",
+   "name": "Helios Vogtland-Klinikum Plauen",
+   "ort": "Plauen",
+   "anm": "Thrombektomie nicht rund um die Uhr. Nur als Belegabteilung: MKG."
+  },
+  {
+   "id": "w209237561",
+   "name": "Klinikum Weißer Hirsch",
+   "ort": "Dresden",
+   "anm": "Innere Medizin und Kardiologie sind seit 23.12.2026 nicht mehr am Standort (jetzt Dresden-Neustadt/Trachau): Herznotfälle hier nicht mehr anfahren."
+  },
+  {
+   "id": "w23035602",
+   "name": "Klinikum Flemmingstraße",
+   "ort": "Chemnitz",
+   "anm": "Herzkatheter und Chest Pain Unit liegen am Standort Küchwald (Bürgerstraße 2). Kreißsaal: Flemmingstraße 4, Haus C; Kindernotfälle: Flemmingstraße 4, tags Haus B, nachts Haus D."
+  },
+  {
+   "id": "w24733974",
+   "name": "BG Klinikum Bergmannstrost Halle (Saale)",
+   "ort": "Halle (Saale)",
+   "anm": "Schwerbrandverletzte: nur Erwachsene."
+  },
+  {
+   "id": "w26383640",
+   "name": "Universitätsklinikum Halle (Saale)",
+   "ort": "Halle (Saale)",
+   "anm": ""
+  },
+  {
+   "id": "w265966761",
+   "name": "HELIOS Klinik Leisnig",
+   "ort": "Leisnig",
+   "anm": "Anmeldung Polytrauma: 034321 8-2807."
+  },
+  {
+   "id": "w290598921",
+   "name": "St. Johannes Krankenhaus",
+   "ort": "Kamenz",
+   "anm": "Geburtshilfe schließt zum Jahresende 2026, deshalb steht hier kein Kreißsaal."
+  },
+  {
+   "id": "w397312810",
+   "name": "Klinik Eilenburg",
+   "ort": "Eilenburg",
+   "anm": "Geburtshilfe ohne Kinderklinik im Haus. Nur als Belegabteilung: HNO."
+  },
+  {
+   "id": "w400738359",
+   "name": "Evangelisches Diakonissenkrankenhaus Leipzig",
+   "ort": "Leipzig",
+   "anm": "Die Notaufnahme erreichst du über die Hauptnummer. Nur als Belegabteilung: Urologie, HNO."
+  },
+  {
+   "id": "w402967441",
+   "name": "Universitätsklinikum Leipzig",
+   "ort": "Leipzig",
+   "anm": "",
+   "tel": [
+    {
+     "art": "zentrale",
+     "nr": "+49 341 97-109",
+     "q": "dkvukl"
+    }
+   ]
+  },
+  {
+   "id": "w43137382",
+   "name": "Kreiskrankenhaus Delitzsch",
+   "ort": "Delitzsch",
+   "anm": "Nur als Belegabteilung: HNO."
+  },
+  {
+   "id": "w44687805",
+   "name": "Helios Klinikum Aue",
+   "ort": "Aue-Bad Schlema",
+   "anm": "Nur als Belegabteilung: MKG."
+  },
+  {
+   "id": "w573225357",
+   "name": "Herzzentrum Leipzig",
+   "ort": "Leipzig",
+   "anm": "Herzfachklinik, keine allgemeine Notaufnahme. Die Nummer der Notaufnahme ist die 24-h-Hotline der Chest Pain Unit."
+  },
+  {
+   "id": "w686464216",
+   "name": "Städtisches Klinikum Dessau - Standort Auenweg",
+   "ort": "Dessau-Roßlau",
+   "anm": "Keine zertifizierte Stroke Unit; Thrombektomie laut Deutschem Krankenhaus-Verzeichnis rund um die Uhr."
+  },
+  {
+   "id": "w776357436",
+   "name": "Elblandklinikum Meißen",
+   "ort": "Meißen",
+   "anm": ""
+  },
+  {
+   "id": "w32611814",
+   "name": "DRK Krankenhaus Chemnitz-Rabenstein",
+   "ort": "Chemnitz",
+   "anm": "Notaufnahme laut Haus rund um die Uhr für alle Notfälle."
+  },
+  {
+   "id": "w901111331",
+   "name": "Waldkrankenhaus Bad Düben",
+   "ort": "Bad Düben",
+   "anm": "Fachklinik für Orthopädie mit eigener Notaufnahme rund um die Uhr (laut Haus, Stand 2022). Keine allgemeine Notfallstufe."
   }
  ]
 }

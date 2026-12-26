@@ -52,15 +52,42 @@ const points = () => catalog?.points || [];
 const drawPoints = () => app.map.setPoints(app.view.name === 'home' && app.mapPoints || points(), { favs: vaultMod?.data?.favs || [], times: state.times });
 on(['times', 'mappoints'], drawPoints);
 on('view', () => { if (app.mapPoints) drawPoints(); });
-// Gerechnet wird zur Zufahrt (catalog.target), genau wie in der Zielansicht, sonst zeigen beide verschiedene Minuten
-let goals = null;
-const targets = () => goals ??= points().map(p => { const t = catalog.target(p.id) || p; return { id: p.id, cat: p.cat, outside: p.outside, lat: t.lat, lon: t.lon }; });
+// Gerechnet wird zur Zufahrt (catalog.target), genau wie in der Zielansicht, sonst zeigen beide verschiedene Minuten.
+// Hat ein Bedarf im Haus einen eigenen Eingang (Kindernotaufnahme), rechnet derselbe Lauf auch dorthin: Der Wegweiser zeigt
+// die Zeit zu der Tür, zu der er führt. Diese Zeiten stehen zusätzlich unter „<id>@<lat>,<lon>“ in state.times.
+let goals = null, doors = new Map(), raw = null;   // doors: Bedarf → [[Haus, Schlüssel der Zeit zum eigenen Eingang]]; raw: Zeiten ohne Bedarf
+function targets() {
+  if (goals) return goals;
+  goals = points().map(p => { const t = catalog.target(p.id) || p; return { id: p.id, cat: p.cat, outside: p.outside, lat: t.lat, lon: t.lon }; });
+  doors = new Map(); const seen = new Set();
+  for (const n of catalog.NEEDS || []) {
+    if (n.key === 'zna') continue;
+    const list = [];
+    for (const { point: p, target: t } of catalog.nextFor?.(n.key, origin(), null, 1e9) || []) {
+      const usual = catalog.target(p.id) || p;
+      if (!t || t.lat === usual.lat && t.lon === usual.lon) continue;
+      const id = `${p.id}@${t.lat},${t.lon}`; list.push([p.id, id]);
+      if (!seen.has(id)) { seen.add(id); goals.push({ id, cat: p.cat, outside: p.outside, lat: t.lat, lon: t.lon }); }
+    }
+    if (list.length) doors.set(n.key, list);
+  }
+  return goals;
+}
+/** Zeiten für den gewählten Bedarf: Häuser mit eigenem Eingang dafür zählen bis dorthin */
+function shown() {
+  const list = raw && doors.get(state.need); if (!list) return raw;
+  const t = new Map(raw);
+  for (const [id, key] of list) { const x = raw.get(key); if (x) t.set(id, x); }
+  return t;
+}
+// Steht vor allen Ansichten in der Reihe: Wechselt der Bedarf, sehen sie gleich die passenden Zeiten, ohne neu zu rechnen
+on('need', () => { if (raw && state.times) set({ times: shown() }); });
 async function times() {
   clearTimeout(timer); timer = 0;
   const o = origin(); if (!router || !o || !points().length) return;
   if (running) { again = true; return; }
   running = true; const at = from = { lat: o.lat, lon: o.lon, heading: o.heading }; lastRun = Date.now();
-  try { const t = await router.times(at, targets(), { vh: state.settings.vh, vw: state.settings.vw }), n = origin(); if (t && n && dist(n, at) < 3) set({ times: t }); }
+  try { const t = await router.times(at, targets(), { vh: state.settings.vh, vw: state.settings.vw }), n = origin(); if (t && n && dist(n, at) < 3) { raw = t; set({ times: shown() }); } }
   catch (e) { console.error('Fahrzeiten', e); }
   running = false; if (again) { again = false; times(); }
 }
@@ -106,7 +133,8 @@ on('settings', () => { if (size() !== lastSize) { lastSize = size(); times(); } 
     const m = await load('./map/map.js'), made = await m?.createMap?.($('#map'), { theme: effTheme() });
     if (made && made.available !== false) attachMap(made); else document.documentElement.classList.add('ohne-karte');
   });
-  const roads = step('Straßennetz', async () => { const r = await mods.router; if (r && await r.ready) { await cat; router = r; times(); } });
+  // Sperrungen kommen manchmal erst nach dem Straßennetz an oder laufen ab: dann still neu rechnen, die alten Zeiten bleiben solange stehen
+  const roads = step('Straßennetz', async () => { const r = await mods.router; if (r && await r.ready) { await cat; router = r; r.onClosures?.(() => times()); times(); } });
   // Höchstens 8 s warten: Hängt ein Modul, muss der Offline-Speicher trotzdem gefüllt werden
   await Promise.race([Promise.all([cat, vault, map, roads]), new Promise(r => setTimeout(r, 8000))]);
 

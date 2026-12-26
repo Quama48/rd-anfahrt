@@ -22,7 +22,7 @@
    go('detail', { id })                 neue Seite in der History (Zurück-Wischen geht). go(name, params, { replace: true }) ersetzt.
    go('home')                           springt zur Wurzel zurück, statt sie nochmals zu stapeln.
    back()                               eine Seite zurück, notfalls Start.
-   sheet.snap('half') ; sheet.pos ; sheet.wide (linke Spalte ab 900 px)
+   sheet.snap('half') ; sheet.pos ; sheet.wide (linke Spalte ab 900 px und im Querformat am Handy)
    app.map                              immer benutzbar: Aufrufe vor dem Laden der Karte werden nachgeholt, ohne Karte passiert nichts.
    app.view                             { name, params } der aktuellen Ansicht; emit('view') bei Wechsel.
    app.startGps()                       Standort anfragen (beliebig oft aufrufbar).
@@ -42,7 +42,8 @@ import * as iconMod from './icons.js';
 export { toast };
 const ico = n => { try { return raw(iconMod.icon(n)); } catch { return ''; } };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const wideMq = matchMedia('(min-width: 900px)');
+// Quer am Handy bleibt neben einem Sheet von unten kein Platz für Karte und Knöpfe. Gleiche Bedingung in shell.css und ui.css.
+const wideMq = matchMedia('(min-width: 900px), (min-width: 560px) and (max-height: 500px)');
 const ROOT = 'home';
 
 // ---------- Karte: Stellvertreter, bis die echte da ist ----------
@@ -141,7 +142,7 @@ function measure() {
     else peek = top + (foot || safeB);
     root.style.setProperty('--foot', foot + 'px');
   }
-  peek = Math.round(Math.min(Math.max(peek, 96), H * (H < 480 ? .75 : .6)));   // Querformat: lieber weniger Karte als ein halber Wegweiser
+  peek = Math.round(Math.min(Math.max(peek, 96), H * .66));
   snaps = { peek, half: Math.min(Math.max(Math.round(H * .55), peek + 60), max), full: max };
   if (!drag) settle(!placed);
 }

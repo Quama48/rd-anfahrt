@@ -7,6 +7,7 @@ import { vault } from '../data/vault.js';
 import { router } from '../route/router.js';
 import * as autobahn from './autobahn.js';
 import * as land from './land.js';
+import { overlap, lineKm } from './match.js';
 import { ask, modelOf, netError, safeText, usage, testKey, MODELS } from './claude.js';
 
 const TTL = 3 * 3600e3;
@@ -69,6 +70,7 @@ function settle(p) {
   return Promise.race([p, new Promise(r => { timer = setTimeout(r, 20e3, null); })]).catch(() => null).finally(() => clearTimeout(timer));
 }
 const routes = new Map(); // Schlüssel → Route, auch für question()
+router.onClosures?.(() => routes.clear());   // andere Sperrungen, andere Umfahrung
 async function routeFor(key, start, point) {
   if (routes.has(key)) return routes.get(key);
   if (!await settle(router.ready)) return null;
@@ -129,6 +131,31 @@ function find(point, start) {
   return best;
 }
 
+// ---------- Amtliche Quellen ----------
+/**
+ * Autobahn-Meldungen der eigenen Fahrtrichtung. Die Linie einer Meldung läuft in Fahrtrichtung, darauf achtet schon autobahn.onRoute.
+ * Rampen laufen aber ein Stück neben der Gegenfahrbahn her: Darum zählt eine Meldung erst, wenn die Route ein echtes Stück mit ihr teilt.
+ * Dieselbe Baustelle steht oft mehrfach in den Daten (je Fahrstreifen): bleibt einmal, mit der schmalsten Durchfahrt.
+ */
+function ownSide(items, coords) {
+  const seen = new Set();
+  return items.filter(w => w.line.length < 2 || overlap(w.line, coords, { radius: 0.15, oneWay: true }) >= Math.min(0.5, lineKm(w.line) / 2))
+    .sort((a, b) => (a.width || 99) - (b.width || 99))
+    .filter(w => { const k = [w.title, w.sub, w.zeitraum, w.blocked].join('|'); return !seen.has(k) && seen.add(k); });
+}
+/** Was an amtlichen Daten fehlt oder alt ist, in ganzen Sätzen. Jeder Satz heißt: Prüfung unvollständig. */
+function gaps(ab, bis) {
+  const out = [], off = !state.online, net = off ? 'Kein Netz: ' : '';
+  if (ab.warnings.length) {
+    const roads = ab.warnings.join(' ').match(/\bA ?\d+/g) || [];
+    out.push(off || !roads.length || roads.length >= autobahn.ROADS.length ? net + 'Autobahn-Meldungen konnten nicht geladen werden.'
+      : `Autobahn-Meldungen fehlen für ${roads.map(r => r.replace(/^A ?/, 'A ')).join(', ')}: Der Dienst hat nicht geantwortet.`);
+  } else if (off && ab.t) out.push(`Kein Netz: Autobahn-Meldungen sind von ${new Date(ab.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr, neuere fehlen.`);
+  if (!bis.stand) out.push(net + 'Amtliche Sperrungen des Freistaats konnten nicht geladen werden.');
+  else if (bis.warnings.length) out.push(`Amtliche Sperrungen des Freistaats sind alt (Stand ${bis.stand}). Die Route umfährt deshalb keine Sperrungen.`);
+  return out;
+}
+
 // ---------- Prüfung ----------
 /**
  * Strecke prüfen. Gespeichertes Ergebnis (3 h) ohne neue Kosten, solange nicht `force`.
@@ -168,16 +195,17 @@ async function work(point, start, key, rec, log) {
       rec.km = Math.round(route.km);
       rec.path = route.coords.filter((_, i) => i % step === 0 || i === n - 1).map(([lat, lon]) => { const c = coarse({ lat, lon }); return [c.lat, c.lon]; });
       rec.limits = route.limits.map(({ h, w, name, lat, lon, bad }) => ({ h, w, name, lat, lon, bad: !!bad }));
-      rec.land = land.onRoute(bis.items, route.coords);
+      // Vollsperrungen, die die Route umfährt oder die nur dicht daneben liegen (Gegenfahrbahn), stehen nicht „auf der Strecke“
+      rec.land = land.onRoute(bis.items.filter(w => !(w.art === 'D' && route.clear?.includes(w.id))), route.coords);
     } else rec.warnings.push('Route nicht berechenbar. Geprüft wurde nur der Bereich um die Luftlinie, ohne Engstellen und Landesdaten.');
-    rec.autobahn = (route ? autobahn.onRoute(ab.items, route.coords, route.refs) : autobahn.nearLine(ab.items, start, destOf(point)))
+    rec.autobahn = (route ? ownSide(autobahn.onRoute(ab.items, route.coords, route.refs), route.coords) : autobahn.nearLine(ab.items, start, destOf(point)))
       .map(({ id, road, title, sub, blocked, text, zeitraum, width }) => ({ id, road, title, sub, blocked, text, zeitraum, ...(width && width < state.settings.vw + 0.1 && { narrow: width }) }));
     rec.landStand = bis.stand;
-    rec.warnings.push(...ab.warnings, ...bis.warnings);
+    rec.warnings.push(...gaps(ab, bis));
     log.push(['Amtliche Quellen', [`Autobahn GmbH: ${rec.autobahn.length} auf der Strecke`, `Baustelleninformationssystem (Stand ${bis.stand || 'fehlt'}): ${rec.land.length} auf der Strecke`, ...rec.warnings].join('\n')]);
     save(key, rec); // Amtliches sofort zeigen, Claude braucht länger
     if (vault.status === 'locked') rec.warnings.push('Tresor gesperrt, deshalb keine Websuche.');
-    else if (!apiKey) rec.warnings.push('Keine Websuche ohne API-Key. „In Claude fragen“ nutzt stattdessen dein Claude-Abo.');
+    else if (!apiKey) rec.warnings.push('Keine Websuche ohne Claude-Schlüssel. „In Claude fragen“ nutzt stattdessen dein Claude-Abo.');
     else if (!state.online) throw new Error('Kein Netz. Websuche nicht möglich.');
     else {
       const { model, restrict, domains } = state.settings;
@@ -230,7 +258,7 @@ export function officialOnly(rec) {
 /** Überschrift zum Urteil */
 export const title = rec => ({ leer: 'Amtlich nichts gemeldet, Prüfung unvollständig', hinweise: 'Amtliche Hinweise, Prüfung unvollständig' }[officialOnly(rec)] || {
   running: 'Strecke wird geprüft', frei: 'Keine Hinweise gefunden', hinweise: 'Hinweise auf der Strecke', partial: 'Prüfung unvollständig',
-  sperrung: rec && closed(rec) ? 'Sperrung gemeldet' : 'Fahrzeug passt nicht durch',
+  sperrung: rec && closed(rec) ? 'Straße auf der Strecke gesperrt' : 'Fahrzeug passt nicht durch',
 }[level(rec)] || '');
 
 // ---------- In Claude fragen ----------

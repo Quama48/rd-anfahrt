@@ -65,24 +65,45 @@ Keine.
 - `k5122012330` Sana Klinikum Zwenkau, Zwenkau · Pestalozzistraße 9, 04442 Zwenkau · Sachsen
 - `k5134912647` Michels Neurologisches Rehabilitationszentrum Leipzig, Bennewitz · Muldentalweg 1, 04828 Bennewitz · Sachsen
 
-## Entschieden über entscheid.json (42)
+## Entschieden über entscheid.json (63)
 
+- DRK Krankenhaus Chemnitz-Rabenstein, Chemnitz (`w32611814`): anm ersetzt
 - Diakomed, Hartmannsdorf (`n146511946`): anm ersetzt
+- Elblandklinikum Meißen, Meißen (`w776357436`): anm ersetzt
 - Erzgebirgsklinikum Annaberg, Annaberg-Buchholz (`w133196882`): anm ersetzt
+- Evangelisches Diakonissenkrankenhaus Leipzig, Leipzig (`w400738359`): anm ersetzt
+- HELIOS Klinik Leisnig, Leisnig (`w265966761`): anm ersetzt
+- Helios Klinikum Aue, Aue-Bad Schlema (`w44687805`): anm ersetzt
+- Helios Vogtland-Klinikum Plauen, Plauen (`w199053738`): anm ersetzt
+- Herzzentrum Leipzig, Leipzig (`w573225357`): anm ersetzt
+- Klinik Eilenburg, Eilenburg (`w397312810`): anm ersetzt
 - Klinikum Döbeln, Döbeln (`w324754549`): anm ersetzt
+- Klinikum Flemmingstraße, Chemnitz (`w23035602`): anm ersetzt
 - Klinikum Oberlausitzer Bergland, Ebersbach-Neugersdorf (`w189403676`): tel ersetzt
 - Klinikum Oberlausitzer Bergland, Ebersbach-Neugersdorf (`w189403676`): anm ersetzt
 - Klinikum Oberlausitzer Bergland, Zittau (`w74130654`): anm ersetzt
+- Klinikum Weißer Hirsch, Dresden (`w209237561`): anm ersetzt
 - Krankenhaus Bischofswerda, Bischofswerda (`w37030783`): anm ersetzt
+- Krankenhaus Küchwald, Chemnitz (`w164779980`): anm ersetzt
 - Krankenhaus St. Joseph-Stift, Dresden (`w232633239`): anm ersetzt
+- Kreiskrankenhaus Delitzsch, Delitzsch (`w43137382`): anm ersetzt
 - Kreiskrankenhaus Torgau „J. Kentmann“, Torgau (`w18117043`): anm ersetzt
 - Kreiskrankenhaus Zschopau, Zschopau (`w42807680`): anm ersetzt
 - Oberlausitz-Kliniken, Bautzen (`w162129467`): anm ersetzt
 - Pleißental-Klinik, Werdau (`w627275751`): anm ersetzt
+- St. Johannes Krankenhaus, Kamenz (`w290598921`): anm ersetzt
+- Städtisches Klinikum St. Georg, Leipzig (`r5333051`): anm ersetzt
 - Universitätsklinikum Carl Gustav Carus, Dresden (`r6205279`): tel ersetzt
 - Universitätsklinikum Carl Gustav Carus, Dresden (`r6205279`): anm ersetzt
+- Universitätsklinikum Leipzig, Leipzig (`w402967441`): tel ersetzt
+- Universitätsklinikum Leipzig, Leipzig (`w402967441`): anm ersetzt
+- Waldkrankenhaus Bad Düben, Bad Düben (`w901111331`): anm ersetzt
 - Sana Kliniken Niederlausitz,  (`w26480964`): anm ersetzt
+- Medizinische Universität Lausitz – Carl Thiem, Cottbus (`w131823815`): anm ersetzt
+- BG Klinikum Bergmannstrost Halle (Saale), Halle (Saale) (`w24733974`): anm ersetzt
+- Universitätsklinikum Halle (Saale), Halle (Saale) (`w26383640`): anm ersetzt
 - Christliches Klinikum Halle (Saale) - Standort Dölau, Halle (Saale) (`w184130233`): anm ersetzt
+- Städtisches Klinikum Dessau - Standort Auenweg, Dessau-Roßlau (`w686464216`): anm ersetzt
 - Ev. Krankenhaus Paul Gerhardt Stift, Wittenberg (`w143475661`): anm ersetzt
 - SRH Klinikum Zeitz, Zeitz (`w87442055`): anm ersetzt
 - Diakomed, Hartmannsdorf (`n146511946`): stroke = `telesu` (Recherche: b: tele)
@@ -99,18 +120,22 @@ Keine.
 - Christliches Klinikum Halle (Saale) - Standort Dölau, Halle (Saale) (`w184130233`): stroke = `ueberregional` (Recherche: b: ueberregional)
 - Klinikum Oberlausitzer Bergland, Ebersbach-Neugersdorf (`w189403676`): stroke = `entfernt` (Recherche: b: tele)
 - Klinikum Altenburger Land, Altenburg (`w206817866`): stroke = `ueberregional +tx` (Recherche: b: ueberregional)
-- Krankenhaus St. Joseph-Stift, Dresden (`w232633239`): geburt = `klinik` (Recherche: a: klinik, b: schwerpunkt)
+- Krankenhaus St. Joseph-Stift, Dresden (`w232633239`): geburt = `schwerpunkt` (Recherche: a: klinik, b: schwerpunkt)
 - Rudolf Virchow Klinikum Glauchau, Glauchau (`w233304989`): geburt = `klinik` (Recherche: a: schwerpunkt, b: klinik)
 - Sana Kliniken Niederlausitz,  (`w26480964`): herz = `pci24 +cpu` (Recherche: b: pci)
 - Klinikum Döbeln, Döbeln (`w324754549`): herz = `pci` (Recherche: a: pci, b: pci24)
 - Krankenhaus Bischofswerda, Bischofswerda (`w37030783`): trauma = `entfernt` (Recherche: b: ltz)
-- Pleißental-Klinik, Werdau (`w627275751`): geburt = `klinik` (Recherche: a: klinik, b: schwerpunkt)
+- Pleißental-Klinik, Werdau (`w627275751`): geburt = `schwerpunkt` (Recherche: a: klinik, b: schwerpunkt)
 - SRH Wald-Klinikum Gera, Gera (`w706095879`): stroke = `ueberregional +tx` (Recherche: b: ueberregional)
 - SRH Wald-Klinikum Gera, Gera (`w706095879`): herz = `pci24` (Recherche: nichts)
 - Klinikum Oberlausitzer Bergland, Zittau (`w74130654`): herz = `pci` (Recherche: a: pci, b: pci24)
 - SRH Klinikum Zeitz, Zeitz (`w87442055`): trauma = `entfernt` (Recherche: b: ltz)
 
 ## Verworfen oder nicht verwertbar (0)
+
+Keine.
+
+## Anmerkungen prüfen (über entscheid.json kürzen oder streichen) (0)
 
 Keine.
 
