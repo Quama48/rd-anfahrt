@@ -172,7 +172,7 @@ async function test(name, fn, opt) {
 
   await test('Übernahme aus echtem v2- und v1-Stand', async ctx => {
     // v2 mit seinem eigenen Code füllen
-    const old = await ctx.newPage(); await old.goto(BASE + '/v2/'); await old.waitForFunction(() => S.points.length && S.kliniken);
+    const old = await ctx.newPage(); await old.goto(BASE + '/_alt/v2/'); await old.waitForFunction(() => S.points.length && S.kliniken);
     const want = await old.evaluate(async ({ KEY, PIN }) => {
       await setPin(PIN, { apiKey: KEY, own: [{ id: 'uv2a', name: 'Wache <b>X</b>', cat: 'rw', lat: 51.1, lon: 13.8, addr: 'A', note: 'n1', ort: 'Dresden' }, { id: 'uv2b', name: 'Sonst', cat: 'sonst', lat: 51, lon: 13, addr: '', note: '', ort: '' }],
         notes: { w23411134: 'Schranke' }, zna: { w23411134: [0.25, 0.7], n1956477879: [0.5, 0.1] } });
@@ -180,7 +180,7 @@ async function test(name, fn, opt) {
       return Object.fromEntries(Object.entries(S.secure.zna).map(([id, q]) => [id, n2ll(S.kliniken[id], q)]));
     }, { KEY, PIN });
     // v1 mit seinem eigenen Code, erst offen, dann mit PIN
-    await old.goto(BASE + '/'); await old.waitForFunction(() => S.points.length && S.secure);
+    await old.goto(BASE + '/_alt/'); await old.waitForFunction(() => S.points.length && S.secure);
     await old.evaluate(async () => { S.secure.own.push({ id: 'uv1', name: 'Alt', cat: 'pfl', lat: 50.9, lon: 13.3, addr: '', note: 'v1', ort: '' }); S.secure.notes.w23411134 = 'aus v1'; S.secure.notes.n1 = 'nur v1'; await persistSecure(); LS.set('favs', ['n1', 'uv1']); });
     const p = await tab(ctx); const re = '^rd2?\\.', before = await snap(p, re); assert.ok(before.includes('rd.plain') && before.includes('rd2.enc'));
     assert.deepEqual(await p.evaluate(() => vault.legacy()), { v1: true, v2: true, v3: false, needsPin: true, pin: { v1: false, v2: true, v3: false }, bio: { v3: false }, blocked: { v3: false }, done: { v1: false, v2: false, v3: false } });
@@ -249,8 +249,8 @@ async function test(name, fn, opt) {
 
   /** Seite mit dem echten v3-Tresor als window.v3 und dessen Einstellungen als window.s3 */
   const v3tab = async ctx => {
-    const p = await ctx.newPage(); await p.goto(BASE + '/v3/_leer.html');
-    await p.evaluate(async () => { window.s3 = await import('/v3/js/core/state.js'); window.v3 = (await import('/v3/js/data/vault.js')).vault; await v3.open(); });
+    const p = await ctx.newPage(); await p.goto(BASE + '/_alt/v3/_leer.html');
+    await p.evaluate(async () => { window.s3 = await import('/_alt/v3/js/core/state.js'); window.v3 = (await import('/_alt/v3/js/data/vault.js')).vault; await v3.open(); });
     return p;
   };
   const fill3 = (p, KEY) => p.evaluate(async KEY => {
@@ -297,7 +297,7 @@ async function test(name, fn, opt) {
     assert.equal((await p.evaluate(() => vault.legacy())).done.v3, true);
     assert.equal(await disk3(old), before, 'v3-Speicher unverändert');
     // v3 läuft danach weiter
-    await old.reload(); await old.evaluate(async () => { window.v3 = (await import('/v3/js/data/vault.js')).vault; await v3.open(); });
+    await old.reload(); await old.evaluate(async () => { window.v3 = (await import('/_alt/v3/js/data/vault.js')).vault; await v3.open(); });
     assert.deepEqual(await old.evaluate(() => [v3.status, v3.data.apiKey.length > 5, v3.data.own.length]), ['open', true, 1]);
     // Browser ohne indexedDB.databases(): Merker in localStorage entscheidet, auch dann wird nichts angelegt
     const c2 = await fresh(ctx, await ctx.storageState({ indexedDB: true })); await c2.addInitScript(() => { delete IDBFactory.prototype.databases; });

@@ -11,7 +11,7 @@ import osmium, shapely.geometry
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-V2, DATA = ROOT / "v2" / "data", ROOT / "v4" / "data"
+V2, DATA = ROOT / "_alt" / "v2" / "data", ROOT / "v4" / "data"
 PBF, CACHE = sys.argv[1], Path(sys.argv[2])
 PUBLIC = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street",
           "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"}

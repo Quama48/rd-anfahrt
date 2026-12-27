@@ -21,7 +21,7 @@ test('alte IDs werden aufgelöst', () => {
   // jede ID aus v2 muss auflösbar oder ausdrücklich gestrichen sein
   const read = f => JSON.parse(readFileSync(new URL(f, import.meta.url)));
   const gone = new Set([...read('../data/meta.json').gone || [], ...SHIPPED.weg || []]);   // weg: laut Recherche kein Krankenhaus
-  const v2 = read('../../v2/data/points.json').map(p => p[0]).concat(Object.keys(read('../../v2/data/kliniken.json')._alias));
+  const v2 = read('../../_alt/v2/data/points.json').map(p => p[0]).concat(Object.keys(read('../../_alt/v2/data/kliniken.json')._alias));
   assert.deepEqual(v2.filter(id => !catalog.get(id) && !gone.has(id)), []);
 });
 

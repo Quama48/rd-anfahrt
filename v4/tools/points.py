@@ -26,7 +26,7 @@ from shapely.geometry import shape, Point
 from shapely.strtree import STRtree
 
 ROOT = Path(__file__).resolve().parents[2]
-V2, OUT = ROOT / "v2" / "data", ROOT / "v4" / "data"
+V2, OUT = ROOT / "_alt" / "v2" / "data", ROOT / "v4" / "data"
 KEYS = ("amenity", "healthcare", "emergency", "aeroway", "social_facility", "highway", "railway", "place", "boundary",
         "disused:amenity", "abandoned:amenity", "was:amenity", "construction:amenity", "disused:healthcare", "disused:emergency")
 FACH = {"psychiatry": "Psychiatrie", "orthopaedics": "Orthopädie", "orthopedic_surgery": "Orthopädie", "surgery": "Chirurgie",

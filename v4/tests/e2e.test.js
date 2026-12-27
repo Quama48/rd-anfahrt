@@ -86,7 +86,7 @@ const modules = v => (page, fn, arg) => page.evaluate(`(async (arg) => {
   const [{ catalog }, { vault }, state, shell] = await Promise.all(['data/catalog.js','data/vault.js','core/state.js','ui/shell.js'].map(p => import('/${v}/js/' + p)));
   return (${fn})({ catalog, vault, state, shell }, arg);
 })(${JSON.stringify(arg ?? null)})`);
-const M = modules('v4'), M3 = modules('v3');
+const M = modules('v4'), M3 = modules('_alt/v3');
 const until = async (fn, what, ms = 8000) => {
   const end = Date.now() + ms; let last;
   for (;;) {
@@ -453,7 +453,7 @@ section('pin', 'PIN setzen, sperren, neu laden, falsche PIN, entsperren', async 
 });
 
 section('v2', 'Übernahme aus einem echten v2-Stand (mit PIN), v2 bleibt unverändert', async (s, p) => {
-  await p.goto(BASE + '/v2/');
+  await p.goto(BASE + '/_alt/v2/');
   await p.fill('#pinIn', PIN); await p.fill('#pinIn2', PIN); await p.click('#pinOk');
   await p.waitForSelector('#pinSheet', { state: 'hidden' });
   await p.click('#btnAdd'); await p.fill('#eName', OWN); await p.fill('#eCoord', '51.11317, 13.66243'); await p.fill('#eNote', NOTE); await p.click('#eSave');
@@ -1021,7 +1021,7 @@ const v3disk = p => p.evaluate(async () => {
   return JSON.stringify(out, (k, v) => v instanceof ArrayBuffer ? [...new Uint8Array(v)] : ArrayBuffer.isView(v) ? [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)] : v instanceof CryptoKey ? `Schlüssel ${v.type} ${v.algorithm.name} ${v.extractable} ${v.usages}` : v);
 });
 async function fromV3(s, p, pin) {
-  await p.goto(BASE + '/v3/');
+  await p.goto(BASE + '/_alt/v3/');
   await vis(p.getByLabel('Fahrzeughöhe')).fill('3,20'); await tap(p, /Standort erlauben/);
   await sign(p).waitFor({ timeout: 20000 });
   await search(p).fill('Elblandklinikum Radebeul'); await hit(p, 'Elblandklinikum Radebeul'); await navButton(p).waitFor();

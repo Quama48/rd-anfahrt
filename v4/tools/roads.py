@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 V3 = os.path.dirname(HERE)
 OUT = os.path.join(V3, 'data', 'roads.bin')
 LIM = os.path.join(V3, 'data', 'limits.json')
-POINTS = os.path.join(V3, '..', 'v2', 'data', 'points.json')
+POINTS = os.path.join(V3, '..', '_alt', 'v2', 'data', 'points.json')
 
 KX, KY = 111320 * math.cos(math.radians(51)), 111200   # m je Grad, reicht fuer Vereinfachung/Abstaende
 BUFFER_KM = 15
