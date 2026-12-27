@@ -224,7 +224,8 @@ const sessions = {
       await br.click('.plan-voll .pille[data-i="1"]'); await until(() => br.js(() => document.querySelector('.plan-voll .pille[data-i="1"]').getAttribute('aria-pressed') === 'true'), 'zweiter Eingang gewählt'); return `Bildbreite ${a.toFixed(0)} → ${b.toFixed(0)} px`;
     });
     await step('Navigieren öffnet Google Maps', async () => {
-      await br.go('home'); await br.go('detail', { id: RADEBEUL }); await until(() => br.js(() => !!document.querySelector('.foot-detail .wegweiser')?.getClientRects().length), 'Knopf Navigieren'); const n = br.events().length; await br.click('.foot-detail .wegweiser');
+      // Zurück zum Start läuft über den Verlauf und kommt verzögert an: erst abwarten, sonst schließt er die Zielansicht wieder
+      await br.go('home'); await until(() => br.js(() => location.hash === '#/' || location.hash === ''), 'Start', 5000); await sleep(300); await br.go('detail', { id: RADEBEUL }); await until(() => br.js(() => !!document.querySelector('.foot-detail .wegweiser')?.getClientRects().length), 'Knopf Navigieren'); const n = br.events().length; await br.click('.foot-detail .wegweiser');
       const e = await newEvents(n, e => e.kind === 'nav' && /^comgooglemaps:/.test(e.uri), 'Sprung zu comgooglemaps://'); must(e.gesture, 'Sprung ohne Nutzergeste'); return e.uri.slice(0, 60);
     });
     await step('Ohne Google Maps: Hinweis mit Knopf, Weblink nach eigenem Tipp', async () => {
