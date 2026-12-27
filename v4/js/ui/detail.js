@@ -61,7 +61,7 @@ view('detail', {
     const K = await catalog.plan(id);
     if (ctx.signal.aborted) return;
     // route: undefined = wird berechnet, null = geht nicht
-    let p, target, route, plan = null, routed = null, seq = 0, closures = [], atGoal = [], checking = false, retried = false;
+    let p, target, route, plan = null, routed = null, seq = 0, closures = [], atGoal = [], checking = false;
 
     // ---------- Kopf: Fahrzeit, Zufahrt ----------
     function time() {
@@ -97,7 +97,7 @@ view('detail', {
       if (closures.length > 2) add('closed', closures.length === 3 ? '1 weitere Sperrung' : `${closures.length - 2} weitere Sperrungen`, closures.slice(2, 6).map(w => w.title).join(' · ') + (closures.length > 6 ? ' …' : ''), closures.slice(2).some(w => w.blocked));
       for (const w of atGoal.slice(0, 2)) add('closed', 'Sperrung direkt am Ziel: ' + w.title, ['Die Zufahrt kann betroffen sein, vor Ort klären.', w.text, w.zeitraum].filter(Boolean).join(' · '), true);
       // Umfahrene Vollsperrungen: ruhig sagen, was die Route meidet und was das kostet. Rot bleibt für Sperrungen, durch die sie führen muss.
-      const around = route?.around || [];
+      const around = (route?.around || []).filter(a => !atGoal.some(g => g.id.startsWith('land-' + a.id)));   // steht schon rot da
       if (around.length) {
         const name = w => w.str || w.ort || 'Straße ohne Namen', until = w => w.bis ? `bis ${day(w.bis.slice(0, 10))}` : '';
         const more = route.extraMin >= 0.5 ? `ca. ${Math.round(route.extraMin)} min länger` : 'kaum länger';
@@ -230,8 +230,7 @@ view('detail', {
     /** Alles zeichnen; Plan und Route nur, wenn sich das Navigationsziel geändert hat */
     function all() {
       const old = target; p = catalog.get(id);
-      // Direkt über die Adresse geöffnet, bevor die Ziele geladen sind: einmal nachfassen statt „nicht gefunden“
-      if (!p) { if (!retried) { retried = true; catalog.load().then(() => { if (!ctx.signal.aborted && catalog.get(id)) all(); }, () => {}); } return gone(); }
+      if (!p) return gone();
       target = catalog.target(id, q);
       ctx.setTitle(soft(p.name), p.own); star(); access(); brief(); entrances(); note(); more(); part('check').hidden = false;
       if (!old || old.lat !== target.lat || old.lon !== target.lon || !old.mine !== !target.mine) {

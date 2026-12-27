@@ -187,7 +187,7 @@ async function exportData() {
 /* ---------- Baustellen-Check: gehört js/check und darf fehlen ---------- */
 const checkMod = () => import('../check/check.js').then(m => m.check, () => null);
 
-const usageText = u => u?.n ? `Diesen Monat: ${count(u.n, 'Prüfung', 'Prüfungen')}, ${count(u.searches, 'Suche', 'Suchen')}, ${count(u.fetches, 'Seite', 'Seiten')} gelesen, ${u.unknown ? 'mindestens' : 'ca.'} ${u.usd.toFixed(2).replace('.', ',')} $ (Schätzung, maßgeblich ist die Anthropic Console).` : 'Diesen Monat noch keine Prüfung.';
+const usageText = u => u?.n ? `Diesen Monat: ${count(u.n, 'Prüfung', 'Prüfungen')}, ${count(u.searches, 'Suche', 'Suchen')}, ${count(u.fetches, 'Seite', 'Seiten')} gelesen, ${u.unknown ? 'mindestens' : 'ca.'} ${u.usd.toFixed(2).replace('.', ',')} $ (Schätzung, maßgeblich ist die Abrechnung bei Anthropic).` : 'Diesen Monat noch keine Prüfung.';
 
 /* ---------- Ansicht ---------- */
 const MB = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace('.', ',') + ' MB';

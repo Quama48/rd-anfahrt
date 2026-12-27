@@ -56,7 +56,7 @@ view('spot', {
       const bad = route?.limits.find(l => l.bad), out = closed.slice(0, 2).map(w => banner('closed', (w.goal ? 'Sperrung direkt am Ziel: ' : 'Gesperrt: ') + w.title, [w.goal && 'Die Zufahrt kann betroffen sein, vor Ort klären.', w.text, w.zeitraum].filter(Boolean).join(' · '), '', true));
       if (bad) out.push(banner('warning', 'Fahrzeug passt nicht durch', `${limitText(bad)}${bad.name ? ' (' + bad.name + ')' : ''}. Dein Fahrzeug: ${fmtM(state.settings.vh)} hoch, ${fmtM(state.settings.vw)} breit.`, '', true));
       // Umfahrene Vollsperrungen ruhig nennen, wie in der Zielansicht
-      const around = route?.around || [];
+      const around = (route?.around || []).filter(a => !closed.some(g => g.goal && g.id.startsWith('land-' + a.id)));   // steht schon rot da
       if (around.length) {
         const name = w => w.str || w.ort || 'Straße ohne Namen', until = w => w.bis ? 'bis ' + w.bis.slice(0, 10).split('-').reverse().join('.') : '';
         const more = route.extraMin >= 0.5 ? `ca. ${Math.round(route.extraMin)} min länger` : 'kaum länger';

@@ -338,7 +338,12 @@ export function back() { if (idx() > 0) history.back(); else go(ROOT); }
 addEventListener('popstate', e => {
   closeModals(); remember();
   let s = e.state;
-  if (!s?.rd4) { s = { rd4: 1, ...(parseHash() || { name: ROOT, params: {} }), i: (cur?.i ?? 0) + 1 }; history.replaceState(s, '', hashOf(s.name, s.params)); }
+  if (!s?.rd4) {
+    // Adresse von Hand geändert: ein neuer Eintrag. Was an dieser Stelle früher stand (z. B. der Erststart), gilt nicht mehr
+    s = { rd4: 1, ...(parseHash() || { name: ROOT, params: {} }), i: (cur?.i ?? 0) + 1 };
+    for (const m of [memory, full]) for (const k of m.keys()) if (k >= s.i) m.delete(k);
+    history.replaceState(s, '', hashOf(s.name, s.params));
+  }
   if (s.name === ROOT && rootParams) { s = { ...s, params: rootParams }; history.replaceState(s, '', hashOf(ROOT, {})); }
   rootParams = null;
   open(s.name, full.get(s.i) || s.params, s.i, true);
