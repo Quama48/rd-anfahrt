@@ -1,7 +1,20 @@
 # RD Anfahrt Sachsen
 
-**Aktuell ist Version 3:** https://quama48.github.io/rd-anfahrt/v3/ (Code in `v3/`).
-Version 1 (Wurzel) und Version 2 (`v2/`) bleiben unverändert online. Der Text ab „Inhalt“ beschreibt Version 1.
+**Aktuell ist Version 4:** https://quama48.github.io/rd-anfahrt/v4/ (Code in `v4/`).
+Version 3 (`v3/`), Version 2 (`v2/`) und Version 1 (Wurzel) bleiben online. Der Text ab „Inhalt“ beschreibt Version 1.
+
+## Version 4
+Leitidee: „Das richtige Haus, die richtige Tür.“ Alles aus Version 3, dazu:
+- **Bedarf:** Notaufnahme, Schlaganfall, Herz, Trauma, Kind, Geburt, Psychiatrie und weitere Fächer. Der gelbe Wegweiser zeigt das nächste
+  Haus, das dafür laut Quellen ausgestattet ist. Grundlage: Krankenhausplan Sachsen 2026 (Stand 1.1.2027) und Fachverzeichnisse,
+  unabhängig gegengelesen; Quellen und Entscheidungen in `v4/tools/kliniken/`.
+- **Klinik-Steckbrief** mit Stufen, Quellen, Stand und Anrufen-Knöpfen. Übersicht ohne Gewähr, die Zuweisung macht die Leitstelle.
+- **Meine Wache**, **Mein Standort** (Koordinaten in drei Schreibweisen), **Straßen- und Ortssuche offline** (ohne Hausnummern).
+- **Amtliche Vollsperrungen werden umfahren** (bei höchstens 48 h alten Sperrdaten) und in der Zielansicht genannt.
+- Übernahme aus Version 3 mit einem Tipp im selben Browser, sonst über die Exportdatei.
+- Plan und Schnittstellen `v4/V4.md`, Tests `bash v4/tests/run.sh`, Prüfstand mit Safari-Technik `bash v4/tests/webkit/run.sh`,
+  Abnahmeberichte `v4/tests/abnahme/`. Nach jeder Änderung an Dateien der App: `python3 v4/tools/sw_manifest.py`.
+- Die amtlichen Sperrungen holt `.github/workflows/sperrungen.yml` täglich für Version 3 und 4.
 
 ## Version 3
 - Eigene Offline-Karte und eigener Offline-Router: ungefähre Fahrzeiten auf der Straße statt Luftlinie.
