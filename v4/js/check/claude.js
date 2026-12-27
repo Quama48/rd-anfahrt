@@ -107,8 +107,8 @@ function parseResult(blocks) {
 function httpError(status, j, raw) {
   const msg = String(j?.error?.message || '');
   if (status === 401) return 'Der Claude-Schlüssel ist ungültig oder widerrufen. Prüf ihn in den Einstellungen.';
-  if (/credit balance|billing/i.test(msg)) return 'Guthaben aufgebraucht. In der Anthropic Console aufladen.';
-  if (status === 403) return 'Der Claude-Schlüssel darf diese Anfrage nicht stellen. Prüf die Freigaben in der Anthropic Console.';
+  if (/credit balance|billing/i.test(msg)) return 'Guthaben aufgebraucht. Lade es bei Anthropic auf (console.anthropic.com).';
+  if (status === 403) return 'Der Claude-Schlüssel darf diese Anfrage nicht stellen. Prüf die Freigaben des Schlüssels bei Anthropic (console.anthropic.com).';
   if (status === 429) return 'Anfragelimit erreicht. In ein paar Minuten noch einmal prüfen.';
   if (status >= 500) return 'Claude ist gerade überlastet. Später noch einmal prüfen.';
   return 'HTTP ' + status + ' · ' + ([j?.error?.type, msg].filter(Boolean).join(' · ') || raw || 'Antwort nicht lesbar.').slice(0, 400);
@@ -215,7 +215,7 @@ export async function ask(message, { key, model, restrict, domains, alive = () =
       }
       if (j.stop_reason !== 'end_turn') throw new Error(STOP[j.stop_reason] || 'Unvollständige Antwort: ' + (j.stop_reason || 'Grund unbekannt'));
       if (!cost.searches) rec.warnings.push('Claude hat keine Websuche ausgeführt.');
-      if (!sources.size) rec.warnings.push('Keine Quellen erhalten. Prüf die Liste der Internetseiten und die Freigaben in der Anthropic Console.');
+      if (!sources.size) rec.warnings.push('Keine Quellen erhalten. Prüf die Liste der Internetseiten und die Freigaben des Schlüssels bei Anthropic (console.anthropic.com).');
       else if (!cost.fetches) rec.warnings.push('Keine Seite abgerufen, nur Suchtreffer ausgewertet.');
       const result = parseResult(blocks);
       if (!result) { rec.warnings.push('Antwort von Claude nicht auswertbar.'); return; }

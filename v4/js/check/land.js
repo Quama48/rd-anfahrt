@@ -1,6 +1,7 @@
 // Amtliche Sperrungen auf Bundes-, Staats-, Kreis- und Gemeindestraßen (Baustelleninformationssystem Sachsen).
 // Kopie auf dem eigenen Server, siehe tools/sperrungen.py. Abgeglichen wird nur auf dem Gerät.
 import { overlap, lineKm } from './match.js';
+import { distToLine } from '../core/geo.js';
 import { plain } from './autobahn.js';
 
 const MAX_AGE = 48 * 3600e3;
@@ -41,6 +42,12 @@ const shape = w => ({
 
 /** Zuletzt geladene, heute gültige Sperrungen mit Linien */
 export const known = () => (data?.items || []).filter(w => active(w)).map(w => ({ ...shape(w), lines: w.lines }));
+
+/**
+ * Vollsperrungen direkt am Punkt (höchstens `m` Meter neben der Linie). Liegt das Ziel selbst im gesperrten Abschnitt, endet die
+ * Route davor oder führt nur wenige Meter hinein: onRoute() meldet dann nichts, der Hinweis muss trotzdem kommen.
+ */
+export const atPoint = (items, p, m = 35) => items.filter(w => w.art === 'D' && active(w) && w.lines.some(l => distToLine(p, l) * 1000 <= m)).map(shape);
 
 /** Maßnahmen, die die Route wirklich befährt (Verlauf deckt sich, nicht bloß Kreuzung) */
 export const onRoute = (items, coords) => items.filter(w => active(w) && w.lines.some(l => {

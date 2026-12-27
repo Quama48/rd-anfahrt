@@ -218,7 +218,7 @@ function drawHints() {
   const sign = { leer: 'info', hinweise: 'works' }[last && check.officialOnly(last.rec)] || LEVEL_ICON[lv];
   const title = last && check.title(last.rec);
   put(ui.check, sign && key !== LS.get('checkGone', '') && !(red && lv === 'sperrung' && last.point.id === way.id) && html`<div class="banner pruefung ${lv === 'frei' ? 'ok' : ''}" role="status">${icon(sign)}
-    <button type="button" class="mehr" data-check="${last.point.id}"><small>${lv === 'running' ? '' : 'Letzte Prüfung, '}Weg zu ${last.point.name}:</small><b>${title === 'Straße auf der Strecke gesperrt' ? 'Straße gesperrt' : title}</b></button>
+    <button type="button" class="mehr" data-check="${last.point.id}"><small>${lv === 'running' ? '' : 'Letzte Prüfung, '}Ziel ${last.point.name}:</small><b>${title === 'Straße auf der Strecke gesperrt' ? 'Straße gesperrt' : title}</b></button>
     <button type="button" class="btn icon" data-gone="${key}" aria-label="Hinweis schließen">${icon('close')}</button></div>`);
 
   const rows = [], s = offline.status(), rest = s.bytesTotal - s.bytes, mb = b => Math.max(1, Math.round(b / 1048576)) + ' MB';
@@ -258,7 +258,7 @@ function drawSearch() {
   hits = !loaded || at || link ? [] : q ? catalog.query({ q, origin: origin(), times: state.times, limit: limit + 1 }) : recent().map(measured);
   // Bedarf eingetippt („Schlaganfall“): dieselben Häuser wie hinter der Bedarfstaste, und die Überschrift sagt es
   const need = q && hits.length && hits[0].need ? catalog.NEEDS.find(n => n.key === hits[0].need) : null;
-  if (need) ui.title.textContent = `Häuser ${need.key === 'zna' ? 'mit' : 'für'} ${need.chip}, nach ${state.times ? 'Fahrzeit' : 'Entfernung'}`;
+  if (need) ui.title.textContent = `${need.sign.replace(/^Nächste[rs]? /, '')}: Häuser nach ${state.times ? 'Fahrzeit' : 'Entfernung'}`;
   const az = !!q && /^a\s?\d/i.test(q) && hits[0]?.point.cat === 'az' && !!hits[0].point.road;      // „A 4“: Anschlussstellen dieser Autobahn
   if (az) ui.title.textContent = `Anschlüsse ${hits[0].point.road}, nach ${state.times ? 'Fahrzeit' : 'Entfernung'}`;
   ui.head.hidden = !hits.length && !at && !(picking && !q);

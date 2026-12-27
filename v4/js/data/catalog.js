@@ -456,7 +456,11 @@ function query({ q = '', cats, origin, times, limit = 60, need } = {}) {
   const asked = !need && words.length ? needQuery(q) : null;
   // entrance wie bei der Textsuche: der Eingang für diesen Bedarf, wenn es nicht der übliche ist
   if (asked) return housesFor(asked.d, origin, times).list.filter(r => named(r.point, asked.rest)).slice(0, limit)
-    .map(r => ({ ...r, need: asked.d.key, ...(r.target.label !== target(r.point.id).label && { entrance: r.target }) }));
+    .map(r => {
+      // Eigener Eingang für diesen Bedarf: Zeit bis dorthin (steht unter „<id>@<lat>,<lon>“), wie Wegweiser und Zielansicht
+      const own = r.target.label !== target(r.point.id).label, t = own && times?.get(`${r.point.id}@${r.target.lat},${r.target.lon}`);
+      return { ...r, ...(t && { km: t.km, min: t.min }), need: asked.d.key, ...(own && { entrance: r.target }) };
+    });
   const az = !need && words.length ? junctions(q, origin, times) : null;
   if (az) return az.slice(0, limit);
   const d = need && (needDef(need) || { key: need });

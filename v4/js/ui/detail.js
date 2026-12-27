@@ -61,7 +61,7 @@ view('detail', {
     const K = await catalog.plan(id);
     if (ctx.signal.aborted) return;
     // route: undefined = wird berechnet, null = geht nicht
-    let p, target, route, plan = null, routed = null, seq = 0, closures = [], checking = false;
+    let p, target, route, plan = null, routed = null, seq = 0, closures = [], atGoal = [], checking = false, retried = false;
 
     // ---------- Kopf: Fahrzeit, Zufahrt ----------
     function time() {
@@ -95,13 +95,14 @@ view('detail', {
       // „Eine Fahrtrichtung“ kann die eigene sein: nennen, aber nicht als Vollsperrung ausgeben
       for (const w of closures.slice(0, 2)) add('closed', (w.blocked ? 'Gesperrt: ' : 'Eine Richtung gesperrt: ') + w.title, [w.text, w.zeitraum].filter(Boolean).join(' · '), w.blocked);
       if (closures.length > 2) add('closed', closures.length === 3 ? '1 weitere Sperrung' : `${closures.length - 2} weitere Sperrungen`, closures.slice(2, 6).map(w => w.title).join(' · ') + (closures.length > 6 ? ' …' : ''), closures.slice(2).some(w => w.blocked));
+      for (const w of atGoal.slice(0, 2)) add('closed', 'Sperrung direkt am Ziel: ' + w.title, ['Die Zufahrt kann betroffen sein, vor Ort klären.', w.text, w.zeitraum].filter(Boolean).join(' · '), true);
       // Umfahrene Vollsperrungen: ruhig sagen, was die Route meidet und was das kostet. Rot bleibt für Sperrungen, durch die sie führen muss.
       const around = route?.around || [];
       if (around.length) {
         const name = w => w.str || w.ort || 'Straße ohne Namen', until = w => w.bis ? `bis ${day(w.bis.slice(0, 10))}` : '';
         const more = route.extraMin >= 0.5 ? `ca. ${Math.round(route.extraMin)} min länger` : 'kaum länger';
-        if (around.length === 1) add('route', `Umfährt die Sperrung ${name(around[0])}`, [[around[0].str && around[0].ort, until(around[0])].filter(Boolean).join(', '), more].filter(Boolean).join(' · '));
-        else add('route', `Umfährt ${around.length} Sperrungen`, [...around.slice(0, 3).map(w => name(w) + (until(w) && ` (${until(w)})`)), around.length > 3 && `${around.length - 3} weitere`, 'zusammen ' + more].filter(Boolean).join(' · '));
+        if (around.length === 1) add('route', `Umfährt die Sperrung ${name(around[0])}`, [[around[0].str && around[0].ort, until(around[0])].filter(Boolean).join(', '), more].filter(Boolean).join(' · ') + `. ${state.settings.navApp === 'apple' ? 'Apple Karten' : 'Google Maps'} kann anders fahren: Vergleiche mit der Route hier auf der Karte.`);
+        else add('route', `Umfährt ${around.length} Sperrungen`, [...around.slice(0, 3).map(w => name(w) + (until(w) && ` (${until(w)})`)), around.length > 3 && `${around.length - 3} weitere`, 'zusammen ' + more].filter(Boolean).join(' · ') + `. ${state.settings.navApp === 'apple' ? 'Apple Karten' : 'Google Maps'} kann anders fahren: Vergleiche mit der Route hier auf der Karte.`);
       }
       if (bad) {
         const high = bad.h && s.vh + .05 >= bad.h;
@@ -160,7 +161,7 @@ view('detail', {
       const { vh, vw } = state.settings;
       const r = await router.route(o, { lat: target.lat, lon: target.lon, cat: p.cat, outside: p.outside }, { vh, vw });
       if (my !== seq || ctx.signal.aborted) return;
-      route = r; closures = [];
+      route = r; closures = []; atGoal = [];
       if (r) app.map.showRoute(r.coords, { limits: r.limits, fit });
       else { app.map.showRoute(null); if (fit) app.map.fit([[o.lat, o.lon], [target.lat, target.lon]]); }
       time(); hints();
@@ -168,7 +169,9 @@ view('detail', {
       const { items } = await land.load();   // eigene Kopie der amtlichen Sperrungen, geht auch offline
       if (my !== seq || ctx.signal.aborted) return;
       // Ohne Vollsperrungen, die die Route umfährt oder die nur dicht daneben liegen (r.clear): Rot heißt, sie führt hindurch
-      closures = land.onRoute(items.filter(w => !(w.art === 'D' && r.clear?.includes(w.id))), r.coords).filter(w => w.blocked || 'FG'.includes(w.art)).sort((a, b) => b.blocked - a.blocked); if (closures.length) hints();
+      closures = land.onRoute(items.filter(w => !(w.art === 'D' && r.clear?.includes(w.id))), r.coords).filter(w => w.blocked || 'FG'.includes(w.art)).sort((a, b) => b.blocked - a.blocked);
+      // Sperrung direkt am Ziel: Die Route endet davor, onRoute() meldet sie nicht
+      atGoal = land.atPoint(items, target).filter(w => !closures.some(c => c.id === w.id)); if (closures.length || atGoal.length) hints();
     }
     ctx.on(['pos', 'ref'], c => {
       if (!p) return;
@@ -227,12 +230,13 @@ view('detail', {
     /** Alles zeichnen; Plan und Route nur, wenn sich das Navigationsziel geändert hat */
     function all() {
       const old = target; p = catalog.get(id);
-      if (!p) return gone();
+      // Direkt über die Adresse geöffnet, bevor die Ziele geladen sind: einmal nachfassen statt „nicht gefunden“
+      if (!p) { if (!retried) { retried = true; catalog.load().then(() => { if (!ctx.signal.aborted && catalog.get(id)) all(); }, () => {}); } return gone(); }
       target = catalog.target(id, q);
       ctx.setTitle(soft(p.name), p.own); star(); access(); brief(); entrances(); note(); more(); part('check').hidden = false;
       if (!old || old.lat !== target.lat || old.lon !== target.lon || !old.mine !== !target.mine) {
         render(ctx.foot, html`<button type="button" class="wegweiser" data-a="nav">${ico('navigate')}<span>Navigieren</span></button>`);
-        planBox(); app.map.select(p); route = undefined; closures = []; time(); hints(); drive(true);
+        planBox(); app.map.select(p); route = undefined; closures = []; atGoal = []; time(); hints(); drive(true);
       }
       if (checking) return;
       checking = true; check.prepare(p); mountCheck($('.pruefung', el), p, ctx);

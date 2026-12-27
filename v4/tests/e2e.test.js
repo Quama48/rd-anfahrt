@@ -282,12 +282,12 @@ section('suche', 'Uniklinik, Rettungspunkt-Nummer, Tippfehler, Umlaute, kein Tre
     }, `Treffer mit Fahrzeit für „${input}“`, 10000);
   };
   const rising = (rows, what) => { const t = rows.map(r => mins(r.text)).filter(Boolean); assert.deepEqual(t, [...t].sort((a, b) => a - b), what + ': nicht nach Fahrzeit sortiert'); };
-  const stroke = await under('Schlaganfall', 'Häuser für Schlaganfall, nach Fahrzeit');
+  const stroke = await under('Schlaganfall', 'Stroke Unit: Häuser nach Fahrzeit');
   assert.ok(stroke.some(r => /Städtisches Klinikum Dresden-Friedrichstadt/.test(r.text)), 'Friedrichstadt fehlt bei „Schlaganfall“: ' + stroke.map(r => r.text.split('\n')[0]));
   assert.ok(!/St\. Joseph-Stift/.test(await text(p)), 'St. Joseph-Stift hat keine Stroke Unit, steht aber bei „Schlaganfall“');
   assert.deepEqual(await M(p, ({ catalog }, ids) => ids.filter(id => !catalog.suits(catalog.get(id), 'stroke')), stroke.map(r => r.id)), [], 'Häuser ohne Stroke Unit bei „Schlaganfall“');
   rising(stroke, 'Schlaganfall'); await shot(s, 'suche-bedarf');
-  const birth = await under('Kreißsaal', /^Häuser für .*nach Fahrzeit$/);
+  const birth = await under('Kreißsaal', /^Kreißsaal: Häuser nach Fahrzeit$/);
   assert.match(birth[0].text, /Dresden-Neustadt/, 'erster Treffer für „Kreißsaal“'); rising(birth, 'Kreißsaal');
   assert.deepEqual(await M(p, ({ catalog }, ids) => ids.filter(id => !catalog.suits(catalog.get(id), 'geburt')), birth.map(r => r.id)), [], 'Häuser ohne Geburtshilfe bei „Kreißsaal“');
 
@@ -313,7 +313,7 @@ section('suche', 'Uniklinik, Rettungspunkt-Nummer, Tippfehler, Umlaute, kein Tre
   // Enter öffnet den obersten Treffer, auch wenn Orte und Straßen beim Tippen noch nicht da sind
   await search(p).fill(''); await search(p).fill('Moritzburg'); await search(p).press('Enter'); await atTown('Enter');
   await tap(p, /^Zurück/); await search(p).waitFor();
-  const top = (await under('Schlaganfall', 'Häuser für Schlaganfall, nach Fahrzeit'))[0];
+  const top = (await under('Schlaganfall', 'Stroke Unit: Häuser nach Fahrzeit'))[0];
   await search(p).press('Enter'); await navButton(p).waitFor({ timeout: 10000 });
   assert.equal(await M(p, ({ shell }) => shell.app.view.name === 'detail' && shell.app.view.params.id), top.id, 'Enter öffnet nicht den obersten Treffer');
   await tap(p, /^Zurück/); await search(p).waitFor();
